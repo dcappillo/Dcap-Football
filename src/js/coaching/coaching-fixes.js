@@ -140,7 +140,7 @@
       var team = r.team;
       var offDelta = Math.round(Math.max(-2, Math.min(2, (r.pf - lg) / 3.5)));
       var defDelta = Math.round(Math.max(-2, Math.min(2, (lg - r.pa) / 3.5)));
-      var leadDelta = r.winPct >= 0.7 ? 2 : r.winPct >= 0.56 ? 1 : r.winPct <= 0.15 ? -2 : r.winPct <= 0.3 ? -1 : 0;
+      var leadDelta = r.winPct >= 0.8 ? 2 : r.winPct >= 0.65 ? 1 : r.winPct <= 0.2 ? -2 : r.winPct <= 0.35 ? -1 : 0;
       if (team.oc) team.oc.offenseRating = nudge(team.oc.offenseRating || 70, offDelta);
       if (team.dc) team.dc.defenseRating = nudge(team.dc.defenseRating || 70, defDelta);
       var hc = team.coach;

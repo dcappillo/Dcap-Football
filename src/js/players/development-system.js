@@ -60,6 +60,21 @@
     return true;
   }
 
+  /* A poor season as a regular costs a trait tier half the time.
+     Linemen and punters are left out: their stats can't show it. */
+  function checkDevDowngrade(player) {
+    var DEV = ['Normal', 'Star', 'Superstar', 'X-Factor'];
+    var cur = DEV.indexOf(player.devTrait || 'Normal');
+    if (cur <= 0) return false;
+    var pos = player.positions[0];
+    if (pos === 'T' || pos === 'G' || pos === 'C' || pos === 'P') return false;
+    if (((player.stats || {}).gamesPlayed || 0) < 10) return false;
+    if (typeof window.weeklyPerfScore !== 'function' || window.weeklyPerfScore(player) >= 0.3) return false;
+    if (Math.random() >= 0.5) return false;
+    player.devTrait = DEV[cur - 1];
+    return true;
+  }
+
   /* Ensure coach baselines are set before development runs */
   function ensureCoachBaselines() {
     if (typeof league === 'undefined' || !league) return;
@@ -88,6 +103,7 @@
         applyAgeDecline(p);
         /* A new dev trait re-rolls Potential from the new trait, overall and age */
         if (upgraded) rerollPotentialForUpgrade(p);
+        else if (checkDevDowngrade(p)) rerollPotentialForTraitChange(p, false);
         p.devAccum = 0;
       });
     });
