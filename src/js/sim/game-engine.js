@@ -375,11 +375,19 @@
     var ps = {}; /* playerId -> stat deltas */
     var played = {};
 
+    var lastGain = {}; /* playerId -> yards on his latest carry or catch */
     function add(p, key, n) {
       if (!p) return;
       var s = ps[p.id] || (ps[p.id] = {});
       s[key] = (s[key] || 0) + (n == null ? 1 : n);
       played[p.id] = true;
+      /* Big plays feed player development (players/attribute-growth.js) */
+      if (key === 'rushingYards' || key === 'receivingYards') {
+        lastGain[p.id] = n || 0;
+        if (n >= 20) s.bigPlays = (s.bigPlays || 0) + 1;
+      } else if ((key === 'rushingTD' || key === 'receivingTD') && lastGain[p.id] >= 40) {
+        s.longTD = (s.longTD || 0) + 1;
+      }
     }
 
     /* Everyone who suits up and gets snaps */
@@ -668,6 +676,7 @@
         tot[o].fgMade++;
         tot[o].fgLong = Math.max(tot[o].fgLong, dist);
         if (s.K[0]) add(s.K[0], 'fieldGoalsMade');
+        if (s.K[0] && dist >= 50) add(s.K[0], 'fieldGoalsLong');
         addScore(o, 3);
         if (st.ot) {
           if (st.otPoss[1 - o] > 0 && score[o] > score[1 - o]) {

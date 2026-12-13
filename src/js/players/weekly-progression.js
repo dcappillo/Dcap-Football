@@ -123,7 +123,7 @@
 
     var roomFactor = Math.min(1, room / 5);
     /* The last steps to elite are the hardest */
-    var eliteFactor = p.attributes.overall >= 90 ? 0.75 : 1;
+    var eliteFactor = p.attributes.overall >= 90 ? 0.5 : p.attributes.overall >= 86 ? 0.8 : 1;
     var dm = devMult(p);
     var gain = (seasonGrowthForAge(p.age) / WEEKS_PER_SEASON) * (played ? 1 : 0.5);
 
