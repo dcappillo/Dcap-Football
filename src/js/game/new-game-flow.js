@@ -36,7 +36,8 @@ function _updateHomeFranchiseName(teamId) {
    If active game exists, confirm before wiping.
 ═══════════════════════════════════════════════════════════ */
 window.startNewGame = function () {
-  var hasGame = typeof league !== 'undefined' && league && typeof userTeamId !== 'undefined' && userTeamId;
+  /* The engine builds a league on load, so only a started or loaded franchise counts */
+  var hasGame = !!window._gameStarted;
 
   if (!hasGame) {
     _doStartNewGame();
@@ -98,7 +99,7 @@ window.renderFranchisePicker = function () {
     };
   var groups = [];
   teams.forEach(function (t) {
-    var key = (t.conference || '') + ' ' + (t.division || '');
+    var key = t.division || t.conference || '';
     var last = groups[groups.length - 1];
     if (!last || last.key !== key) groups.push((last = { key: key, teams: [] }));
     last.teams.push(t);
@@ -299,11 +300,10 @@ window.renderCoachCreation = function (teamId) {
       '</div>' +
       '</div>' +
       /* Save */
-      '<button onclick="window.saveNewCoach()" ' +
-      'style="width:100%;padding:14px;font-size:16px;font-weight:700;letter-spacing:1px;' +
-      "font-family:'Barlow Condensed',sans-serif;" +
-      'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2)">' +
-      '🏈  START FRANCHISE →' +
+      '<button class="btn-primary" onclick="window.saveNewCoach()" ' +
+      'style="width:100%;padding:14px;font-size:19px;font-weight:700;' +
+      "font-family:'Barlow Condensed',sans-serif\">" +
+      'Start franchise' +
       '</button>' +
       '</div>',
   );

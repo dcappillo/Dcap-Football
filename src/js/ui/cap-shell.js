@@ -576,7 +576,8 @@
         parent.childNodes.length === 1 &&
         parent !== root &&
         parent.nodeName !== 'OPTION' &&
-        !parent.closest('.chip,.tbadge')
+        !parent.closest('#homeDashboard,.game-card,.team-tile,.chip,.tbadge') &&
+        !(parent.previousElementSibling && parent.previousElementSibling.classList.contains('tbadge'))
       ) {
         parent.insertAdjacentHTML('afterbegin', window.capTeamBadge(trimmed));
         return;
@@ -770,11 +771,32 @@
     }
   });
 
+  /* Popups (injury news, trade offers) are added straight to <body> */
+  function tidyPopup(node) {
+    if (typeof document === 'undefined' || !document || !node.isConnected) return;
+    if (node.id === '_ctx_ov' || node.classList.contains('cap-toast')) return;
+    try {
+      tidyText(node);
+      tidyButtons(node);
+      tidyA11y(node);
+    } catch (e) {}
+  }
+
   function boot() {
     var main = el('main');
     if (main && typeof MutationObserver !== 'undefined') {
       _observer = new MutationObserver(queueTidy);
       _observer.observe(main, { childList: true, subtree: true });
+      new MutationObserver(function (records) {
+        records.forEach(function (r) {
+          for (var i = 0; i < r.addedNodes.length; i++) {
+            var n = r.addedNodes[i];
+            if (n.nodeType === 1) {
+              Promise.resolve().then(tidyPopup.bind(null, n));
+            }
+          }
+        });
+      }).observe(document.body, { childList: true });
     }
     queueTidy();
     updateNav();
