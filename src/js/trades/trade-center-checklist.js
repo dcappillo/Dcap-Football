@@ -48,7 +48,7 @@
     var checked = el.getAttribute('data-checked') === '1';
     var newState = !checked;
     el.setAttribute('data-checked', newState ? '1' : '0');
-    el.style.background = newState ? 'rgba(22,163,74,.18)' : '';
+    el.style.background = newState ? 'rgba(255,90,54,.18)' : '';
     el.style.borderColor = newState ? 'var(--accent)' : 'transparent';
     var chk = el.querySelector('.tc-chk');
     if (chk) chk.textContent = newState ? '✓' : '○';

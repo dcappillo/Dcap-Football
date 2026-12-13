@@ -289,7 +289,7 @@
 
       result.innerHTML =
         breakdown +
-        '<div style="background:rgba(22,163,74,.15);border:1px solid var(--accent);' +
+        '<div style="background:rgba(255,90,54,.15);border:1px solid var(--accent);' +
         'border-radius:8px;padding:10px;text-align:center">' +
         '<span style="color:#4ade80;font-weight:700;font-size:14px">✅ Trade executed!</span>' +
         '</div>';
@@ -627,7 +627,7 @@
       var score = calculateSchemeFit(p, myTeam);
       if (score >= 65)
         return (
-          ' <span style="font-size:9px;color:#4ade80;background:rgba(22,163,74,.15);' +
+          ' <span style="font-size:9px;color:#4ade80;background:rgba(255,90,54,.15);' +
           'border-radius:3px;padding:1px 4px">✦ scheme fit</span>'
         );
       if (score < 45)
@@ -681,7 +681,7 @@
 
       setMainContent(
         '<div style="max-width:520px;margin:0 auto">' +
-          '<div style="background:rgba(22,163,74,.12);border:1px solid var(--accent);border-radius:12px;' +
+          '<div style="background:rgba(255,90,54,.12);border:1px solid var(--accent);border-radius:12px;' +
           'padding:22px 20px;text-align:center;margin-bottom:16px">' +
           '<div style="font-size:28px;margin-bottom:6px">🤝</div>' +
           '<div style="font-size:20px;font-weight:700;color:#4ade80;margin-bottom:8px;' +
@@ -785,7 +785,7 @@
         (good ? 'var(--accent)' : 'var(--border)') +
         ';border-radius:10px;' +
         'padding:14px;margin-bottom:10px' +
-        (good ? ';box-shadow:0 0 0 1px rgba(22,163,74,.15)' : '') +
+        (good ? ';box-shadow:0 0 0 1px rgba(255,90,54,.15)' : '') +
         '">' +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">' +
         '<div>' +

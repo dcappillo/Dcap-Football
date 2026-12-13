@@ -126,7 +126,7 @@
                   ' ' +
                   sb.nickname +
                   ' win the Super Bowl!</div>'
-                : '<div style="background:rgba(22,163,74,.08);border:1px solid var(--accent);border-radius:8px;padding:12px;text-align:center;margin-bottom:12px;color:var(--accent2)">🏆 ' +
+                : '<div style="background:rgba(255,90,54,.08);border:1px solid var(--accent);border-radius:8px;padding:12px;text-align:center;margin-bottom:12px;color:var(--accent2)">🏆 ' +
                   (sb ? sb.city + ' ' + sb.nickname : 'Champions') +
                   ' win the Super Bowl!</div>') +
               '<button onclick="beginBlackMonday()" style="width:100%;font-weight:700;background:rgba(239,68,68,.12);border-color:#ef4444;color:#f87171">🔥 Black Monday →</button>';

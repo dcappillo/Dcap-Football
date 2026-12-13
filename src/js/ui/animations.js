@@ -91,9 +91,11 @@
       ov.appendChild(rflash);
 
       var sad = document.createElement('div');
-      sad.textContent = '😔';
+      sad.textContent = 'TOUGH LOSS';
       sad.style.cssText =
-        'position:absolute;top:38%;left:50%;' + 'font-size:56px;animation:ctx-float-up 1.4s 0.1s ease-out forwards';
+        'position:absolute;top:38%;left:50%;white-space:nowrap;' +
+        "font-family:'Bungee','Barlow Condensed',sans-serif;font-size:40px;color:#f87171;" +
+        'text-shadow:0 4px 24px rgba(0,0,0,.6);animation:ctx-float-up 1.4s 0.1s ease-out forwards';
       ov.appendChild(sad);
 
       var main = document.getElementById('main');

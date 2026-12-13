@@ -133,7 +133,7 @@
   ];
 
   var UNIT_CLR = {
-    offense: { bg: 'rgba(22,163,74,.12)', border: '#16a34a', text: '#4ade80' },
+    offense: { bg: 'rgba(255,90,54,.12)', border: '#16a34a', text: '#4ade80' },
     defense: { bg: 'rgba(59,130,246,.12)', border: '#3b82f6', text: '#60a5fa' },
     special: { bg: 'rgba(245,158,11,.12)', border: '#f59e0b', text: '#fbbf24' },
   };
@@ -266,8 +266,8 @@
         p.attributes.overall +
         '</strong></div>' +
         '<p style="font-size:12px;color:var(--muted);margin-bottom:18px">Each tile shows this player\'s projected OVR using only the attributes that matter at that position.</p>' +
-        sect('⚔', 'Offensive Line', '#4ade80', 'rgba(22,163,74,.3)', olDefs, 5) +
-        sect('⚔', 'Other Offense', '#4ade80', 'rgba(22,163,74,.3)', offOther, 4) +
+        sect('⚔', 'Offensive Line', '#4ade80', 'rgba(255,90,54,.3)', olDefs, 5) +
+        sect('⚔', 'Other Offense', '#4ade80', 'rgba(255,90,54,.3)', offOther, 4) +
         sect('🛡', 'Defense', '#60a5fa', 'rgba(59,130,246,.3)', defDefs, 6) +
         sect('⭐', 'Special Teams', '#fbbf24', 'rgba(245,158,11,.3)', stDefs, 2),
     );

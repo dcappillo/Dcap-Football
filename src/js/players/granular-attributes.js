@@ -991,7 +991,7 @@
           '<div style="display:flex;align-items:center;justify-content:space-between;' +
           'padding:5px 8px;border-radius:6px;margin-bottom:2px;' +
           'background:' +
-          (isPrim ? 'rgba(22,163,74,.12)' : 'transparent') +
+          (isPrim ? 'rgba(255,90,54,.12)' : 'transparent') +
           '">' +
           '<span style="font-size:12px;color:' +
           (isPrim ? 'var(--accent2)' : 'var(--muted2)') +

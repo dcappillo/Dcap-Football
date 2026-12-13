@@ -40,11 +40,8 @@
 
   /* Build the slim home breadcrumb injected at top of every page */
   function homeBar() {
-    return (
-      '<div style="margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border)">' +
-      '<button class="home-nav-btn" onclick="renderHome()">⌂ Home</button>' +
-      '</div>'
-    );
+    /* Section chips for the current tab (cap-shell.js) */
+    return typeof window.capSubnavHTML === 'function' ? window.capSubnavHTML() : '';
   }
 
   /* Patch setMainContent — wrap the chain that already exists.
@@ -52,7 +49,7 @@
   var _prevSMC = window.setMainContent;
   window.setMainContent = function (html) {
     /* Don't prepend the bar to the home screen itself */
-    var isHome = html && (html.indexOf('welcome-hero') !== -1 || html.indexOf('quick-grid') !== -1);
+    var isHome = html && (html.indexOf('data-cap-home') !== -1 || html.indexOf('quick-grid') !== -1);
     _prevSMC(isHome ? html : homeBar() + html);
   };
 })();

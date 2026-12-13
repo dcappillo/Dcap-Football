@@ -117,7 +117,7 @@
       function txBadge(type) {
         var cfg = {
           Trade: { bg: 'rgba(59,130,246,.15)', border: '#3b82f6', color: '#60a5fa' },
-          Signing: { bg: 'rgba(22,163,74,.15)', border: 'var(--accent)', color: 'var(--accent2)' },
+          Signing: { bg: 'rgba(255,90,54,.15)', border: 'var(--accent)', color: 'var(--accent2)' },
           'Re-sign': { bg: 'rgba(34,197,94,.12)', border: '#16a34a', color: '#4ade80' },
           Release: { bg: 'rgba(248,113,113,.12)', border: '#f87171', color: '#fca5a5' },
           Draft: { bg: 'rgba(245,158,11,.12)', border: '#f59e0b', color: '#fbbf24' },
@@ -350,7 +350,7 @@
 
           return (
             '<tr style="' +
-            (standout ? 'background:rgba(22,163,74,.06)' : '') +
+            (standout ? 'background:rgba(255,90,54,.06)' : '') +
             '">' +
             '<td style="text-align:center;font-size:12px;color:var(--muted2);padding:6px 8px">' +
             gl.week +
@@ -885,7 +885,7 @@
         '<div style="display:flex;gap:8px;margin-top:14px">' +
         '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="flex:1;background:rgba(22,163,74,.15);border-color:var(--accent);color:var(--accent2);font-weight:600">← View Player</button>' +
+        '\')" style="flex:1;background:rgba(255,90,54,.15);border-color:var(--accent);color:var(--accent2);font-weight:600">← View Player</button>' +
         '<button onclick="renderRoster()" style="flex:1">👥 Roster</button>' +
         '</div>' +
         '</div>',
