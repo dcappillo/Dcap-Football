@@ -314,6 +314,9 @@ function defaultPlayerStats() {
     receptions: 0,
     targets: 0,
     sacksTaken: 0,
+    bigPlays: 0,
+    longTD: 0,
+    fieldGoalsLong: 0,
   };
 }
 
@@ -806,6 +809,9 @@ function simulateGame(game, teamMap, userStrategy, userTeamId) {
     'receptions',
     'targets',
     'sacksTaken',
+    'bigPlays',
+    'longTD',
+    'fieldGoalsLong',
   ];
   function _snapTeam(team) {
     var snap = {};

@@ -26,10 +26,18 @@ var HEADROOM_BY_AGE = [
   /* max age, Normal, Star, Superstar, X-Factor */
   [22, [3, 9], [6, 13], [10, 17], [14, 22]],
   [24, [2, 7], [4, 10], [7, 13], [10, 17]],
-  [26, [0, 4], [2, 6], [4, 9], [6, 12]],
+  [25, [1, 5], [3, 8], [5, 11], [8, 14]],
+  [26, [0, 3], [1, 5], [3, 7], [5, 10]],
   [28, [0, 2], [0, 3], [1, 5], [2, 7]],
   [99, [0, 0], [0, 1], [0, 2], [0, 3]],
 ];
+
+/** Room every young player keeps, whatever his overall: by age, plus his trait tier. */
+function minHeadroom(age, trait) {
+  var base = age <= 22 ? 2 : age <= 25 ? 1 : 0;
+  if (!base) return 0;
+  return base + Math.max(0, DEV_TRAITS.indexOf(trait || 'Normal'));
+}
 
 function potentialHeadroomRange(age, trait) {
   var col = Math.max(0, DEV_TRAITS.indexOf(trait || 'Normal')) + 1;
@@ -49,8 +57,8 @@ var VETERAN_TRAIT_ODDS = [
   /* min overall, Normal, Star, Superstar, X-Factor */
   [88, [20, 40, 28, 12]],
   [82, [45, 35, 15, 5]],
-  [75, [70, 22, 7, 1]],
-  [0, [88, 10, 2, 0]],
+  [75, [72, 22, 6, 0]],
+  [0, [92, 8, 0, 0]],
 ];
 
 function rollDevTrait(player) {
@@ -125,6 +133,9 @@ function rollPotential(player, headroomFactor) {
      other new players keep all of it. */
   var factor = headroomFactor ? (age <= 25 ? YOUNG_ESTABLISHED_FACTOR : headroomFactor) : 1;
   headroom = Math.round(headroom * damp * factor);
+  /* Nobody 25 or under is finished growing, and a better trait means
+     more guaranteed room. */
+  headroom = Math.max(headroom, minHeadroom(age, player.devTrait));
   return Math.min(99, ovr + headroom);
 }
 
@@ -150,6 +161,7 @@ function ensurePotential(player) {
 
 /** Potential for the opening league (new game). */
 function initializeLeaguePotential() {
+  if (typeof window.linkAllPlayersAttributes === 'function') window.linkAllPlayersAttributes();
   listAllTeams(league).forEach(function (team) {
     team.roster.forEach(function (p) {
       if (typeof p.potential !== 'number') p.potential = rollPotential(p, ESTABLISHED_HEADROOM_FACTOR);
@@ -161,6 +173,7 @@ function initializeLeaguePotential() {
 
 function ensureLeaguePotential() {
   if (typeof league === 'undefined' || !league) return;
+  if (typeof window.linkAllPlayersAttributes === 'function') window.linkAllPlayersAttributes();
   /* Saves from before Potential existed: treat rostered veterans as established */
   listAllTeams(league).forEach(function (team) {
     team.roster.forEach(function (p) {
@@ -201,22 +214,18 @@ function refreshAllComposites() {
 }
 
 /**
- * Move a player's overall by delta, keeping his granular attributes in step
- * (only attributes central to his position move, preserving his profile),
- * and the composite ratings in step with the attributes.
+ * Move a player's overall by delta. Overall always comes from the
+ * detailed attributes, so this raises or lowers the attributes that fit
+ * how he played and how old he is (players/attribute-growth.js), and
+ * overall follows.
  */
 function shiftOverall(player, delta) {
   if (!delta) return;
-  player.attributes.overall = Math.max(40, Math.min(99, player.attributes.overall + delta));
-  if (player.granularAttrs && window.POS_BIAS && player.positions && player.positions[0]) {
-    var bias = window.POS_BIAS[player.positions[0]] || {};
-    Object.keys(player.granularAttrs).forEach(function (k) {
-      if ((bias[k] || 0) >= 0.5) {
-        player.granularAttrs[k] = Math.max(20, Math.min(99, player.granularAttrs[k] + delta));
-      }
-    });
-    refreshComposites(player);
+  if (typeof window.moveOverallByAttributes === 'function') {
+    window.moveOverallByAttributes(player, delta);
+    return;
   }
+  player.attributes.overall = Math.max(40, Math.min(99, player.attributes.overall + delta));
 }
 
 /**
