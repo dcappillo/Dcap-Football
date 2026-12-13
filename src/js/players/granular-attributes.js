@@ -92,10 +92,12 @@
       throwAccDeep: 16,
       /* Awareness is the highest single weight — reads win games */
       awareness: 20,
+      /* Arm strength opens the deep and outside throws */
+      throwPower: 10,
       /* Mobility — real starter weight, not an afterthought */
-      speed: 11,
-      agility: 10,
-      elusiveness: 11,
+      speed: 8,
+      agility: 7,
+      elusiveness: 7,
     },
 
     RB: {

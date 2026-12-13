@@ -40,7 +40,7 @@
     fumbleRun: 0.0065,
     fumbleCatch: 0.004,
     sackFumbleLost: 0.05,
-    fgMid: 53.5 /* distance with 50% make odds for an average kicker */,
+    fgMid: 52.8 /* distance with 50% make odds for an average kicker */,
     fgSpread: 5.2,
     xpBase: 0.945,
     twoPtBase: 0.47,
@@ -203,6 +203,7 @@
 
   function coachingEdges(side, opp, strat, oppStrat, isHome) {
     var team = side.team;
+    if (typeof window.ensureTeamCoordinators === 'function') window.ensureTeamCoordinators(team);
     var oc = team.oc || {},
       dc = team.dc || {},
       hc = team.coach || {};
@@ -222,8 +223,8 @@
     );
     side.offFit = schemeFitAvg(offStarters, team);
     side.defFit = schemeFitAvg(defStarters, team);
-    off += clamp((side.offFit - 60) * 0.04, -1.5, 1.5);
-    def += clamp((side.defFit - 60) * 0.04, -1.5, 1.5);
+    off += clamp((side.offFit - 58) * 0.04, -1.5, 1.5);
+    def += clamp((side.defFit - 58) * 0.04, -1.5, 1.5);
 
     /* Running a playbook your coordinator doesn't know costs a little */
     var offPB = strat.offPlaybook || strat.offensivePlaybook || oc.scheme;
@@ -405,7 +406,7 @@
     function chooseCarrier(s) {
       var list = [],
         w = [];
-      var rbW = [0.7, 0.24, 0.04];
+      var rbW = [0.62, 0.3, 0.05];
       s.RB.forEach(function (p, i) {
         list.push(p);
         w.push(rbW[i] * talent(p, 1.2));
@@ -726,8 +727,8 @@
       else if (st.down === 4) p = st.togo >= 4 ? 0.85 : 0.45;
       else if (st.down === 2 && st.togo >= 8) p += 0.12;
       else if (st.down === 2 && st.togo <= 3) p -= 0.12;
-      if (st.yard >= 95) p = 0.35;
-      else if (st.yard >= 88) p *= 0.8;
+      if (st.yard >= 95) p = 0.3;
+      else if (st.yard >= 88) p *= 0.72;
       var d = diffFor(o);
       if (hurry(o)) p = d < -8 ? 0.92 : 0.8;
       else if (milk(o)) p = 0.25;
@@ -850,7 +851,10 @@
             var y;
             if (rr < deep) y = 20 + expo(12.5);
             else if (rr < deep + med) y = 8 + expo(5.5);
-            else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.8);
+            else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.6);
+            /* On third and fourth down, receivers run their routes to the
+               sticks, so many short throws land past the marker. */
+            if (st.down >= 3 && st.togo >= 3 && st.togo <= 12 && y < st.togo && rnd() < 0.45) y = st.togo + ri(0, 2);
             y = Math.round(y * (1 + 0.008 * m.pass));
             if (st.yard >= 90) y = Math.min(y, 100 - st.yard);
             gain = y;

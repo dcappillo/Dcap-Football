@@ -14,28 +14,36 @@ const DEFENSIVE_SCHEMES = ['4-3', '3-4', 'Cover 2', 'Blitz Heavy'];
    2. Initialize Coordinators for Teams
 ------------------------------------------------------------ */
 
+function isPlaceholderCoordinator(c) {
+  /* coaching-fixes.js creates "Unknown OC/DC" stand-ins when a screen
+     reads a team before coordinators exist. Treat those as empty. */
+  return !c || !c.name || /^Unknown /.test(c.name);
+}
+
+function ensureTeamCoordinators(team) {
+  if (!team) return;
+  if (isPlaceholderCoordinator(team.oc)) {
+    team.oc = {
+      name: generateRookieName(),
+      offenseRating: randomInt(60, 95),
+      scheme: OFFENSIVE_SCHEMES[randomInt(0, OFFENSIVE_SCHEMES.length - 1)],
+      jobSecurity: randomInt(55, 80),
+    };
+  }
+  if (isPlaceholderCoordinator(team.dc)) {
+    team.dc = {
+      name: generateRookieName(),
+      defenseRating: randomInt(60, 95),
+      scheme: DEFENSIVE_SCHEMES[randomInt(0, DEFENSIVE_SCHEMES.length - 1)],
+      jobSecurity: randomInt(55, 80),
+    };
+  }
+}
+window.ensureTeamCoordinators = ensureTeamCoordinators;
+
 function initializeCoordinators() {
-  const teams = listAllTeams(league);
-
-  teams.forEach((team) => {
-    if (!team.oc) {
-      team.oc = {
-        name: generateRookieName(),
-        offenseRating: randomInt(60, 95),
-        scheme: OFFENSIVE_SCHEMES[randomInt(0, OFFENSIVE_SCHEMES.length - 1)],
-        jobSecurity: randomInt(55, 80),
-      };
-    }
-
-    if (!team.dc) {
-      team.dc = {
-        name: generateRookieName(),
-        defenseRating: randomInt(60, 95),
-        scheme: DEFENSIVE_SCHEMES[randomInt(0, DEFENSIVE_SCHEMES.length - 1)],
-        jobSecurity: randomInt(55, 80),
-      };
-    }
-  });
+  if (typeof league === 'undefined' || !league) return;
+  listAllTeams(league).forEach(ensureTeamCoordinators);
 }
 
 /* ------------------------------------------------------------
@@ -60,7 +68,16 @@ function calculateSchemeFit(player, team) {
   */
 
   const pos = player.positions[0];
-  const a = player.attributes || {};
+  /* Read the detailed attributes too (speed, routeRunning, manCoverage
+     and so on live in granularAttrs), with a few combined aliases. */
+  const g = player.granularAttrs || {};
+  const a = Object.assign({}, g, player.attributes || {});
+  if (a.throwAccuracy === undefined && g.throwAccShort !== undefined)
+    a.throwAccuracy = Math.round(((g.throwAccShort || 0) + (g.throwAccMid || 0) + (g.throwAccDeep || 0)) / 3);
+  if (a.passRush === undefined && g.powerMoves !== undefined)
+    a.passRush = Math.round(Math.max(g.powerMoves || 0, g.finesseMoves || 0) * 0.6 + Math.min(g.powerMoves || 0, g.finesseMoves || 0) * 0.4);
+  if (a.changeOfDirection === undefined && g.agility !== undefined) a.changeOfDirection = g.agility;
+  if (a.stiffArm === undefined && g.trucking !== undefined) a.stiffArm = g.trucking;
   const oc = team.oc || {};
   const dc = team.dc || {};
 
@@ -288,4 +305,17 @@ function generateCoordinatorFreeAgents() {
 
 window.addEventListener('DOMContentLoaded', () => {
   initializeCoordinators();
+  /* A new league is built after page load, so give every team real
+     coordinators as soon as the user finishes creating their coach. */
+  if (typeof window.saveNewCoach === 'function' && !window.saveNewCoach._coordWrapped) {
+    const orig = window.saveNewCoach;
+    window.saveNewCoach = function () {
+      const r = orig.apply(this, arguments);
+      try {
+        initializeCoordinators();
+      } catch (e) {}
+      return r;
+    };
+    window.saveNewCoach._coordWrapped = true;
+  }
 });

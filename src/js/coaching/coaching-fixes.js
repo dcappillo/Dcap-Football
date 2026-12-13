@@ -99,35 +99,56 @@
     if (typeof _origSG === 'function') _origSG(game, teamMap, userStrategy, userTeamId);
   };
 
-  /* ── Fix 2: Coach development — read from team player stats ── */
-  function teamOffensiveStats(team) {
-    var qb = (team.roster || []).find(function (p) {
-      return p.positions[0] === 'QB';
-    });
-    var s = qb ? qb.stats || {} : {};
-    return {
-      passYds: s.passingYards || 0,
-      passTD: s.passingTD || 0,
-      rushYds: (team.teamStats || {}).totalOffenseYards || 0,
-      rushTD: 0,
-      ptsAllowed: team.pointsAgainst || 0,
-      sacks: (team.roster || []).reduce(function (n, p) {
-        return n + (p.stats || {}).sacks || 0;
-      }, 0),
-      turnovers: (team.teamStats || {}).turnoversForced || 0,
-      yardsAllowed: (team.teamStats || {}).totalDefenseYards || 0,
-      margin: (team.pointsFor || 0) - (team.pointsAgainst || 0),
-    };
+  /* ── Fix 2: Coach development at season's end ──────────────
+     Ratings move by how the team did against the league that
+     season, per game: points scored for the OC, points allowed for
+     the DC, and the record for the head coach. Because it is
+     measured against the league average, the league as a whole
+     doesn't drift up or down over the years. Very high ratings are
+     harder to push higher.                                      */
+  function clampCoach(v) {
+    return Math.max(40, Math.min(99, Math.round(v)));
+  }
+  function nudge(rating, delta) {
+    if (delta > 0 && rating >= 90 && Math.random() < 0.5) delta -= 1;
+    if (delta < 0 && rating <= 55 && Math.random() < 0.5) delta += 1;
+    return clampCoach(rating + delta);
   }
 
   function runCoachDevelopmentForAllTeams() {
     if (typeof league === 'undefined' || !league) return;
-    listAllTeams(league).forEach(function (team) {
-      var stats = teamOffensiveStats(team);
-      var didWin = (team.wins || 0) > (team.losses || 0);
-      if (typeof developOC === 'function') developOC(team, stats);
-      if (typeof developDC === 'function') developDC(team, stats);
-      if (typeof developHeadCoach === 'function') developHeadCoach(team, stats, didWin);
+    var teams = listAllTeams(league);
+    var rows = teams.map(function (t) {
+      var g = (t.wins || 0) + (t.losses || 0) + (t.ties || 0);
+      return {
+        team: t,
+        g: g,
+        pf: g ? (t.pointsFor || 0) / g : 0,
+        pa: g ? (t.pointsAgainst || 0) / g : 0,
+        winPct: g ? ((t.wins || 0) + 0.5 * (t.ties || 0)) / g : 0.5,
+      };
+    });
+    var played = rows.filter(function (r) {
+      return r.g > 0;
+    });
+    if (!played.length) return;
+    var lg = played.reduce(function (n, r) {
+      return n + r.pf;
+    }, 0) / played.length;
+
+    played.forEach(function (r) {
+      var team = r.team;
+      var offDelta = Math.round(Math.max(-2, Math.min(2, (r.pf - lg) / 3.5)));
+      var defDelta = Math.round(Math.max(-2, Math.min(2, (lg - r.pa) / 3.5)));
+      var leadDelta = r.winPct >= 0.7 ? 2 : r.winPct >= 0.56 ? 1 : r.winPct <= 0.15 ? -2 : r.winPct <= 0.3 ? -1 : 0;
+      if (team.oc) team.oc.offenseRating = nudge(team.oc.offenseRating || 70, offDelta);
+      if (team.dc) team.dc.defenseRating = nudge(team.dc.defenseRating || 70, defDelta);
+      var hc = team.coach;
+      if (hc) {
+        hc.offenseRating = nudge(hc.offenseRating || 70, Math.round(offDelta / 2));
+        hc.defenseRating = nudge(hc.defenseRating || 70, Math.round(defDelta / 2));
+        hc.leadership = nudge(hc.leadership || 70, leadDelta);
+      }
     });
   }
 
