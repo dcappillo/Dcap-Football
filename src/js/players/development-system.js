@@ -181,7 +181,7 @@
           '<td>' +
           (i + 1) +
           '</td>' +
-          '<td><span style="color:var(--accent2)">' +
+          '<td><span style="color:var(--text);font-weight:600">' +
           p.name +
           '</span>' +
           dev +

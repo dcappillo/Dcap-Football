@@ -179,7 +179,7 @@ function renderTransactionLog(filterTeam, filterType) {
   function typeBadge(type) {
     var cfg = {
       Trade: { bg: 'rgba(59,130,246,.15)', border: '#3b82f6', color: '#60a5fa' },
-      Signing: { bg: 'rgba(22,163,74,.15)', border: 'var(--accent)', color: 'var(--accent2)' },
+      Signing: { bg: 'rgba(255,90,54,.15)', border: 'var(--accent)', color: 'var(--accent2)' },
       'Re-sign': { bg: 'rgba(34,197,94,.12)', border: '#16a34a', color: '#4ade80' },
       Release: { bg: 'rgba(248,113,113,.12)', border: '#f87171', color: '#fca5a5' },
       Draft: { bg: 'rgba(245,158,11,.12)', border: '#f59e0b', color: '#fbbf24' },
@@ -231,7 +231,7 @@ function renderTransactionLog(filterTeam, filterType) {
   } else {
     entries.forEach(function (e) {
       var isMyTeam = e.teamId === userTeamId || e.extraTeamId === userTeamId;
-      var rowBg = isMyTeam ? 'rgba(22,163,74,.05)' : '';
+      var rowBg = isMyTeam ? 'rgba(255,90,54,.05)' : '';
       var wk = weekLabel(e);
       rows +=
         '<tr style="' +

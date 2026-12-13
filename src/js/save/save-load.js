@@ -433,19 +433,15 @@
   };
 
   function _toast(msg, ok) {
+    var old = document.querySelectorAll('.cap-toast');
+    for (var i = 0; i < old.length; i++) old[i].remove();
     var t = document.createElement('div');
-    t.style.cssText =
-      'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);' +
-      'background:' +
-      (ok ? 'rgba(22,163,74,.95)' : 'rgba(239,68,68,.95)') +
-      ';' +
-      'border:1px solid ' +
-      (ok ? '#16a34a' : '#ef4444') +
-      ';' +
-      'color:#fff;padding:10px 22px;border-radius:8px;font-size:13px;' +
-      'font-weight:600;z-index:99999;pointer-events:none;' +
-      'box-shadow:0 4px 20px rgba(0,0,0,.6)';
-    t.textContent = msg;
+    t.className = 'cap-toast' + (ok === false ? ' err' : '');
+    t.setAttribute('role', 'status');
+    t.textContent = String(msg).replace(
+      /^(?:\s|[\u2190-\u21FF\u2300-\u23FF\u2600-\u27BF\u2B00-\u2BFF]|\uD83C[\uDC00-\uDFFF]|\uD83D[\uDC00-\uDFFF]|\uD83E[\uDC00-\uDFFF]|\uFE0F|\u200D)+/,
+      '',
+    );
     document.body.appendChild(t);
     setTimeout(function () {
       if (t.parentNode) t.remove();

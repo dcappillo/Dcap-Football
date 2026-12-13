@@ -285,7 +285,7 @@
             return (
               '<div style="display:flex;align-items:center;gap:8px;' +
               'padding:4px 8px;border-bottom:1px solid rgba(30,45,71,.4);' +
-              (starter ? 'background:rgba(22,163,74,.07)' : '') +
+              (starter ? 'background:rgba(255,90,54,.07)' : '') +
               '">' +
               '<span style="font-size:10px;color:var(--muted);width:14px">' +
               (starter ? '●' : i + 1) +

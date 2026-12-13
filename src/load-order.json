@@ -66,5 +66,6 @@
   "js/players/injuries.js",
   "js/players/injury-report.js",
   "js/trades/trade-offers-modal.js",
-  "js/sim/matchup-aware-stats.js"
+  "js/sim/matchup-aware-stats.js",
+  "js/ui/cap-shell.js"
 ]

@@ -36,11 +36,11 @@ function renderStandings() {
         const pdTxt = pd > 0 ? `+${pd}` : `${pd}`;
         const bold =
           team === getTeamById(document.getElementById('teamSelect') && document.getElementById('teamSelect').value)
-            ? 'background:rgba(22,163,74,0.08);'
+            ? 'background:rgba(255,90,54,0.08);'
             : '';
 
         html += `<tr style="${bold}">
-          <td>${idx === 0 ? '🥇 ' : ''}${team.city} ${team.nickname}</td>
+          <td>${team.city} ${team.nickname}</td>
           <td style="color:var(--muted2);font-size:11px">${team.coach.name}</td>
           <td style="color:${team.powerRating >= 85 ? '#60a5fa' : team.powerRating >= 75 ? '#4ade80' : '#94a3b8'}">${team.powerRating}</td>
           <td style="color:#4ade80;font-weight:600">${team.wins}</td>
@@ -83,53 +83,62 @@ function renderWeekResults(week) {
     var homeWon = g.homeScore > g.awayScore;
     var awayWon = g.awayScore > g.homeScore;
 
-    function scoreStyle(won) {
+    var badge =
+      window.capTeamBadge ||
+      function () {
+        return '';
+      };
+    var cardId = 'gc-' + g.homeTeamId + '_' + g.awayTeamId + '_W' + week.weekNumber;
+    function side(t, won, lost, cls) {
       return (
-        "font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:800;" +
-        (won ? 'color:var(--accent2)' : 'color:var(--muted2)')
+        '<div class="game-team ' +
+        cls +
+        (won ? ' won' : lost ? ' lost' : '') +
+        '">' +
+        (cls === 'away' ? badge(t) : '') +
+        '<span class="nm">' +
+        t.nickname +
+        '</span>' +
+        (cls === 'home' ? badge(t) : '') +
+        '</div>'
       );
     }
 
-    /* Top score bar */
+    /* Top score bar: away on the left, home on the right. Other games
+       open and close by tapping the score. */
     var scoreBar =
-      '<div style="display:flex;align-items:center;justify-content:space-between;' +
-      'padding:12px 16px;background:var(--surface2);border-radius:8px 8px 0 0">' +
-      '<div style="flex:1">' +
-      '<div style="font-size:12px;color:var(--muted2);margin-bottom:2px">' +
-      (awayWon ? '● ' : '') +
-      'AWAY' +
-      '</div>' +
-      '<div style="font-size:14px;font-weight:600">' +
+      '<div class="game-score"' +
+      (isUser
+        ? ''
+        : ' role="button" tabindex="0" aria-expanded="false" onclick="var c=document.getElementById(\'' +
+          cardId +
+          "');c.classList.toggle('open');this.setAttribute('aria-expanded',c.classList.contains('open'))\"") +
+      ' aria-label="' +
       away.city +
       ' ' +
       away.nickname +
-      '</div>' +
-      '</div>' +
-      '<div style="display:flex;align-items:baseline;gap:8px">' +
-      '<span style="' +
-      scoreStyle(awayWon) +
-      '">' +
+      ' ' +
       g.awayScore +
-      '</span>' +
-      '<span style="color:var(--muted);font-size:14px">–</span>' +
-      '<span style="' +
-      scoreStyle(homeWon) +
-      '">' +
-      g.homeScore +
-      '</span>' +
-      '</div>' +
-      '<div style="flex:1;text-align:right">' +
-      '<div style="font-size:12px;color:var(--muted2);margin-bottom:2px">' +
-      (homeWon ? '● ' : '') +
-      'HOME' +
-      '</div>' +
-      '<div style="font-size:14px;font-weight:600">' +
+      ', ' +
       home.city +
       ' ' +
       home.nickname +
+      ' ' +
+      g.homeScore +
+      '">' +
+      side(away, awayWon, homeWon, 'away') +
+      '<div class="game-pts"><span class="' +
+      (awayWon ? 'won' : homeWon ? 'lost' : '') +
+      '">' +
+      g.awayScore +
+      '</span><span class="sep">at</span><span class="' +
+      (homeWon ? 'won' : awayWon ? 'lost' : '') +
+      '">' +
+      g.homeScore +
+      '</span></div>' +
+      side(home, homeWon, awayWon, 'home') +
       '</div>' +
-      '</div>' +
-      '</div>';
+      (isUser ? '' : '<span class="game-toggle">Tap for team stats</span>');
 
     /* Stat rows — only if totals were stored (post-migration games) */
     var statRows = '';
@@ -139,29 +148,17 @@ function renderWeekResults(week) {
         var awayBetter = higherIsBetter ? awayVal > homeVal : awayVal < homeVal;
         var homeBetter = higherIsBetter ? homeVal > awayVal : homeVal < awayVal;
         return (
-          '<div style="display:flex;align-items:center;padding:5px 14px;' +
-          'border-bottom:1px solid rgba(30,45,71,.3)">' +
-          '<div style="flex:1;font-size:13px;font-weight:' +
-          (awayBetter ? '700' : '400') +
-          ';' +
-          'color:' +
-          (awayBetter ? 'var(--text)' : 'var(--muted2)') +
+          '<div class="stat-line"><span class="a' +
+          (awayBetter ? ' better' : '') +
           '">' +
           awayVal +
-          '</div>' +
-          '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;' +
-          'letter-spacing:.8px;text-align:center;width:120px">' +
+          '</span><span class="k">' +
           label +
-          '</div>' +
-          '<div style="flex:1;text-align:right;font-size:13px;font-weight:' +
-          (homeBetter ? '700' : '400') +
-          ';' +
-          'color:' +
-          (homeBetter ? 'var(--text)' : 'var(--muted2)') +
+          '</span><span class="h' +
+          (homeBetter ? ' better' : '') +
           '">' +
           homeVal +
-          '</div>' +
-          '</div>'
+          '</span></div>'
         );
       }
 
@@ -181,8 +178,7 @@ function renderWeekResults(week) {
         hSack = ht.teamSacks || 0;
 
       statRows =
-        '<div style="background:var(--surface);border-left:1px solid var(--border);' +
-        'border-right:1px solid var(--border)">' +
+        '<div class="game-stats">' +
         statRow('Pass Yds', aPass, hPass) +
         statRow('Rush Yds', aRush, hRush) +
         statRow('Total Yds', aPass + aRush, hPass + hRush) +
@@ -204,42 +200,46 @@ function renderWeekResults(week) {
         "','" +
         g.awayTeamId +
         '\')" ' +
-        'style="width:100%;text-align:center;font-size:11px;' +
-        'background:transparent;border:none;border-top:1px solid var(--border);' +
-        'color:var(--muted2);padding:7px;cursor:pointer;' +
-        'border-radius:0 0 8px 8px" ' +
+        'class="btn-ghost" style="margin:0;border-radius:0;border-top:1px solid var(--border);font-size:13px" ' +
         'id="pbtn-' +
         gameId +
         '">' +
-        '▼ Player Box Score' +
+        'Show player stats' +
         '</button>' +
         '<div id="pbs-' +
         gameId +
         '" style="display:none"></div>'
       : '';
 
-    var borderColor = isUser ? 'var(--accent)' : 'var(--border)';
-    var borderWidth = isUser ? '2px' : '1px';
-
     return (
-      '<div style="border:' +
-      borderWidth +
-      ' solid ' +
-      borderColor +
-      ';' +
-      'border-radius:10px;overflow:hidden;margin-bottom:12px' +
-      (isUser ? ';box-shadow:0 0 0 1px rgba(22,163,74,.2)' : '') +
+      '<div class="game-card' +
+      (isUser ? ' mine open' : '') +
+      '" id="' +
+      cardId +
       '">' +
       scoreBar +
+      '<div class="game-more">' +
       statRows +
       playerBtn +
+      '</div>' +
       '</div>'
     );
   }
 
   var weekTitle = week.isPlayoff && week.label ? week.label + ' Results' : 'Week ' + week.weekNumber + ' Results';
   var html = '<h2>' + weekTitle + '</h2>';
-  html += games.map(boxScore).join('');
+  var mineIdx = games.findIndex(function (g) {
+    return g.homeTeamId === tid || g.awayTeamId === tid;
+  });
+  if (mineIdx !== -1) {
+    html += '<div class="results-label">Your game</div>' + boxScore(games[mineIdx]);
+  }
+  var others = games.filter(function (g, i) {
+    return i !== mineIdx;
+  });
+  if (others.length) {
+    html += '<div class="results-label">Around the league</div>' + others.map(boxScore).join('');
+  }
 
   setMainContent(html);
 }
@@ -252,7 +252,7 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
 
   if (panel.style.display !== 'none') {
     panel.style.display = 'none';
-    if (btn) btn.textContent = '▼ Player Box Score';
+    if (btn) btn.textContent = 'Show player stats';
     return;
   }
 
@@ -473,7 +473,7 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
     '</div>';
 
   panel.style.display = 'block';
-  if (btn) btn.textContent = '▲ Hide Player Box Score';
+  if (btn) btn.textContent = 'Hide player stats';
 };
 
 /* ------------------ Team Stats ------------------ */

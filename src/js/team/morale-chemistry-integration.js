@@ -136,7 +136,10 @@ function renderTradeRequests() {
   const requests = checkForTradeRequests(team);
 
   if (requests.length === 0) {
-    alert('No players are requesting trades.');
+    setMainContent(
+      '<h2>Trade Requests</h2><div class="cap-card"><p style="margin:0">No players want a trade right now. ' +
+        "Requests show up here when a player's morale drops too low.</p></div>",
+    );
     return;
   }
 

@@ -295,7 +295,7 @@ window.renderTradePickModal = function () {
       (good ? 'var(--accent)' : 'var(--border)') +
       ';border-radius:10px;' +
       'padding:14px;margin-bottom:10px' +
-      (good ? ';box-shadow:0 0 0 1px rgba(22,163,74,.15)' : '') +
+      (good ? ';box-shadow:0 0 0 1px rgba(255,90,54,.15)' : '') +
       '">' +
       '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">' +
       '<div>' +

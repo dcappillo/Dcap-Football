@@ -268,7 +268,7 @@
         '<h2 style="margin:0">📋 Injury / Suspension Report</h2>' +
         '</div>' +
         (totalOut === 0
-          ? '<div style="background:rgba(22,163,74,.08);border:1px solid var(--accent);border-radius:8px;' +
+          ? '<div style="background:rgba(255,90,54,.08);border:1px solid var(--accent);border-radius:8px;' +
             'padding:14px;text-align:center;margin-bottom:12px;color:var(--accent2);font-size:13px">' +
             '✅ No active injuries or suspensions — full squad available.' +
             '</div>'

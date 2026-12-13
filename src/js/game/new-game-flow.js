@@ -36,7 +36,8 @@ function _updateHomeFranchiseName(teamId) {
    If active game exists, confirm before wiping.
 ═══════════════════════════════════════════════════════════ */
 window.startNewGame = function () {
-  var hasGame = typeof league !== 'undefined' && league && typeof userTeamId !== 'undefined' && userTeamId;
+  /* The engine builds a league on load, so only a started or loaded franchise counts */
+  var hasGame = !!window._gameStarted;
 
   if (!hasGame) {
     _doStartNewGame();
@@ -91,61 +92,67 @@ window.renderFranchisePicker = function () {
     t.powerRating = computeTeamPowerRating(t);
   });
 
-  var tiles = teams
-    .map(function (t) {
-      var pr = t.powerRating || 70;
-      var pc = _pwrColor(pr);
+  var badge =
+    window.capTeamBadge ||
+    function () {
+      return '';
+    };
+  var groups = [];
+  teams.forEach(function (t) {
+    var key = t.division || t.conference || '';
+    var last = groups[groups.length - 1];
+    if (!last || last.key !== key) groups.push((last = { key: key, teams: [] }));
+    last.teams.push(t);
+  });
+
+  var body = groups
+    .map(function (grp) {
       return (
-        '<div onclick="renderCoachCreation(\'' +
-        t.id +
-        '\')" ' +
-        'style="background:var(--surface);border:2px solid var(--border);border-radius:10px;' +
-        'padding:14px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;' +
-        'text-align:center;gap:4px;min-height:96px;justify-content:center;' +
-        'transition:border-color .12s,background .12s" ' +
-        "onmouseover=\"this.style.borderColor='var(--accent)';this.style.background='var(--surface2)'\" " +
-        "onmouseout=\"this.style.borderColor='var(--border)';this.style.background='var(--surface)'\">" +
-        '<div style="font-size:9px;color:var(--muted2);text-transform:uppercase;letter-spacing:.9px">' +
-        (t.conference || '') +
-        ' · ' +
-        (t.division || '') +
-        '</div>' +
-        "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:700;" +
-        'color:var(--accent2);line-height:1.1;margin-top:2px">' +
-        t.city +
-        '</div>' +
-        "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:600;" +
-        'color:var(--text)">' +
-        t.nickname +
-        '</div>' +
-        '<div style="display:flex;align-items:center;gap:5px;margin-top:3px">' +
-        '<span style="font-size:15px;font-weight:700;color:' +
-        pc +
-        '">' +
-        pr +
-        '</span>' +
-        '<span style="font-size:10px;color:' +
-        pc +
-        '">' +
-        _pwrLabel(pr) +
-        '</span>' +
-        '</div>' +
+        '<div class="picker-div">' +
+        grp.key +
+        '</div><div class="picker-grid">' +
+        grp.teams
+          .map(function (t) {
+            var pr = t.powerRating || 70;
+            return (
+              '<button class="team-tile" style="' +
+              (window.capTeamStyle ? window.capTeamStyle(t) : '') +
+              '" onclick="renderCoachCreation(\'' +
+              t.id +
+              '\')" aria-label="' +
+              t.city +
+              ' ' +
+              t.nickname +
+              ', power ' +
+              pr +
+              ', ' +
+              _pwrLabel(pr) +
+              '">' +
+              badge(t, 'lg') +
+              '<span class="city">' +
+              t.city +
+              '</span><span class="nick">' +
+              t.nickname +
+              '</span><span class="pwr" style="color:' +
+              _pwrColor(pr) +
+              '">' +
+              pr +
+              ' ' +
+              _pwrLabel(pr) +
+              '</span></button>'
+            );
+          })
+          .join('') +
         '</div>'
       );
     })
     .join('');
 
   setMainContent(
-    '<div style="max-width:940px;margin:0 auto">' +
-      '<div style="text-align:center;margin-bottom:20px">' +
-      '<h2 style="margin-bottom:4px">Choose Your Franchise</h2>' +
-      '<p class="small" style="color:var(--muted2)">' +
-      'Tap a team to start your franchise. Power rating reflects current roster strength.' +
-      '</p>' +
-      '</div>' +
-      '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px">' +
-      tiles +
-      '</div>' +
+    '<div data-cap-home style="max-width:940px;margin:0 auto">' +
+      '<h2>Choose your franchise</h2>' +
+      '<p class="small">Power rating shows how strong each roster is today. Rebuilding teams are a bigger challenge.</p>' +
+      body +
       '</div>',
   );
 };
@@ -268,7 +275,7 @@ window.renderCoachCreation = function (teamId) {
       '</button>' +
       '<button onclick="document.getElementById(\'_rosterFileInput\').click()" ' +
       'style="width:auto;padding:7px 14px;font-size:12px;font-weight:600;' +
-      'background:rgba(22,163,74,.12);border-color:var(--accent);color:var(--accent2)">' +
+      'background:rgba(255,90,54,.12);border-color:var(--accent);color:var(--accent2)">' +
       '📂 Import Custom Roster' +
       '</button>' +
       '<input type="file" id="_rosterFileInput" accept=".csv,.tsv,.txt" style="display:none" ' +
@@ -293,11 +300,10 @@ window.renderCoachCreation = function (teamId) {
       '</div>' +
       '</div>' +
       /* Save */
-      '<button onclick="window.saveNewCoach()" ' +
-      'style="width:100%;padding:14px;font-size:16px;font-weight:700;letter-spacing:1px;' +
-      "font-family:'Barlow Condensed',sans-serif;" +
-      'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2)">' +
-      '🏈  START FRANCHISE →' +
+      '<button class="btn-primary" onclick="window.saveNewCoach()" ' +
+      'style="width:100%;padding:14px;font-size:19px;font-weight:700;' +
+      "font-family:'Barlow Condensed',sans-serif\">" +
+      'Start franchise' +
       '</button>' +
       '</div>',
   );
@@ -533,19 +539,9 @@ window.importCustomRoster = function (file) {
   reader.readAsText(file);
 };
 
-/* ── On load: if no game exists show a start-game prompt ─────── */
+/* ── On load: if no game exists show the start splash ─────── */
 window.addEventListener('DOMContentLoaded', function () {
   setTimeout(function () {
-    /* If the league hasn't been started yet, swap the hero into
-       a minimal splash so the user knows to click New Game.     */
-    var hasGame = typeof userTeamId !== 'undefined' && userTeamId;
-    if (!hasGame) {
-      var name = document.getElementById('homeFranchiseName');
-      if (name) name.textContent = 'Football Sim';
-      var dash = document.getElementById('homeDashboard');
-      if (dash)
-        dash.innerHTML =
-          '<p style="font-size:12px;color:var(--muted2);margin:8px 0 0">Click <strong>New Game</strong> below to start your franchise.</p>';
-    }
+    if (!window._gameStarted && typeof window.renderHomeDashboard === 'function') window.renderHomeDashboard(null);
   }, 600);
 });

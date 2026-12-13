@@ -168,7 +168,7 @@
         '<div style="display:flex;gap:8px;margin-top:14px">' +
         '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="flex:1;background:rgba(22,163,74,.15);border-color:var(--accent);color:var(--accent2);font-weight:600">← View Player</button>' +
+        '\')" style="flex:1;background:rgba(255,90,54,.15);border-color:var(--accent);color:var(--accent2);font-weight:600">← View Player</button>' +
         '<button onclick="window.renderEditPositionScreen(\'' +
         playerId +
         '\')" style="flex:1">🔄 Change Again</button>' +

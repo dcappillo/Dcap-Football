@@ -477,7 +477,7 @@
       '</button>' +
       '<button onclick="document.getElementById(\'_draftPhaseFileInput\').click()" ' +
       'style="width:auto;padding:7px 14px;font-size:12px;font-weight:600;' +
-      'background:rgba(22,163,74,.12);border-color:var(--accent);color:var(--accent2)">' +
+      'background:rgba(255,90,54,.12);border-color:var(--accent);color:var(--accent2)">' +
       '📂 Upload Custom Draft Class' +
       '</button>' +
       '<input type="file" id="_draftPhaseFileInput" accept=".csv,.tsv,.txt" style="display:none" ' +
@@ -708,7 +708,7 @@
         var isUser = _userTeam && r.team.id === _userTeam.id;
         var gc = _gradeColor(r.letter);
         var rowBg = isUser
-          ? 'background:rgba(22,163,74,0.10);outline:1px solid var(--accent);outline-offset:-1px;'
+          ? 'background:rgba(255,90,54,0.10);outline:1px solid var(--accent);outline-offset:-1px;'
           : '';
         var badge = isUser
           ? '<span style="margin-left:7px;font-size:10px;background:var(--accent-dim);color:var(--accent2);padding:1px 7px;border-radius:4px;font-weight:700;vertical-align:middle;letter-spacing:.5px">★ YOU</span>'
