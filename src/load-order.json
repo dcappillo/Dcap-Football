@@ -3,6 +3,7 @@
   "js/core/ui-helpers.js",
   "js/draft/draft-order.js",
   "js/core/league-engine.js",
+  "js/sim/game-engine.js",
   "js/stats/stats-and-leaders.js",
   "js/awards/awards-logic.js",
   "js/draft/rookie-generator.js",
