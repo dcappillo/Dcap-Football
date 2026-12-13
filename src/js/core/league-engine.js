@@ -308,6 +308,12 @@ function defaultPlayerStats() {
     fieldGoalsMissed: 0,
     xpMade: 0,
     xpMissed: 0,
+    passAttempts: 0,
+    passCompletions: 0,
+    rushAttempts: 0,
+    receptions: 0,
+    targets: 0,
+    sacksTaken: 0,
   };
 }
 
@@ -724,19 +730,29 @@ function simulateGame(game, teamMap, userStrategy, userTeamId) {
   homeRating = applyStrategyModifier(homeRating, homeStrat, home);
   awayRating = applyStrategyModifier(awayRating, awayStrat, away);
 
-  /* Strength multipliers relative to league average (75) */
-  const homeMult = homeRating / 75;
-  const awayMult = awayRating / 75;
-
-  /* Generate game totals — stats and score derived from same numbers */
-  const homeTotals = generateGameTotals(home, homeMult, awayMult);
-  const awayTotals = generateGameTotals(away, awayMult, homeMult);
-
-  /* Home field advantage: ~3% scoring boost */
-  const homeBonus = Math.random() < 0.55 ? 0 : 3;
-
-  const homeScore = Math.max(0, scoreFromTotals(homeTotals) + homeBonus);
-  const awayScore = Math.max(0, scoreFromTotals(awayTotals));
+  /* Play the game drive by drive (sim/game-engine.js). Score, box score
+     and player stats all come from the same plays. The older stat-draw
+     model below is kept only as a fallback. */
+  var engine =
+    typeof simulateGameEngine === 'function'
+      ? simulateGameEngine(home, away, homeStrat, awayStrat, { isPlayoff: !!game.isPlayoff })
+      : null;
+  var homeTotals, awayTotals, homeScore, awayScore;
+  if (engine) {
+    homeTotals = engine.homeTotals;
+    awayTotals = engine.awayTotals;
+    homeScore = engine.homeScore;
+    awayScore = engine.awayScore;
+    game.overtime = engine.overtime;
+  } else {
+    /* Strength multipliers relative to league average (75) */
+    var homeMult = homeRating / 75;
+    var awayMult = awayRating / 75;
+    homeTotals = generateGameTotals(home, homeMult, awayMult);
+    awayTotals = generateGameTotals(away, awayMult, homeMult);
+    homeScore = Math.max(0, scoreFromTotals(homeTotals));
+    awayScore = Math.max(0, scoreFromTotals(awayTotals));
+  }
 
   game.homeScore = homeScore;
   game.awayScore = awayScore;
@@ -763,6 +779,12 @@ function simulateGame(game, teamMap, userStrategy, userTeamId) {
     'fieldGoalsMissed',
     'xpMade',
     'xpMissed',
+    'passAttempts',
+    'passCompletions',
+    'rushAttempts',
+    'receptions',
+    'targets',
+    'sacksTaken',
   ];
   function _snapTeam(team) {
     var snap = {};
@@ -804,9 +826,23 @@ function simulateGame(game, teamMap, userStrategy, userTeamId) {
   }
   recordMoraleAndChemistry(home, away, homeScore, awayScore);
 
-  /* Distribute totals to individual players */
-  distributeStatsToPlayers(home, homeTotals, awayTotals);
-  distributeStatsToPlayers(away, awayTotals, homeTotals);
+  /* Individual stats: the engine credits each play to the players involved */
+  if (engine) {
+    [home, away].forEach(function (team) {
+      team.roster.forEach(function (p) {
+        if (!engine.played[p.id]) return;
+        p.stats.gamesPlayed = (p.stats.gamesPlayed || 0) + 1;
+        var d = engine.playerStats[p.id];
+        if (!d) return;
+        Object.keys(d).forEach(function (k) {
+          p.stats[k] = (p.stats[k] || 0) + d[k];
+        });
+      });
+    });
+  } else {
+    distributeStatsToPlayers(home, homeTotals, awayTotals);
+    distributeStatsToPlayers(away, awayTotals, homeTotals);
+  }
 
   /* ── Compute per-game deltas and store on game object ────── */
   /* Is this player actually playing this game? */
@@ -835,7 +871,7 @@ function simulateGame(game, teamMap, userStrategy, userTeamId) {
       }
 
       var hasActivity = _statKeys.some(function (k) {
-        return delta[k] > 0;
+        return delta[k] !== 0;
       });
       if (hasActivity) {
         result[p.id] = {
