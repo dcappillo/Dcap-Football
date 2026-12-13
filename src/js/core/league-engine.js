@@ -398,25 +398,46 @@ function computeTeamPowerRating(team) {
   function _isOut(p) {
     return (p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0);
   }
+  /* Weighted mean of starter OVRs: a quarterback moves a team far more
+     than a strong safety or a kicker does. Weights by depth slot. */
+  var SLOT_WEIGHTS = {
+    QB: [3.0],
+    RB: [0.7],
+    WR: [1.0, 0.8, 0.6],
+    TE: [0.6],
+    T: [1.2, 1.2],
+    G: [0.9, 0.9],
+    C: [0.9],
+    EDGE: [1.3, 1.1],
+    DT: [1.0, 0.8],
+    LB: [0.8, 0.6, 0.4],
+    CB: [1.0, 0.9, 0.6],
+    FS: [0.7],
+    SS: [0.6],
+    K: [0.4],
+    P: [0.2],
+  };
   var starterOVRs = [];
+  var weightedSum = 0,
+    weightTotal = 0;
   Object.keys(STARTER_SLOTS).forEach(function (pos) {
     var n = STARTER_SLOTS[pos];
     var group = (byPos[pos] || []).filter(function (p) {
       return !_isOut(p);
     });
+    var w = SLOT_WEIGHTS[pos] || [];
     for (var i = 0; i < n; i++) {
-      if (group[i]) starterOVRs.push(group[i].attributes.overall);
-      else starterOVRs.push(60); /* empty slot penalty */
+      var v = group[i] ? group[i].attributes.overall : 60; /* empty slot penalty */
+      var wt = w[i] != null ? w[i] : w.length ? w[w.length - 1] : 0.7;
+      starterOVRs.push(v);
+      weightedSum += v * wt;
+      weightTotal += wt;
     }
   });
 
   if (!starterOVRs.length) return 70;
 
-  /* Mean OVR of all 26 starters */
-  var starterMean =
-    starterOVRs.reduce(function (s, v) {
-      return s + v;
-    }, 0) / starterOVRs.length;
+  var starterMean = weightTotal > 0 ? weightedSum / weightTotal : 70;
 
   /* ── Coaching modifier ────────────────────────────────────
      Three coaching layers, each relative to league-average 70.

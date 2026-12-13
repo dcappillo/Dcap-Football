@@ -132,9 +132,10 @@
       return r.g > 0;
     });
     if (!played.length) return;
-    var lg = played.reduce(function (n, r) {
-      return n + r.pf;
-    }, 0) / played.length;
+    var lg =
+      played.reduce(function (n, r) {
+        return n + r.pf;
+      }, 0) / played.length;
 
     played.forEach(function (r) {
       var team = r.team;

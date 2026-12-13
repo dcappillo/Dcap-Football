@@ -213,7 +213,14 @@
     var def = (realCoach(dc, 'defenseRating') - 75) * 0.06 + lead + chem;
 
     /* Scheme fit: players who suit the coordinator's scheme play better */
-    var offStarters = side.QB.concat(side.RB.slice(0, 1), side.WR.slice(0, 3), side.TE.slice(0, 1), side.T, side.G, side.C);
+    var offStarters = side.QB.concat(
+      side.RB.slice(0, 1),
+      side.WR.slice(0, 3),
+      side.TE.slice(0, 1),
+      side.T,
+      side.G,
+      side.C,
+    );
     var defStarters = side.EDGE.slice(0, 2).concat(
       side.DT.slice(0, 2),
       side.LB.slice(0, 3),
@@ -769,7 +776,7 @@
       if (st.down === 4) t.fourthAtt++;
       var startDown = st.down;
       var gain = 0;
-      var clockSec = 0;
+      var clockSec;
       var qb = off.QB[0];
 
       if (choosePass(o)) {

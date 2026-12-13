@@ -75,7 +75,9 @@ function calculateSchemeFit(player, team) {
   if (a.throwAccuracy === undefined && g.throwAccShort !== undefined)
     a.throwAccuracy = Math.round(((g.throwAccShort || 0) + (g.throwAccMid || 0) + (g.throwAccDeep || 0)) / 3);
   if (a.passRush === undefined && g.powerMoves !== undefined)
-    a.passRush = Math.round(Math.max(g.powerMoves || 0, g.finesseMoves || 0) * 0.6 + Math.min(g.powerMoves || 0, g.finesseMoves || 0) * 0.4);
+    a.passRush = Math.round(
+      Math.max(g.powerMoves || 0, g.finesseMoves || 0) * 0.6 + Math.min(g.powerMoves || 0, g.finesseMoves || 0) * 0.4,
+    );
   if (a.changeOfDirection === undefined && g.agility !== undefined) a.changeOfDirection = g.agility;
   if (a.stiffArm === undefined && g.trucking !== undefined) a.stiffArm = g.trucking;
   const oc = team.oc || {};
