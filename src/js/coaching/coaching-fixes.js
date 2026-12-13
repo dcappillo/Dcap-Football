@@ -241,9 +241,9 @@
       userSection =
         '<div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;' +
         'border-radius:10px;padding:16px;margin-bottom:14px">' +
-        '<div style="font-size:15px;font-weight:700;color:#f87171;margin-bottom:6px">' +
+        '<div style="font-size:16px;font-weight:700;color:#f87171;margin-bottom:6px">' +
         '🔥 Your coach was fired</div>' +
-        '<p style="font-size:13px;color:var(--muted2);margin:0 0 12px">' +
+        '<p style="font-size:15px;color:var(--muted2);margin:0 0 12px">' +
         hc.name +
         ' has been let go after a ' +
         userTeam.wins +
@@ -263,23 +263,23 @@
       userSection =
         '<div style="background:var(--surface);border:1px solid var(--border);' +
         'border-radius:10px;padding:16px;margin-bottom:14px">' +
-        '<div style="font-size:13px;font-weight:600;color:var(--accent2);margin-bottom:8px">' +
+        '<div style="font-size:15px;font-weight:600;color:var(--accent2);margin-bottom:8px">' +
         'Your Coaching Staff</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">' +
         /* HC card */
         '<div style="background:var(--surface2);border-radius:8px;padding:10px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Head Coach</div>' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Head Coach</div>' +
         '<div style="font-weight:600">' +
         hc.name +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">Off: ' +
+        '<div style="font-size:13px;color:var(--muted2)">Off: ' +
         hc.offenseRating +
         ' | Def: ' +
         hc.defenseRating +
         ' | Lead: ' +
         hc.leadership +
         '</div>' +
-        '<div style="font-size:11px;margin-top:4px">Job Security: <span style="font-weight:700;color:' +
+        '<div style="font-size:13px;margin-top:4px">Job Security: <span style="font-weight:700;color:' +
         jsColor +
         '">' +
         js +
@@ -290,27 +290,27 @@
         '</div>' +
         /* OC card */
         '<div style="background:var(--surface2);border-radius:8px;padding:10px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Coordinators</div>' +
-        '<div style="font-size:12px"><strong>OC:</strong> ' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:4px">Coordinators</div>' +
+        '<div style="font-size:14px"><strong>OC:</strong> ' +
         (userTeam.oc ? userTeam.oc.name : '—') +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">' +
+        '<div style="font-size:13px;color:var(--muted2)">' +
         (userTeam.oc ? userTeam.oc.scheme : '—') +
         '</div>' +
-        '<div style="font-size:12px;margin-top:4px"><strong>DC:</strong> ' +
+        '<div style="font-size:14px;margin-top:4px"><strong>DC:</strong> ' +
         (userTeam.dc ? userTeam.dc.name : '—') +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">' +
+        '<div style="font-size:13px;color:var(--muted2)">' +
         (userTeam.dc ? userTeam.dc.scheme : '—') +
         '</div>' +
         '</div>' +
         '</div>' +
         /* Action buttons */
         '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
-        '<button onclick="renderUserCoachHire()" style="flex:1;font-size:12px;background:rgba(239,68,68,.12);border-color:#ef4444;color:#f87171">🔥 Fire &amp; Hire HC</button>' +
-        '<button onclick="renderUserOCHire()" style="flex:1;font-size:12px">👔 Change OC</button>' +
-        '<button onclick="renderUserDCHire()" style="flex:1;font-size:12px">🛡 Change DC</button>' +
-        "<button onclick=\"if(window.gmPhase==='offseason'||window.gmPhase==='postseason')beginFreeAgencyPhase();else{if(typeof _toast==='function')_toast('⚠ Free Agency opens after the season',false);}\" style=\"flex:1;min-width:140px;font-size:12px;background:var(--accent-dim);border-color:var(--accent);color:var(--accent2);font-weight:600\">💼 Open Free Agency →</button>" +
+        '<button onclick="renderUserCoachHire()" style="flex:1;font-size:14px;background:rgba(239,68,68,.12);border-color:#ef4444;color:#f87171">🔥 Fire &amp; Hire HC</button>' +
+        '<button onclick="renderUserOCHire()" style="flex:1;font-size:14px">👔 Change OC</button>' +
+        '<button onclick="renderUserDCHire()" style="flex:1;font-size:14px">🛡 Change DC</button>' +
+        "<button onclick=\"if(window.gmPhase==='offseason'||window.gmPhase==='postseason')beginFreeAgencyPhase();else{if(typeof _toast==='function')_toast('⚠ Free Agency opens after the season',false);}\" style=\"flex:1;min-width:140px;font-size:14px;background:var(--accent-dim);border-color:var(--accent);color:var(--accent2);font-weight:600\">💼 Open Free Agency →</button>" +
         '</div>' +
         '</div>';
     } else {
@@ -350,7 +350,7 @@
           '<tr>' +
           '<td><strong>' +
           c.name +
-          '</strong><br><span style="font-size:10px;color:var(--muted2)">' +
+          '</strong><br><span style="font-size:12px;color:var(--muted2)">' +
           (c.style || 'Balanced') +
           '</span></td>' +
           '<td style="text-align:center">' +
@@ -368,7 +368,7 @@
           '<td><button onclick="userHireHC(\'' +
           c.id +
           '\')" ' +
-          'style="width:auto;padding:4px 10px;font-size:11px;' +
+          'style="width:auto;padding:4px 10px;font-size:13px;' +
           'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2)">' +
           'Hire</button></td>' +
           '</tr>'
@@ -468,7 +468,7 @@
           '<td><button onclick="userHireOC(\'' +
           c.id +
           '\')" ' +
-          'style="width:auto;padding:4px 10px;font-size:11px">Hire</button></td>' +
+          'style="width:auto;padding:4px 10px;font-size:13px">Hire</button></td>' +
           '</tr>'
         );
       })
@@ -534,7 +534,7 @@
           '<td><button onclick="userHireDC(\'' +
           c.id +
           '\')" ' +
-          'style="width:auto;padding:4px 10px;font-size:11px">Hire</button></td>' +
+          'style="width:auto;padding:4px 10px;font-size:13px">Hire</button></td>' +
           '</tr>'
         );
       })

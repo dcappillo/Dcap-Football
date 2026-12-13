@@ -556,12 +556,12 @@
     var lastSaveHtml = meta
       ? '<div style="background:var(--surface2);border:1px solid var(--border);' +
         'border-radius:8px;padding:12px 14px;margin-bottom:16px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;' +
         'letter-spacing:.8px;margin-bottom:6px">Last saved game</div>' +
-        '<div style="font-size:14px;font-weight:600;color:var(--accent2)">' +
+        '<div style="font-size:16px;font-weight:600;color:var(--accent2)">' +
         (meta.teamName || '—') +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2);margin-top:2px">' +
+        '<div style="font-size:13px;color:var(--muted2);margin-top:2px">' +
         'Season ' +
         (meta.simYear || '?') +
         ' · Week ' +
@@ -571,7 +571,7 @@
         (meta.savedAt ? new Date(meta.savedAt).toLocaleDateString() : '') +
         '</div>' +
         '</div>'
-      : '<div style="font-size:12px;color:var(--muted2);margin-bottom:16px;font-style:italic">' +
+      : '<div style="font-size:14px;color:var(--muted2);margin-bottom:16px;font-style:italic">' +
         'No save on record in this browser yet.</div>';
 
     var activeGame = typeof league !== 'undefined' && league;
@@ -587,31 +587,31 @@
         /* Save button */
         '<div style="background:var(--surface);border:1px solid var(--border);' +
         'border-radius:10px;padding:16px">' +
-        '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Export Save File</div>' +
-        '<div style="font-size:11px;color:var(--muted2);margin-bottom:10px">' +
+        '<div style="font-size:15px;font-weight:600;margin-bottom:4px">Export Save File</div>' +
+        '<div style="font-size:13px;color:var(--muted2);margin-bottom:10px">' +
         'Downloads your current game as a .txt file.' +
         '</div>' +
         '<button onclick="window._doSave()" style="width:100%;background:var(--accent-dim);' +
-        'border-color:var(--accent);color:var(--accent2);font-weight:700;font-size:14px;' +
+        'border-color:var(--accent);color:var(--accent2);font-weight:700;font-size:16px;' +
         'padding:12px;' +
         (!activeGame ? 'opacity:.45;pointer-events:none' : '') +
         '">' +
         '⬇ Save & Download' +
         '</button>' +
         (!activeGame
-          ? '<div style="font-size:10px;color:var(--muted);margin-top:6px;text-align:center">' +
+          ? '<div style="font-size:12px;color:var(--muted);margin-top:6px;text-align:center">' +
             'Start a new game first</div>'
           : '') +
         '</div>' +
         /* Load button */
         '<div style="background:var(--surface);border:1px solid var(--border);' +
         'border-radius:10px;padding:16px">' +
-        '<div style="font-size:13px;font-weight:600;margin-bottom:4px">Import Save File</div>' +
-        '<div style="font-size:11px;color:var(--muted2);margin-bottom:10px">' +
+        '<div style="font-size:15px;font-weight:600;margin-bottom:4px">Import Save File</div>' +
+        '<div style="font-size:13px;color:var(--muted2);margin-bottom:10px">' +
         'Load a .txt save file from your device to resume a game.' +
         '</div>' +
         '<button onclick="window._doLoad()" style="width:100%;background:rgba(59,130,246,.15);' +
-        'border-color:#3b82f6;color:#60a5fa;font-weight:700;font-size:14px;padding:12px">' +
+        'border-color:#3b82f6;color:#60a5fa;font-weight:700;font-size:16px;padding:12px">' +
         '⬆ Import & Load' +
         '</button>' +
         '</div>' +

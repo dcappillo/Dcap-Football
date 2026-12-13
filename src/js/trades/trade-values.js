@@ -163,7 +163,7 @@
         'border-radius:8px;padding:10px 14px;margin-bottom:10px">' +
         allErrors
           .map(function (e) {
-            return '<p style="color:#f87171;font-size:12px;margin:4px 0">⚠ ' + e + '</p>';
+            return '<p style="color:#f87171;font-size:14px;margin:4px 0">⚠ ' + e + '</p>';
           })
           .join('') +
         '</div>';
@@ -181,7 +181,7 @@
     function playerValueRow(p) {
       var v = window.tradeValueOf(p);
       return (
-        '<div style="display:flex;justify-content:space-between;font-size:11px;' +
+        '<div style="display:flex;justify-content:space-between;font-size:13px;' +
         'padding:2px 0;color:var(--muted2)">' +
         '<span>' +
         p.name +
@@ -204,7 +204,7 @@
       var m = id.match(/_R(\d+)_Y(\d+)/);
       var label = m ? 'Yr ' + m[2] + ' Rd ' + m[1] : id;
       return (
-        '<div style="display:flex;justify-content:space-between;font-size:11px;' +
+        '<div style="display:flex;justify-content:space-between;font-size:13px;' +
         'padding:2px 0;color:var(--muted2)">' +
         '<span>' +
         label +
@@ -220,14 +220,14 @@
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0">' +
       /* Side A */
       '<div style="background:var(--surface2);border-radius:8px;padding:10px">' +
-      '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">' +
+      '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">' +
       teamA.nickname +
       ' gives' +
       '</div>' +
       plA.map(playerValueRow).join('') +
       pkA.map(pickValueRow).join('') +
       '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;' +
-      'display:flex;justify-content:space-between;font-size:13px;font-weight:700">' +
+      'display:flex;justify-content:space-between;font-size:15px;font-weight:700">' +
       '<span>Total</span>' +
       '<span style="color:var(--accent2)">' +
       valA.toLocaleString() +
@@ -236,14 +236,14 @@
       '</div>' +
       /* Side B */
       '<div style="background:var(--surface2);border-radius:8px;padding:10px">' +
-      '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">' +
+      '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px">' +
       teamB.nickname +
       ' gives' +
       '</div>' +
       plB.map(playerValueRow).join('') +
       pkB.map(pickValueRow).join('') +
       '<div style="border-top:1px solid var(--border);margin-top:6px;padding-top:6px;' +
-      'display:flex;justify-content:space-between;font-size:13px;font-weight:700">' +
+      'display:flex;justify-content:space-between;font-size:15px;font-weight:700">' +
       '<span>Total</span>' +
       '<span style="color:var(--accent2)">' +
       valB.toLocaleString() +
@@ -251,7 +251,7 @@
       '</div>' +
       '</div>' +
       '</div>' +
-      '<div style="font-size:11px;color:var(--muted2);margin-bottom:10px;text-align:center">' +
+      '<div style="font-size:13px;color:var(--muted2);margin-bottom:10px;text-align:center">' +
       'Gap: <strong>' +
       Math.round(gap * 100) +
       '%</strong> ' +
@@ -291,7 +291,7 @@
         breakdown +
         '<div style="background:rgba(255,90,54,.15);border:1px solid var(--accent);' +
         'border-radius:8px;padding:10px;text-align:center">' +
-        '<span style="color:#4ade80;font-weight:700;font-size:14px">✅ Trade executed!</span>' +
+        '<span style="color:#4ade80;font-weight:700;font-size:16px">✅ Trade executed!</span>' +
         '</div>';
 
       setTimeout(function () {
@@ -627,12 +627,12 @@
       var score = calculateSchemeFit(p, myTeam);
       if (score >= 65)
         return (
-          ' <span style="font-size:9px;color:#4ade80;background:rgba(255,90,54,.15);' +
+          ' <span style="font-size:11px;color:#4ade80;background:rgba(255,90,54,.15);' +
           'border-radius:3px;padding:1px 4px">✦ scheme fit</span>'
         );
       if (score < 45)
         return (
-          ' <span style="font-size:9px;color:#f87171;background:rgba(239,68,68,.12);' +
+          ' <span style="font-size:11px;color:#f87171;background:rgba(239,68,68,.12);' +
           'border-radius:3px;padding:1px 4px">✦ poor fit</span>'
         );
       return '';
@@ -686,7 +686,7 @@
           '<div style="font-size:28px;margin-bottom:6px">🤝</div>' +
           '<div style="font-size:20px;font-weight:700;color:#4ade80;margin-bottom:8px;' +
           "font-family:'Barlow Condensed',sans-serif\">Trade Complete!</div>" +
-          '<div style="font-size:13px;color:var(--muted2);margin-bottom:12px">' +
+          '<div style="font-size:15px;color:var(--muted2);margin-bottom:12px">' +
           '<strong style="color:var(--text)">' +
           player.name +
           '</strong>' +
@@ -695,7 +695,7 @@
           ' ' +
           o.team.nickname +
           '</div>' +
-          '<div style="font-size:12px;color:var(--muted2);line-height:1.8">' +
+          '<div style="font-size:14px;color:var(--muted2);line-height:1.8">' +
           'You received:<br>' +
           (got.join('<br>') || '—') +
           '</div>' +
@@ -729,24 +729,24 @@
           return (
             '<div style="display:flex;align-items:center;gap:7px;padding:5px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
-            '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:34px">' +
+            '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:34px">' +
             p.positions[0] +
             '</span>' +
             '<div style="flex:1">' +
-            '<div style="font-size:12px;font-weight:500">' +
+            '<div style="font-size:14px;font-weight:500">' +
             p.name +
             schemeTag(p) +
             '</div>' +
-            '<div style="font-size:10px;color:var(--muted2)">Age ' +
+            '<div style="font-size:12px;color:var(--muted2)">Age ' +
             p.age +
             '</div>' +
             '</div>' +
-            '<span style="font-size:13px;font-weight:700;color:' +
+            '<span style="font-size:15px;font-weight:700;color:' +
             ovrColor(p.attributes.overall) +
             '">' +
             p.attributes.overall +
             '</span>' +
-            '<span style="font-size:10px;color:var(--muted2);min-width:52px;text-align:right">' +
+            '<span style="font-size:12px;color:var(--muted2);min-width:52px;text-align:right">' +
             tv(p).toLocaleString() +
             ' pts</span>' +
             '</div>'
@@ -760,19 +760,19 @@
           var origTeam = id.split('_R')[0];
           var via =
             origTeam && origTeam !== o.team.id
-              ? ' <span style="color:var(--gold);font-size:9px">via ' +
+              ? ' <span style="color:var(--gold);font-size:11px">via ' +
                 ((getTeamById(origTeam) || {}).nickname || '?') +
                 '</span>'
               : '';
           return (
             '<div style="display:flex;align-items:center;gap:7px;padding:5px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
-            '<span style="font-size:10px;font-weight:700;color:#facc15;min-width:34px">PICK</span>' +
-            '<div style="flex:1;font-size:12px">' +
+            '<span style="font-size:12px;font-weight:700;color:#facc15;min-width:34px">PICK</span>' +
+            '<div style="flex:1;font-size:14px">' +
             (m ? 'Season ' + m[2] + ' · Round ' + m[1] : id) +
             via +
             '</div>' +
-            '<span style="font-size:10px;color:var(--muted2);min-width:52px;text-align:right">' +
+            '<span style="font-size:12px;color:var(--muted2);min-width:52px;text-align:right">' +
             pvById(id).toLocaleString() +
             ' pts</span>' +
             '</div>'
@@ -789,29 +789,29 @@
         '">' +
         '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">' +
         '<div>' +
-        '<div style="font-size:14px;font-weight:700;color:var(--accent2)">' +
+        '<div style="font-size:16px;font-weight:700;color:var(--accent2)">' +
         o.team.city +
         ' ' +
         o.team.nickname +
         '</div>' +
-        '<div style="font-size:10px;color:' +
+        '<div style="font-size:12px;color:' +
         il.c +
         ';margin-top:2px">' +
         il.txt +
         '</div>' +
-        '<div style="font-size:10px;color:' +
+        '<div style="font-size:12px;color:' +
         needColor +
         ';margin-top:1px">' +
         needTxt +
         '</div>' +
         '</div>' +
         '<div style="text-align:right">' +
-        '<div style="font-size:11px;font-weight:700;color:' +
+        '<div style="font-size:13px;font-weight:700;color:' +
         vc +
         '">' +
         vl +
         '</div>' +
-        '<div style="font-size:10px;color:var(--muted2);margin-top:2px">' +
+        '<div style="font-size:12px;color:var(--muted2);margin-top:2px">' +
         o.value.toLocaleString() +
         ' vs ' +
         pVal.toLocaleString() +
@@ -825,7 +825,7 @@
         '<button onclick="window._acceptTradeOffer(' +
         idx +
         ')" ' +
-        'style="width:100%;margin-top:10px;font-size:12px;font-weight:600;' +
+        'style="width:100%;margin-top:10px;font-size:14px;font-weight:600;' +
         'background:' +
         (good ? 'var(--accent-dim)' : 'var(--surface2)') +
         ';' +
@@ -865,7 +865,7 @@
           "','" +
           playerId +
           '\')" ' +
-          'style="width:auto;padding:4px 10px;font-size:11px;font-weight:' +
+          'style="width:auto;padding:4px 10px;font-size:13px;font-weight:' +
           (active ? '700' : '400') +
           ';' +
           'background:' +
@@ -885,11 +885,11 @@
       return (
         '<div style="background:var(--surface);border:1px solid var(--border);' +
         'border-radius:10px;padding:12px 14px;margin-bottom:14px">' +
-        '<div style="font-size:10px;font-weight:700;text-transform:uppercase;' +
+        '<div style="font-size:12px;font-weight:700;text-transform:uppercase;' +
         'letter-spacing:.8px;color:var(--accent2);margin-bottom:8px">' +
         "📣 I'm looking for…" +
         (pref
-          ? ' <span style="font-size:10px;color:var(--muted2);font-weight:400">' +
+          ? ' <span style="font-size:12px;color:var(--muted2);font-weight:400">' +
             '— filtering for ' +
             (pref === 'picks' ? 'draft picks' : pref) +
             '</span>'
@@ -925,8 +925,8 @@
       if (!pref) return base;
       var matches = offerMatchesPref(o, pref);
       var badge = matches
-        ? '<div style="font-size:10px;color:#4ade80;font-weight:600;margin-bottom:6px">✓ Matches your request</div>'
-        : '<div style="font-size:10px;color:var(--muted);font-style:italic;margin-bottom:6px">' +
+        ? '<div style="font-size:12px;color:#4ade80;font-weight:600;margin-bottom:6px">✓ Matches your request</div>'
+        : '<div style="font-size:12px;color:var(--muted);font-style:italic;margin-bottom:6px">' +
           '· No ' +
           (pref === 'picks' ? 'picks' : pref) +
           ' in this offer</div>';
@@ -950,12 +950,12 @@
       '<button onclick="renderPlayerDetail(\'' +
       playerId +
       '\')" ' +
-      'style="width:auto;padding:5px 12px;font-size:12px">← Back</button>' +
+      'style="width:auto;padding:5px 12px;font-size:14px">← Back</button>' +
       '<div>' +
       '<h2 style="margin:0;font-size:18px">Trade Offers — ' +
       player.name +
       '</h2>' +
-      '<div style="font-size:11px;color:var(--muted2)">' +
+      '<div style="font-size:13px;color:var(--muted2)">' +
       player.positions[0] +
       ' · OVR ' +
       player.attributes.overall +
@@ -966,7 +966,7 @@
       '</div>' +
       '</div>' +
       '<button onclick="window.renderQuickRoster()" ' +
-      'style="width:auto;padding:5px 12px;font-size:11px;' +
+      'style="width:auto;padding:5px 12px;font-size:13px;' +
       'background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa">' +
       '👥 My Roster' +
       '</button>' +
@@ -1009,7 +1009,7 @@
         header +
         prefPanelHTML() +
         '<div style="background:var(--surface2);border-radius:8px;padding:24px;' +
-        'text-align:center;color:var(--muted2);font-size:13px">' +
+        'text-align:center;color:var(--muted2);font-size:15px">' +
         'No teams are interested right now. Try next week or check a lower-demand player.' +
         '</div>' +
         '</div>';

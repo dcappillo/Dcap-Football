@@ -160,7 +160,7 @@
         ' (' +
         player.injury.weeksRemaining +
         'w)"' +
-        ' style="font-size:9px;background:rgba(239,68,68,.18);color:' +
+        ' style="font-size:11px;background:rgba(239,68,68,.18);color:' +
         sev.color +
         ';border-radius:3px;padding:1px 4px;font-weight:700">' +
         '🤕 ' +
@@ -175,7 +175,7 @@
         ' (' +
         player.suspension.weeksRemaining +
         'w)"' +
-        ' style="font-size:9px;background:rgba(168,85,247,.18);color:#c084fc;' +
+        ' style="font-size:11px;background:rgba(168,85,247,.18);color:#c084fc;' +
         'border-radius:3px;padding:1px 4px;font-weight:700">' +
         '🚫 Susp.</span>'
       );
@@ -251,13 +251,13 @@
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
-            '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:34px">' +
+            '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:34px">' +
             pos +
             '</span>' +
-            '<span style="flex:1;font-size:12px">' +
+            '<span style="flex:1;font-size:14px">' +
             name +
             '</span>' +
-            '<span style="font-size:11px;font-weight:700;color:' +
+            '<span style="font-size:13px;font-weight:700;color:' +
             sev.color +
             '">' +
             '🤕 ' +
@@ -275,13 +275,13 @@
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
-            '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:34px">' +
+            '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:34px">' +
             pos +
             '</span>' +
-            '<span style="flex:1;font-size:12px">' +
+            '<span style="flex:1;font-size:14px">' +
             name +
             '</span>' +
-            '<span style="font-size:11px;font-weight:700;color:#4ade80">✅ Cleared to play</span>' +
+            '<span style="font-size:13px;font-weight:700;color:#4ade80">✅ Cleared to play</span>' +
             '</div>'
           );
         }
@@ -289,13 +289,13 @@
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
-            '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:34px">' +
+            '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:34px">' +
             pos +
             '</span>' +
-            '<span style="flex:1;font-size:12px">' +
+            '<span style="flex:1;font-size:14px">' +
             name +
             '</span>' +
-            '<span style="font-size:11px;font-weight:700;color:#c084fc">' +
+            '<span style="font-size:13px;font-weight:700;color:#c084fc">' +
             '🚫 Suspended ' +
             e.weeks +
             'w — ' +
@@ -308,13 +308,13 @@
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
-            '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:34px">' +
+            '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:34px">' +
             pos +
             '</span>' +
-            '<span style="flex:1;font-size:12px">' +
+            '<span style="flex:1;font-size:14px">' +
             name +
             '</span>' +
-            '<span style="font-size:11px;font-weight:700;color:#94a3b8">↩ Suspension served — eligible</span>' +
+            '<span style="font-size:13px;font-weight:700;color:#94a3b8">↩ Suspension served — eligible</span>' +
             '</div>'
           );
         }
@@ -325,7 +325,7 @@
     return (
       '<div style="background:var(--surface);border:1px solid var(--border);' +
       'border-radius:10px;padding:14px;margin-top:14px">' +
-      '<div style="font-size:11px;font-weight:700;text-transform:uppercase;' +
+      '<div style="font-size:13px;font-weight:700;text-transform:uppercase;' +
       'letter-spacing:.8px;color:var(--accent2);margin-bottom:8px">📋 Injury Report</div>' +
       rows +
       '</div>'
@@ -397,7 +397,7 @@
         var sev = SEVERITY[p.injury.severity] || SEVERITY.minor;
         banner =
           '<div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;' +
-          'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px">' +
+          'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px">' +
           '🤕 <strong>' +
           p.injury.type +
           '</strong> — ' +
@@ -411,7 +411,7 @@
       } else if (p.suspension && p.suspension.weeksRemaining > 0) {
         banner =
           '<div style="background:rgba(168,85,247,.12);border:1px solid #a855f7;' +
-          'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px">' +
+          'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px">' +
           '🚫 <strong>Suspended</strong> — ' +
           p.suspension.reason +
           ' · <span style="color:#94a3b8">' +

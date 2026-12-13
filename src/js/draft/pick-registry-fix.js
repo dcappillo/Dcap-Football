@@ -226,7 +226,7 @@
       .map(function (pk) {
         var via =
           pk.origOwner !== tid
-            ? ' <span style="font-size:10px;color:var(--gold)">(via ' +
+            ? ' <span style="font-size:12px;color:var(--gold)">(via ' +
               ((getTeamById(pk.origOwner) || {}).nickname || pk.origOwner) +
               ')</span>'
             : '';
@@ -240,7 +240,7 @@
           pk.round +
           via +
           '</td>' +
-          '<td style="color:var(--muted2);font-size:11px">~' +
+          '<td style="color:var(--muted2);font-size:13px">~' +
           val.toLocaleString() +
           ' pts</td>' +
           '</tr>'

@@ -145,7 +145,7 @@
         })
         .join('');
       kickerSection =
-        '<h3 style="margin:20px 0 6px;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--accent2)">Kickers</h3>' +
+        '<h3 style="margin:20px 0 6px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--accent2)">Kickers</h3>' +
         '<table><thead><tr>' +
         '<th>Name</th><th>Pos</th><th>G</th>' +
         '<th>FG M/A</th><th>FG%</th>' +
@@ -215,7 +215,7 @@
                   : '#f87171';
       return (
         '<div style="margin-bottom:8px">' +
-        '<div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px">' +
+        '<div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:2px">' +
         '<span style="color:var(--muted2)">' +
         label +
         '</span>' +
@@ -237,9 +237,9 @@
     /* Stat row */
     function sr(lbl, v) {
       return (
-        '<tr><td style="color:var(--muted2);font-size:12px;padding:4px 0">' +
+        '<tr><td style="color:var(--muted2);font-size:14px;padding:4px 0">' +
         lbl +
-        '</td><td style="font-weight:500;font-size:13px;text-align:right">' +
+        '</td><td style="font-weight:500;font-size:15px;text-align:right">' +
         (v || 0) +
         '</td></tr>'
       );
@@ -268,26 +268,26 @@
       ? '<div style="display:flex;gap:8px;margin-top:14px">' +
         '<button onclick="confirmCutPlayer(\'' +
         p.id +
-        '\')" style="flex:1;background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;font-size:12px">✂ Cut</button>' +
+        '\')" style="flex:1;background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;font-size:14px">✂ Cut</button>' +
         '<button onclick="window.renderTradeOffers&&window.renderTradeOffers(\'' +
         p.id +
-        '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:12px">🔄 Trade</button>' +
+        '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade</button>' +
         '</div>'
-      : '<p style="font-size:11px;color:var(--muted);margin-top:10px">Not on your roster — view only.</p>';
+      : '<p style="font-size:13px;color:var(--muted);margin-top:10px">Not on your roster — view only.</p>';
 
     setMainContent(
-      '<button onclick="renderRoster()" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:12px">← Roster</button>' +
+      '<button onclick="renderRoster()" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Roster</button>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">' +
         /* Identity card */
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px">' +
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:22px;font-weight:700;color:var(--accent2)">' +
         p.name +
         '</div>' +
-        '<div style="font-size:12px;color:var(--muted2);margin-bottom:10px">' +
+        '<div style="font-size:14px;color:var(--muted2);margin-bottom:10px">' +
         p.positions.join(' / ') +
         ' · Age ' +
         p.age +
-        (p.isRookie ? ' <span style="color:var(--gold);font-size:10px">ROOKIE</span>' : '') +
+        (p.isRookie ? ' <span style="color:var(--gold);font-size:12px">ROOKIE</span>' : '') +
         '</div>' +
         '<div style="display:flex;gap:8px;margin-bottom:12px">' +
         '<div style="flex:1;text-align:center;background:var(--surface2);border-radius:8px;padding:8px">' +
@@ -296,7 +296,7 @@
         '">' +
         a.overall +
         '</div>' +
-        '<div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">OVR</div>' +
+        '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">OVR</div>' +
         '</div>' +
         '<div style="flex:1;text-align:center;background:var(--surface2);border-radius:8px;padding:8px" ' +
         'title="Highest overall he can reach. A dev-trait upgrade re-rolls it.">' +
@@ -305,29 +305,29 @@
         '">' +
         p.potential +
         '</div>' +
-        '<div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">POT</div>' +
+        '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">POT</div>' +
         '</div>' +
         '<div style="flex:1;text-align:center;background:var(--surface2);border-radius:8px;padding:8px">' +
-        '<div style="font-size:14px;font-weight:600;color:' +
+        '<div style="font-size:16px;font-weight:600;color:' +
         devColor +
         '">' +
         (p.devTrait || 'Normal') +
         '</div>' +
-        '<div style="font-size:9px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Dev</div>' +
+        '<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Dev</div>' +
         '</div>' +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">Contract</div>' +
-        '<div style="font-size:13px;margin-bottom:8px">' +
+        '<div style="font-size:13px;color:var(--muted2)">Contract</div>' +
+        '<div style="font-size:15px;margin-bottom:8px">' +
         contract +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">Team</div>' +
-        '<div style="font-size:13px;margin-bottom:8px">' +
+        '<div style="font-size:13px;color:var(--muted2)">Team</div>' +
+        '<div style="font-size:15px;margin-bottom:8px">' +
         team.city +
         ' ' +
         team.nickname +
         '</div>' +
         (p.morale !== undefined
-          ? '<div style="font-size:11px;color:var(--muted2)">Morale</div><div style="font-size:15px;font-weight:600;color:' +
+          ? '<div style="font-size:13px;color:var(--muted2)">Morale</div><div style="font-size:16px;font-weight:600;color:' +
             moraleC +
             '">' +
             p.morale +
@@ -337,7 +337,7 @@
         '</div>' +
         /* Attributes */
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px">' +
-        '<div style="font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px">Attributes</div>' +
+        '<div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px">Attributes</div>' +
         bar('Overall', a.overall) +
         bar('Athleticism', a.athleticism) +
         bar('Intelligence', a.intelligence) +
@@ -348,7 +348,7 @@
         /* Stats row */
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">' +
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px">' +
-        '<div style="font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:8px">This Season</div>' +
+        '<div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:8px">This Season</div>' +
         '<table style="width:100%"><tbody>' +
         sr('Games', s.gamesPlayed) +
         sr('Pass Yds', s.passingYards) +
@@ -368,7 +368,7 @@
         '</tbody></table>' +
         '</div>' +
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px">' +
-        '<div style="font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:8px">Career Totals</div>' +
+        '<div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--accent2);margin-bottom:8px">Career Totals</div>' +
         '<table style="width:100%"><tbody>' +
         sr('Games', cs.gamesPlayed) +
         sr('Pass Yds', cs.passingYards) +

@@ -41,7 +41,7 @@ function renderStandings() {
 
         html += `<tr style="${bold}">
           <td>${team.city} ${team.nickname}</td>
-          <td style="color:var(--muted2);font-size:11px">${team.coach.name}</td>
+          <td style="color:var(--muted2);font-size:13px">${team.coach.name}</td>
           <td style="color:${team.powerRating >= 85 ? '#60a5fa' : team.powerRating >= 75 ? '#4ade80' : '#94a3b8'}">${team.powerRating}</td>
           <td style="color:#4ade80;font-weight:600">${team.wins}</td>
           <td style="color:#f87171">${team.losses}</td>
@@ -200,7 +200,7 @@ function renderWeekResults(week) {
         "','" +
         g.awayTeamId +
         '\')" ' +
-        'class="btn-ghost" style="margin:0;border-radius:0;border-top:1px solid var(--border);font-size:13px" ' +
+        'class="btn-ghost" style="margin:0;border-radius:0;border-top:1px solid var(--border);font-size:15px" ' +
         'id="pbtn-' +
         gameId +
         '">' +
@@ -382,18 +382,18 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
       var ovr = p.attributes ? p.attributes.overall : 70;
       return (
         '<tr>' +
-        '<td style="white-space:nowrap"><span style="font-size:11px;font-weight:600;' +
+        '<td style="white-space:nowrap"><span style="font-size:13px;font-weight:600;' +
         'color:' +
         ovrColor(ovr) +
         '">' +
         p.positions[0] +
         '</span>' +
-        ' <span style="font-size:12px">' +
+        ' <span style="font-size:14px">' +
         p.name +
         '</span></td>' +
         cols
           .map(function (c) {
-            return '<td style="text-align:right;font-size:12px">' + (s[c.key] || 0) + '</td>';
+            return '<td style="text-align:right;font-size:14px">' + (s[c.key] || 0) + '</td>';
           })
           .join('') +
         '</tr>'
@@ -404,16 +404,16 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
       if (!players.length) return '';
       return (
         '<div style="margin-bottom:12px">' +
-        '<div style="font-size:10px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;' +
+        '<div style="font-size:12px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;' +
         'color:var(--accent2);margin-bottom:4px">' +
         label +
         '</div>' +
-        '<table style="width:100%;font-size:11px"><thead><tr>' +
-        '<th style="text-align:left;color:var(--muted);font-weight:600;font-size:10px">Player</th>' +
+        '<table style="width:100%;font-size:13px"><thead><tr>' +
+        '<th style="text-align:left;color:var(--muted);font-weight:600;font-size:12px">Player</th>' +
         cols
           .map(function (c) {
             return (
-              '<th style="text-align:right;color:var(--muted);font-weight:600;font-size:10px">' + c.label + '</th>'
+              '<th style="text-align:right;color:var(--muted);font-weight:600;font-size:12px">' + c.label + '</th>'
             );
           })
           .join('') +
@@ -454,7 +454,7 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
     if (!inner) return '';
     return (
       '<div style="margin-bottom:16px">' +
-      '<div style="font-size:12px;font-weight:700;color:var(--muted2);' +
+      '<div style="font-size:14px;font-weight:700;color:var(--muted2);' +
       'text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">' +
       title +
       '</div>' +

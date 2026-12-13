@@ -93,7 +93,7 @@
           if (!div.querySelector('.ovr-delta')) {
             var span = document.createElement('div');
             span.className = 'ovr-delta';
-            span.style.cssText = 'font-size:11px;font-weight:600;color:' + (delta > 0 ? '#4ade80' : '#f87171');
+            span.style.cssText = 'font-size:13px;font-weight:600;color:' + (delta > 0 ? '#4ade80' : '#f87171');
             span.textContent = (delta > 0 ? '+' : '') + delta + ' this season';
             div.parentNode.appendChild(span);
           }

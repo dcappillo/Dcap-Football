@@ -35,7 +35,7 @@
       '<h2>' +
       title +
       '</h2>' +
-      '<p style="color:var(--muted2);font-size:13px;margin-bottom:12px">' +
+      '<p style="color:var(--muted2);font-size:15px;margin-bottom:12px">' +
       sub +
       '</p>' +
       body +
@@ -107,7 +107,7 @@
       banner.style.marginTop = '16px';
       banner.innerHTML =
         '<h2 style="color:var(--gold)">🏁 Regular Season Complete</h2>' +
-        '<p style="color:var(--muted2);font-size:13px">' +
+        '<p style="color:var(--muted2);font-size:15px">' +
         'All 17 weeks have been played. Time for the postseason.' +
         '</p>' +
         '<button onclick="beginAwardsPhase()" style="margin-top:10px">' +
@@ -334,7 +334,7 @@
     if (ps.userIn) {
       userBanner =
         '<div style="background:rgba(96,165,250,.12);border:1px solid #3b82f6;' +
-        'border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:#60a5fa;text-align:center">' +
+        'border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:14px;color:#60a5fa;text-align:center">' +
         '🏟️ <strong>' +
         (myTeam ? myTeam.city + ' ' + myTeam.nickname : 'Your team') +
         '</strong> made the playoffs!' +
@@ -342,7 +342,7 @@
     } else {
       userBanner =
         '<div style="background:rgba(148,163,184,.08);border:1px solid var(--border);' +
-        'border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--muted2);text-align:center">' +
+        'border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:14px;color:var(--muted2);text-align:center">' +
         'Your team did not qualify for the playoffs this season.' +
         '</div>';
     }
@@ -357,17 +357,17 @@
             'background:' +
             (isUser ? 'rgba(96,165,250,.1)' : 'transparent') +
             ';border-radius:5px">' +
-            '<span style="font-size:10px;font-weight:700;color:var(--muted2);min-width:18px">#' +
+            '<span style="font-size:12px;font-weight:700;color:var(--muted2);min-width:18px">#' +
             (i + 1) +
             '</span>' +
-            '<span style="font-size:12px;flex:1' +
+            '<span style="font-size:14px;flex:1' +
             (isUser ? ';color:#60a5fa;font-weight:700' : '') +
             '">' +
             t.city +
             ' ' +
             t.nickname +
             '</span>' +
-            '<span style="font-size:11px;color:var(--muted2)">' +
+            '<span style="font-size:13px;color:var(--muted2)">' +
             t.wins +
             '-' +
             t.losses +
@@ -378,7 +378,7 @@
         .join('');
       return (
         '<div style="flex:1;min-width:0">' +
-        '<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;' +
+        '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;' +
         'color:var(--accent2);margin-bottom:6px">' +
         confName +
         '</div>' +
@@ -393,7 +393,7 @@
     setMainContent(
       '<div style="max-width:600px;margin:0 auto">' +
         '<h2 style="color:var(--gold);margin-bottom:4px">🏟️ Playoffs</h2>' +
-        '<p style="color:var(--muted2);font-size:12px;margin-bottom:14px">Next round: <strong>' +
+        '<p style="color:var(--muted2);font-size:14px;margin-bottom:14px">Next round: <strong>' +
         nextRoundLabel +
         '</strong></p>' +
         userBanner +
@@ -402,7 +402,7 @@
         seedTable(ps.conf2Seeds, ps.confNames[1]) +
         '</div>' +
         '<button onclick="renderHome()" ' +
-        'style="width:100%;padding:16px;font-size:16px;font-weight:700;' +
+        'style="width:100%;padding:16px;font-size:17px;font-weight:700;' +
         "font-family:'Barlow Condensed',sans-serif;letter-spacing:.5px;" +
         'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2);margin-top:4px">' +
         '⚡ Sim ' +
@@ -471,19 +471,19 @@
     var _draftBody =
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
       '<button onclick="window.downloadDraftTemplate()" ' +
-      'style="width:auto;padding:7px 14px;font-size:12px;font-weight:600;' +
+      'style="width:auto;padding:7px 14px;font-size:14px;font-weight:600;' +
       'background:rgba(59,130,246,.12);border-color:#3b82f6;color:#60a5fa">' +
       '📥 Download Draft Class Template' +
       '</button>' +
       '<button onclick="document.getElementById(\'_draftPhaseFileInput\').click()" ' +
-      'style="width:auto;padding:7px 14px;font-size:12px;font-weight:600;' +
+      'style="width:auto;padding:7px 14px;font-size:14px;font-weight:600;' +
       'background:rgba(255,90,54,.12);border-color:var(--accent);color:var(--accent2)">' +
       '📂 Upload Custom Draft Class' +
       '</button>' +
       '<input type="file" id="_draftPhaseFileInput" accept=".csv,.tsv,.txt" style="display:none" ' +
       'onchange="window.importCustomDraftClass(this.files[0]);this.value=\'\'">' +
       '</div>' +
-      '<div id="_draftImportBadge" style="font-size:12px;color:var(--accent2)">' +
+      '<div id="_draftImportBadge" style="font-size:14px;color:var(--accent2)">' +
       (_importBadge || '') +
       '</div>';
 
@@ -711,14 +711,14 @@
           ? 'background:rgba(255,90,54,0.10);outline:1px solid var(--accent);outline-offset:-1px;'
           : '';
         var badge = isUser
-          ? '<span style="margin-left:7px;font-size:10px;background:var(--accent-dim);color:var(--accent2);padding:1px 7px;border-radius:4px;font-weight:700;vertical-align:middle;letter-spacing:.5px">★ YOU</span>'
+          ? '<span style="margin-left:7px;font-size:12px;background:var(--accent-dim);color:var(--accent2);padding:1px 7px;border-radius:4px;font-weight:700;vertical-align:middle;letter-spacing:.5px">★ YOU</span>'
           : '';
         var starStr = r.stars > 0 ? '★'.repeat(Math.min(r.stars, 3)) : '—';
         return (
           '<tr style="' +
           rowBg +
           '">' +
-          '<td style="font-family:Barlow Condensed,sans-serif;font-weight:700;font-size:13px;color:var(--muted)">' +
+          '<td style="font-family:Barlow Condensed,sans-serif;font-weight:700;font-size:15px;color:var(--muted)">' +
           (idx + 1) +
           '</td>' +
           '<td style="font-weight:' +
@@ -732,16 +732,16 @@
           badge +
           '</td>' +
           '<td style="text-align:center">' +
-          '<span style="font-family:Barlow Condensed,sans-serif;font-size:17px;font-weight:700;color:' +
+          '<span style="font-family:Barlow Condensed,sans-serif;font-size:18px;font-weight:700;color:' +
           gc +
           '">' +
           r.letter +
           '</span>' +
           '</td>' +
-          '<td style="text-align:center;color:var(--muted2);font-size:12px">' +
+          '<td style="text-align:center;color:var(--muted2);font-size:14px">' +
           (r.avgOVR || '—') +
           '</td>' +
-          '<td style="text-align:center;color:var(--muted2);font-size:12px">' +
+          '<td style="text-align:center;color:var(--muted2);font-size:14px">' +
           r.rookies +
           '</td>' +
           '<td style="text-align:center;color:var(--gold);letter-spacing:1px">' +
@@ -764,14 +764,14 @@
         _userEntry.letter +
         '</div>' +
         '<div>' +
-        '<div style="font-family:Barlow Condensed,sans-serif;font-size:16px;font-weight:700;color:var(--text);margin-bottom:4px">' +
+        '<div style="font-family:Barlow Condensed,sans-serif;font-size:17px;font-weight:700;color:var(--text);margin-bottom:4px">' +
         '★ ' +
         _userTeam.city +
         ' ' +
         _userTeam.nickname +
         ' — Your Draft Grade' +
         '</div>' +
-        '<div style="font-size:12px;color:var(--muted2);line-height:1.6">' +
+        '<div style="font-size:14px;color:var(--muted2);line-height:1.6">' +
         'Ranked <strong style="color:var(--text)">#' +
         _userRank +
         '</strong> of ' +
@@ -801,16 +801,16 @@
         '<h2 style="color:var(--accent2)">🏈 Season ' +
         window.simYear +
         ' Begins!</h2>' +
-        '<p style="color:var(--muted2);font-size:13px;margin:0">Rosters are set. Records cleared. Time to play.</p>' +
+        '<p style="color:var(--muted2);font-size:15px;margin:0">Rosters are set. Records cleared. Time to play.</p>' +
         '</div>' +
         /* Home tile */
         '<button onclick="typeof renderHome===\'function\'&&renderHome()" ' +
         'style="display:inline-flex;align-items:center;gap:7px;width:auto;padding:7px 16px;' +
-        'font-size:12px;margin-bottom:16px;background:transparent;border:1px solid var(--border);color:var(--muted2)">' +
+        'font-size:14px;margin-bottom:16px;background:transparent;border:1px solid var(--border);color:var(--muted2)">' +
         '🏠 Back to Home' +
         '</button>' +
         _userCard +
-        '<h3 style="font-family:Barlow Condensed,sans-serif;font-size:16px;font-weight:600;' +
+        '<h3 style="font-family:Barlow Condensed,sans-serif;font-size:17px;font-weight:600;' +
         'color:var(--accent2);margin:0 0 10px;padding-bottom:5px;border-bottom:1px solid var(--accent-dim)">' +
         '📋 Draft Class Rankings — All Teams' +
         '</h3>' +

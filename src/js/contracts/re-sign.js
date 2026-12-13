@@ -67,7 +67,7 @@
       btn.onclick = function () {
         window.renderReSignScreen(playerId);
       };
-      btn.style.cssText = 'flex:1;background:rgba(245,158,11,.15);border-color:#f59e0b;color:#fbbf24;font-size:12px';
+      btn.style.cssText = 'flex:1;background:rgba(245,158,11,.15);border-color:#f59e0b;color:#fbbf24;font-size:14px';
       btn.textContent = '📝 Re-sign';
       actionsRow.appendChild(btn);
     }, 50);
@@ -124,7 +124,7 @@
         };
         var c = cfg[type] || { bg: 'var(--surface3)', border: 'var(--border)', color: 'var(--muted2)' };
         return (
-          '<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;' +
+          '<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;' +
           'font-weight:700;letter-spacing:.4px;white-space:nowrap;' +
           'background:' +
           c.bg +
@@ -142,13 +142,13 @@
       var rows = '';
       if (!entries.length) {
         rows =
-          '<div style="text-align:center;padding:20px 0;color:var(--muted2);font-size:13px">' +
+          '<div style="text-align:center;padding:20px 0;color:var(--muted2);font-size:15px">' +
           'No transactions on record for this player yet.</div>';
       } else {
         entries.forEach(function (e) {
           var wk = '';
           if (e.season || e.week) {
-            wk = '<span style="font-size:10px;font-weight:600;color:var(--accent2)">';
+            wk = '<span style="font-size:12px;font-weight:600;color:var(--accent2)">';
             if (e.season) wk += 'S' + e.season;
             if (e.season && e.week) wk += ' · ';
             if (e.week) wk += 'Wk ' + e.week;
@@ -167,12 +167,12 @@
             '<div style="flex:1;min-width:0">' +
             '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px">' +
             txBadge(e.type) +
-            '<span style="font-size:11px;color:var(--muted2)">' +
+            '<span style="font-size:13px;color:var(--muted2)">' +
             (wk ? wk + '&ensp;' : '') +
             dt +
             '</span>' +
             '</div>' +
-            '<div style="font-size:12px;color:var(--text);line-height:1.5">' +
+            '<div style="font-size:14px;color:var(--text);line-height:1.5">' +
             e.description +
             '</div>' +
             '</div>' +
@@ -186,11 +186,11 @@
       section.style.cssText =
         'margin-top:14px;background:var(--surface);border:1px solid var(--border);' + 'border-radius:10px;padding:16px';
       section.innerHTML =
-        '<div style="font-size:10px;font-weight:600;letter-spacing:1px;' +
+        '<div style="font-size:12px;font-weight:600;letter-spacing:1px;' +
         'text-transform:uppercase;color:var(--accent2);margin-bottom:12px;' +
         'display:flex;align-items:center;justify-content:space-between">' +
         '<span>Transaction History</span>' +
-        '<span style="font-size:11px;font-weight:400;letter-spacing:0;color:var(--muted2);' +
+        '<span style="font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted2);' +
         'text-transform:none">' +
         entries.length +
         ' record' +
@@ -317,13 +317,13 @@
       /* Header row */
       var thead =
         '<tr>' +
-        '<th style="text-align:center;font-size:10px;color:var(--muted);font-weight:600;padding:5px 8px">WK</th>' +
-        '<th style="text-align:left;font-size:10px;color:var(--muted);font-weight:600;padding:5px 8px">OPP</th>' +
-        '<th style="text-align:center;font-size:10px;color:var(--muted);font-weight:600;padding:5px 8px">RESULT</th>' +
+        '<th style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;padding:5px 8px">WK</th>' +
+        '<th style="text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:5px 8px">OPP</th>' +
+        '<th style="text-align:center;font-size:12px;color:var(--muted);font-weight:600;padding:5px 8px">RESULT</th>' +
         cols
           .map(function (c) {
             return (
-              '<th style="text-align:right;font-size:10px;color:var(--muted);font-weight:600;padding:5px 8px">' +
+              '<th style="text-align:right;font-size:12px;color:var(--muted);font-weight:600;padding:5px 8px">' +
               c.label +
               '</th>'
             );
@@ -352,13 +352,13 @@
             '<tr style="' +
             (standout ? 'background:rgba(255,90,54,.06)' : '') +
             '">' +
-            '<td style="text-align:center;font-size:12px;color:var(--muted2);padding:6px 8px">' +
+            '<td style="text-align:center;font-size:14px;color:var(--muted2);padding:6px 8px">' +
             gl.week +
             '</td>' +
-            '<td style="text-align:left;font-size:12px;padding:6px 8px">vs ' +
+            '<td style="text-align:left;font-size:14px;padding:6px 8px">vs ' +
             gl.oppName +
             '</td>' +
-            '<td style="text-align:center;font-size:12px;font-weight:600;color:' +
+            '<td style="text-align:center;font-size:14px;font-weight:600;color:' +
             rc +
             ';padding:6px 8px">' +
             gl.result +
@@ -375,7 +375,7 @@
                 if (c.key === 'sacks' && v >= 2) hot = true;
                 if (c.key === 'tackles' && v >= 10) hot = true;
                 return (
-                  '<td style="text-align:right;font-size:12px;padding:6px 8px;' +
+                  '<td style="text-align:right;font-size:14px;padding:6px 8px;' +
                   (hot ? 'font-weight:700;color:var(--accent2)' : 'color:var(--text)') +
                   '">' +
                   v +
@@ -391,7 +391,7 @@
       /* Season averages footer */
       var avgRow =
         '<tr style="background:var(--surface2);border-top:1px solid var(--border)">' +
-        '<td colspan="3" style="font-size:10px;font-weight:700;letter-spacing:.5px;' +
+        '<td colspan="3" style="font-size:12px;font-weight:700;letter-spacing:.5px;' +
         'text-transform:uppercase;color:var(--muted2);padding:5px 8px">AVG</td>' +
         cols
           .map(function (c) {
@@ -399,7 +399,7 @@
               return acc + (gl.s[c.key] || 0);
             }, 0);
             var avg = gameLogs.length ? (total / gameLogs.length).toFixed(1) : '0';
-            return '<td style="text-align:right;font-size:11px;color:var(--muted2);padding:5px 8px">' + avg + '</td>';
+            return '<td style="text-align:right;font-size:13px;color:var(--muted2);padding:5px 8px">' + avg + '</td>';
           })
           .join('') +
         '</tr>';
@@ -410,11 +410,11 @@
       section.style.cssText =
         'margin-top:14px;background:var(--surface);border:1px solid var(--border);' + 'border-radius:10px;padding:16px';
       section.innerHTML =
-        '<div style="font-size:10px;font-weight:600;letter-spacing:1px;text-transform:uppercase;' +
+        '<div style="font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;' +
         'color:var(--accent2);margin-bottom:10px;display:flex;align-items:center;' +
         'justify-content:space-between">' +
         '<span>Game Log</span>' +
-        '<span style="font-size:11px;font-weight:400;letter-spacing:0;color:var(--muted2);' +
+        '<span style="font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted2);' +
         'text-transform:none">' +
         gameLogs.length +
         ' game' +
@@ -538,12 +538,12 @@
     setMainContent(
       '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:12px">← Player Profile</button>' +
+        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Player Profile</button>' +
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;max-width:480px">' +
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:20px;font-weight:700;color:var(--accent2);margin-bottom:4px">📝 Re-sign ' +
         p.name +
         '</div>' +
-        '<div style="font-size:12px;color:var(--muted2);margin-bottom:16px">' +
+        '<div style="font-size:14px;color:var(--muted2);margin-bottom:16px">' +
         p.positions.join('/') +
         ' · Age ' +
         p.age +
@@ -558,36 +558,36 @@
         '</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">' +
         '<div style="background:var(--surface2);border-radius:8px;padding:12px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Current Contract</div>' +
-        '<div style="font-size:13px;font-weight:500">' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Current Contract</div>' +
+        '<div style="font-size:15px;font-weight:500">' +
         curContract +
         '</div>' +
         '</div>' +
         '<div style="background:var(--surface2);border-radius:8px;padding:12px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Market Value</div>' +
-        '<div style="font-size:13px;font-weight:500;color:#4ade80">$' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Market Value</div>' +
+        '<div style="font-size:15px;font-weight:500;color:#4ade80">$' +
         mv.capHitPerYear.toLocaleString() +
         '/yr</div>' +
         '</div>' +
         '<div style="background:var(--surface2);border-radius:8px;padding:12px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Available Cap Space</div>' +
-        '<div style="font-size:13px;font-weight:500;color:' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Available Cap Space</div>' +
+        '<div style="font-size:15px;font-weight:500;color:' +
         (afterRelease < 0 ? '#f87171' : '#4ade80') +
         '">$' +
         afterRelease.toLocaleString() +
         '</div>' +
         '</div>' +
         '<div style="background:var(--surface2);border-radius:8px;padding:12px">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Market Years</div>' +
-        '<div style="font-size:13px;font-weight:500">' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Market Years</div>' +
+        '<div style="font-size:15px;font-weight:500">' +
         mv.years +
         ' yr' +
         (mv.years !== 1 ? 's' : '') +
         '</div>' +
         '</div>' +
         '</div>' +
-        '<div style="font-size:11px;color:var(--muted2);margin-bottom:6px">Your Offer</div>' +
-        '<label style="font-size:12px;color:var(--muted2)">Contract Length</label>' +
+        '<div style="font-size:13px;color:var(--muted2);margin-bottom:6px">Your Offer</div>' +
+        '<label style="font-size:14px;color:var(--muted2)">Contract Length</label>' +
         '<select id="resignYears" style="margin-bottom:10px">' +
         '<option value="1">1 year</option>' +
         '<option value="2">2 years</option>' +
@@ -599,7 +599,7 @@
         '>4 years</option>' +
         '<option value="5">5 years</option>' +
         '</select>' +
-        '<label style="font-size:12px;color:var(--muted2)">Salary per Year ($)</label>' +
+        '<label style="font-size:14px;color:var(--muted2)">Salary per Year ($)</label>' +
         '<input id="resignSalary" type="number" value="' +
         mv.capHitPerYear +
         '" style="margin-bottom:14px" />' +
@@ -607,7 +607,7 @@
         '<button onclick="window.submitReSignOffer()" style="flex:2;background:rgba(245,158,11,.2);border-color:#f59e0b;color:#fbbf24;font-weight:600">📤 Submit Offer</button>' +
         '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="flex:1;font-size:12px">Cancel</button>' +
+        '\')" style="flex:1;font-size:14px">Cancel</button>' +
         '</div>' +
         '</div>',
     );
@@ -655,7 +655,7 @@
       setMainContent(
         '<div class="welcome-hero" style="max-width:480px">' +
           '<h2 style="color:#f87171">❌ Offer Rejected</h2>' +
-          '<p style="color:var(--muted2);font-size:13px">' +
+          '<p style="color:var(--muted2);font-size:15px">' +
           p.name +
           ' rejected your offer as too low. They feel undervalued and want to test the open market.' +
           '</p>' +
@@ -671,32 +671,32 @@
     setMainContent(
       '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:12px">← Player Profile</button>' +
+        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Player Profile</button>' +
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;max-width:480px">' +
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:20px;font-weight:700;color:var(--gold);margin-bottom:4px">💬 Counteroffer — ' +
         p.name +
         '</div>' +
-        '<p style="font-size:13px;color:var(--muted2);margin-bottom:16px">' +
+        '<p style="font-size:15px;color:var(--muted2);margin-bottom:16px">' +
         p.name +
         ' reviewed your offer and came back with a counter.</p>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px">' +
         '<div style="background:var(--surface2);border-radius:8px;padding:12px;border:1px solid var(--border)">' +
-        '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Your Offer</div>' +
-        '<div style="font-size:14px;font-weight:600">$' +
+        '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Your Offer</div>' +
+        '<div style="font-size:16px;font-weight:600">$' +
         salary.toLocaleString() +
         '/yr</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">' +
+        '<div style="font-size:13px;color:var(--muted2)">' +
         years +
         ' yr' +
         (years !== 1 ? 's' : '') +
         '</div>' +
         '</div>' +
         '<div style="background:rgba(245,158,11,.1);border-radius:8px;padding:12px;border:1px solid #f59e0b">' +
-        '<div style="font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Their Counter</div>' +
-        '<div style="font-size:14px;font-weight:600;color:#fbbf24">$' +
+        '<div style="font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Their Counter</div>' +
+        '<div style="font-size:16px;font-weight:600;color:#fbbf24">$' +
         counter.salary.toLocaleString() +
         '/yr</div>' +
-        '<div style="font-size:11px;color:var(--muted2)">' +
+        '<div style="font-size:13px;color:var(--muted2)">' +
         counter.years +
         ' yr' +
         (counter.years !== 1 ? 's' : '') +
@@ -708,7 +708,7 @@
         '<button onclick="window.renderReSignRound2()" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-weight:600">🔄 Make Final Offer</button>' +
         '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="flex:1;font-size:12px">Walk Away</button>' +
+        '\')" style="flex:1;font-size:14px">Walk Away</button>' +
         '</div>' +
         '</div>',
     );
@@ -724,12 +724,12 @@
     setMainContent(
       '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:12px">← Player Profile</button>' +
+        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Player Profile</button>' +
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:20px;max-width:480px">' +
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:20px;font-weight:700;color:#60a5fa;margin-bottom:4px">🏁 Final Offer — ' +
         p.name +
         '</div>' +
-        '<p style="font-size:12px;color:var(--muted2);margin-bottom:16px">' +
+        '<p style="font-size:14px;color:var(--muted2);margin-bottom:16px">' +
         'This is your last chance. ' +
         p.name +
         ' is asking for ' +
@@ -742,7 +742,7 @@
         (counter.years !== 1 ? 's' : '') +
         '</strong>.' +
         '</p>' +
-        '<label style="font-size:12px;color:var(--muted2)">Contract Length</label>' +
+        '<label style="font-size:14px;color:var(--muted2)">Contract Length</label>' +
         '<select id="resignYears" style="margin-bottom:10px">' +
         '<option value="1">1 year</option>' +
         '<option value="2">2 years</option>' +
@@ -754,7 +754,7 @@
         '>4 years</option>' +
         '<option value="5">5 years</option>' +
         '</select>' +
-        '<label style="font-size:12px;color:var(--muted2)">Salary per Year ($)</label>' +
+        '<label style="font-size:14px;color:var(--muted2)">Salary per Year ($)</label>' +
         '<input id="resignSalary" type="number" value="' +
         counter.salary +
         '" style="margin-bottom:14px" />' +
@@ -762,7 +762,7 @@
         '<button onclick="window.submitReSignFinal()" style="flex:2;background:rgba(59,130,246,.2);border-color:#3b82f6;color:#60a5fa;font-weight:600">📤 Submit Final Offer</button>' +
         '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="flex:1;font-size:12px">Walk Away</button>' +
+        '\')" style="flex:1;font-size:14px">Walk Away</button>' +
         '</div>' +
         '</div>',
     );
@@ -809,7 +809,7 @@
     setMainContent(
       '<div class="welcome-hero" style="max-width:480px">' +
         '<h2 style="color:#f87171">❌ Negotiations Broke Down</h2>' +
-        '<p style="color:var(--muted2);font-size:13px">' +
+        '<p style="color:var(--muted2);font-size:15px">' +
         p.name +
         " couldn't reach an agreement with your team. They will play out their current contract and test free agency when it expires." +
         '</p>' +
@@ -851,7 +851,7 @@
     setMainContent(
       '<div class="welcome-hero" style="max-width:480px">' +
         '<h2 style="color:var(--accent2)">✅ Contract Extended!</h2>' +
-        '<p style="font-size:14px;color:var(--text);margin-bottom:6px">' +
+        '<p style="font-size:16px;color:var(--text);margin-bottom:6px">' +
         '<strong>' +
         p.name +
         '</strong> has re-signed with the ' +
@@ -861,7 +861,7 @@
         team.nickname +
         '</strong>.' +
         '</p>' +
-        '<p style="font-size:13px;color:var(--muted2)">' +
+        '<p style="font-size:15px;color:var(--muted2)">' +
         'New deal: <strong style="color:#4ade80">$' +
         salary.toLocaleString() +
         '/yr</strong>' +
@@ -874,7 +874,7 @@
         (salary * years).toLocaleString() +
         ' total)' +
         '</p>' +
-        '<p style="font-size:12px;color:var(--muted);margin-top:8px">' +
+        '<p style="font-size:14px;color:var(--muted);margin-top:8px">' +
         'Cap space remaining: <strong style="color:' +
         (team.salaryCap - team.capUsed < 0 ? '#f87171' : '#4ade80') +
         '">' +

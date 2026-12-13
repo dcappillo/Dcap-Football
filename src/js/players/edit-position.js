@@ -132,7 +132,7 @@
         ? ''
         : ' <span style="color:' +
           (delta > 0 ? '#4ade80' : '#f87171') +
-          ';font-size:14px">' +
+          ';font-size:16px">' +
           (delta > 0 ? '+' : '') +
           delta +
           '</span>';
@@ -140,7 +140,7 @@
     setMainContent(
       '<div class="welcome-hero" style="max-width:480px">' +
         '<h2 style="color:var(--accent2)">✅ Position Updated</h2>' +
-        '<p style="font-size:14px;color:var(--text);margin-bottom:8px">' +
+        '<p style="font-size:16px;color:var(--text);margin-bottom:8px">' +
         '<strong>' +
         p.name +
         '</strong> has been converted from ' +
@@ -151,18 +151,18 @@
         newPos +
         '</strong>.' +
         '</p>' +
-        '<p style="font-size:13px;color:var(--muted2);margin-bottom:4px">' +
+        '<p style="font-size:15px;color:var(--muted2);margin-bottom:4px">' +
         'New OVR at <strong>' +
         newPos +
         '</strong>: ' +
         '<strong style="color:' +
         ovrColor(newOVR) +
-        ';font-size:16px">' +
+        ';font-size:17px">' +
         newOVR +
         '</strong>' +
         deltaHtml +
         '</p>' +
-        '<p style="font-size:11px;color:var(--muted)">Only attributes relevant to ' +
+        '<p style="font-size:13px;color:var(--muted)">Only attributes relevant to ' +
         newPos +
         ' were used to calculate this rating.</p>' +
         '<div style="display:flex;gap:8px;margin-top:14px">' +
@@ -208,7 +208,7 @@
       btn.onclick = function () {
         window.renderEditPositionScreen(playerId);
       };
-      btn.style.cssText = 'flex:1;background:rgba(251,191,36,.15);border-color:#f59e0b;color:#fbbf24;font-size:12px';
+      btn.style.cssText = 'flex:1;background:rgba(251,191,36,.15);border-color:#f59e0b;color:#fbbf24;font-size:14px';
       btn.textContent = '🏷 Edit Pos';
 
       /* Find the Cut/Trade actions flex row */

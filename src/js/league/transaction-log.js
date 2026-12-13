@@ -157,7 +157,7 @@ function renderTransactionLog(filterTeam, filterType) {
       "','" +
       t +
       '\')" ' +
-      'style="width:auto;padding:4px 11px;font-size:11px;font-weight:' +
+      'style="width:auto;padding:4px 11px;font-size:13px;font-weight:' +
       (active ? '700' : '400') +
       ';' +
       'background:' +
@@ -186,7 +186,7 @@ function renderTransactionLog(filterTeam, filterType) {
     };
     var c = cfg[type] || { bg: 'var(--surface3)', border: 'var(--border)', color: 'var(--muted2)' };
     return (
-      '<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;' +
+      '<span style="display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;' +
       'font-weight:700;letter-spacing:.5px;background:' +
       c.bg +
       ';border:1px solid ' +
@@ -238,15 +238,15 @@ function renderTransactionLog(filterTeam, filterType) {
         (rowBg ? 'background:' + rowBg + '!important' : '') +
         '">' +
         '<td style="min-width:80px">' +
-        (wk ? '<div style="font-size:11px;font-weight:600;color:var(--accent2)">' + wk + '</div>' : '') +
-        '<div style="font-size:10px;color:var(--muted)">' +
+        (wk ? '<div style="font-size:13px;font-weight:600;color:var(--accent2)">' + wk + '</div>' : '') +
+        '<div style="font-size:12px;color:var(--muted)">' +
         new Date(e.timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
         '</div>' +
         '</td>' +
         '<td style="min-width:90px">' +
         typeBadge(e.type) +
         '</td>' +
-        '<td style="white-space:normal;font-size:12px;line-height:1.5;padding:8px 10px">' +
+        '<td style="white-space:normal;font-size:14px;line-height:1.5;padding:8px 10px">' +
         (isMyTeam ? '<span style="color:var(--accent2);font-weight:600">★ </span>' : '') +
         e.description +
         '</td>' +
@@ -270,10 +270,10 @@ function renderTransactionLog(filterTeam, filterType) {
     /* back + title */
     '<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">' +
     '<button onclick="setMainContent(document.querySelector(\'#homeHero\').parentElement.innerHTML)" ' +
-    'style="width:auto;padding:5px 12px;font-size:12px">← Home</button>' +
+    'style="width:auto;padding:5px 12px;font-size:14px">← Home</button>' +
     '<div>' +
     '<h2 style="margin:0;font-size:20px">Transaction Wire</h2>' +
-    '<div style="font-size:11px;color:var(--muted2)">' +
+    '<div style="font-size:13px;color:var(--muted2)">' +
     trades +
     ' trades · ' +
     signings +
@@ -291,11 +291,11 @@ function renderTransactionLog(filterTeam, filterType) {
     '</div>' +
     /* team selector */
     '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
-    '<label style="font-size:11px;color:var(--muted2);margin:0;white-space:nowrap">Filter by team:</label>' +
+    '<label style="font-size:13px;color:var(--muted2);margin:0;white-space:nowrap">Filter by team:</label>' +
     '<select onchange="renderTransactionLog(this.value,\'' +
     filterType +
     '\')" ' +
-    'style="width:auto;padding:5px 28px 5px 10px;font-size:12px;margin:0">' +
+    'style="width:auto;padding:5px 28px 5px 10px;font-size:14px;margin:0">' +
     teamOptions +
     '</select>' +
     '</div>' +
@@ -323,13 +323,13 @@ function _txChip(icon, label, count) {
   return (
     '<div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;' +
     'padding:8px 14px;display:flex;flex-direction:column;align-items:center;min-width:72px">' +
-    '<div style="font-size:16px">' +
+    '<div style="font-size:17px">' +
     icon +
     '</div>' +
     '<div style="font-size:18px;font-weight:700;font-family:\'Barlow Condensed\',sans-serif;line-height:1">' +
     count +
     '</div>' +
-    '<div style="font-size:10px;color:var(--muted2)">' +
+    '<div style="font-size:12px;color:var(--muted2)">' +
     label +
     '</div>' +
     '</div>'

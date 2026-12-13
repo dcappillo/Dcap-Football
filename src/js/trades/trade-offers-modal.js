@@ -242,21 +242,21 @@ window.renderTradePickModal = function () {
         return (
           '<div style="display:flex;align-items:center;gap:7px;padding:5px 0;' +
           'border-bottom:1px solid rgba(30,45,71,.3)">' +
-          '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:34px">' +
+          '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:34px">' +
           p.positions[0] +
           '</span>' +
-          '<div style="flex:1"><div style="font-size:12px;font-weight:500">' +
+          '<div style="flex:1"><div style="font-size:14px;font-weight:500">' +
           p.name +
           '</div>' +
-          '<div style="font-size:10px;color:var(--muted2)">Age ' +
+          '<div style="font-size:12px;color:var(--muted2)">Age ' +
           p.age +
           '</div></div>' +
-          '<span style="font-size:13px;font-weight:700;color:' +
+          '<span style="font-size:15px;font-weight:700;color:' +
           ovrColor(p.attributes.overall) +
           '">' +
           p.attributes.overall +
           '</span>' +
-          '<span style="font-size:10px;color:var(--muted2);min-width:50px;text-align:right">' +
+          '<span style="font-size:12px;color:var(--muted2);min-width:50px;text-align:right">' +
           tv(p).toLocaleString() +
           ' pts</span>' +
           '</div>'
@@ -270,19 +270,19 @@ window.renderTradePickModal = function () {
         var origT = id.split('_R')[0];
         var via =
           origT && origT !== o.team.id
-            ? ' <span style="color:var(--gold);font-size:9px">via ' +
+            ? ' <span style="color:var(--gold);font-size:11px">via ' +
               ((getTeamById(origT) || {}).nickname || '?') +
               '</span>'
             : '';
         return (
           '<div style="display:flex;align-items:center;gap:7px;padding:5px 0;' +
           'border-bottom:1px solid rgba(30,45,71,.3)">' +
-          '<span style="font-size:10px;font-weight:700;color:#facc15;min-width:34px">PICK</span>' +
-          '<div style="flex:1;font-size:12px">' +
+          '<span style="font-size:12px;font-weight:700;color:#facc15;min-width:34px">PICK</span>' +
+          '<div style="flex:1;font-size:14px">' +
           (m2 ? 'Season ' + m2[2] + ' &middot; Rd ' + m2[1] : id) +
           via +
           '</div>' +
-          '<span style="font-size:10px;color:var(--muted2);min-width:50px;text-align:right">' +
+          '<span style="font-size:12px;color:var(--muted2);min-width:50px;text-align:right">' +
           pvById(id).toLocaleString() +
           ' pts</span>' +
           '</div>'
@@ -299,24 +299,24 @@ window.renderTradePickModal = function () {
       '">' +
       '<div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px">' +
       '<div>' +
-      '<div style="font-size:14px;font-weight:700;color:var(--accent2)">' +
+      '<div style="font-size:16px;font-weight:700;color:var(--accent2)">' +
       o.team.city +
       ' ' +
       o.team.nickname +
       '</div>' +
-      '<div style="font-size:10px;color:' +
+      '<div style="font-size:12px;color:' +
       il.c +
       ';margin-top:2px">' +
       il.txt +
       '</div>' +
       '</div>' +
       '<div style="text-align:right">' +
-      '<div style="font-size:11px;font-weight:700;color:' +
+      '<div style="font-size:13px;font-weight:700;color:' +
       vc +
       '">' +
       vl +
       '</div>' +
-      '<div style="font-size:10px;color:var(--muted2);margin-top:2px">' +
+      '<div style="font-size:12px;color:var(--muted2);margin-top:2px">' +
       o.value.toLocaleString() +
       ' vs ' +
       myVal.toLocaleString() +
@@ -330,7 +330,7 @@ window.renderTradePickModal = function () {
       '<button onclick="window._acceptPickOffer(' +
       idx +
       ')" ' +
-      'style="width:100%;margin-top:10px;font-size:12px;font-weight:600;' +
+      'style="width:100%;margin-top:10px;font-size:14px;font-weight:600;' +
       'background:' +
       (good ? 'var(--accent-dim)' : 'var(--surface2)') +
       ';' +
@@ -348,12 +348,12 @@ window.renderTradePickModal = function () {
 
   var cards = offers.length
     ? offers.map(offerCard).join('')
-    : '<p style="font-size:12px;color:var(--muted2);padding:12px 0">' +
+    : '<p style="font-size:14px;color:var(--muted2);padding:12px 0">' +
       'No teams are making offers for this pick right now. Try again later.</p>';
 
   var viaNote =
     myPick.origOwner !== myPick.curOwner
-      ? ' <span style="color:var(--gold);font-size:10px">(via ' +
+      ? ' <span style="color:var(--gold);font-size:12px">(via ' +
         (getTeamById(myPick.origOwner) ? getTeamById(myPick.origOwner).nickname : '?') +
         ')</span>'
       : '';
@@ -376,28 +376,28 @@ window.renderTradePickModal = function () {
     '<div style="position:sticky;top:0;background:var(--surface);' +
     'border-bottom:1px solid var(--border);padding:12px 14px;' +
     'display:flex;align-items:center;justify-content:space-between;z-index:1">' +
-    "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:15px;" +
+    "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:16px;" +
     'font-weight:700;color:#fb923c">&#x1F504; Trade Finder &mdash; Current Pick</span>' +
     '<button onclick="document.getElementById(\'_tradePickModal\').remove()" ' +
-    'style="width:auto;padding:4px 10px;font-size:12px;' +
+    'style="width:auto;padding:4px 10px;font-size:14px;' +
     'background:var(--surface2);border-color:var(--border);color:var(--muted2)">&times; Close</button>' +
     '</div>' +
     '<div style="padding:14px">' +
     /* Pick summary */
     '<div style="background:var(--surface2);border-radius:8px;padding:10px 12px;margin-bottom:14px">' +
-    '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;' +
+    '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;' +
     'letter-spacing:.8px;margin-bottom:4px">You Are Trading Away</div>' +
-    '<div style="font-size:14px;font-weight:700;color:#fb923c">' +
+    '<div style="font-size:16px;font-weight:700;color:#fb923c">' +
     myLabel +
     viaNote +
     '</div>' +
-    '<div style="font-size:11px;color:var(--muted2);margin-top:2px">Value: ' +
+    '<div style="font-size:13px;color:var(--muted2);margin-top:2px">Value: ' +
     myVal.toLocaleString() +
     ' pts</div>' +
     '</div>' +
     /* Offer count */
     (offers.length
-      ? '<div style="font-size:11px;color:var(--muted2);margin-bottom:10px">' +
+      ? '<div style="font-size:13px;color:var(--muted2);margin-bottom:10px">' +
         offers.length +
         ' offer' +
         (offers.length !== 1 ? 's' : '') +
@@ -490,7 +490,7 @@ window.renderTradePickModal = function () {
       setMainContent(
         '<div class="welcome-hero">' +
           '<h2 style="color:var(--gold)">\uD83C\uDFC1 Season Complete</h2>' +
-          '<p style="color:var(--muted2);font-size:13px">All 17 weeks simulated.</p>' +
+          '<p style="color:var(--muted2);font-size:15px">All 17 weeks simulated.</p>' +
           '<button onclick="typeof renderAwards===\'function\'&&renderAwards()" style="margin-top:10px">\uD83C\uDFC6 View Awards</button>' +
           '<button onclick="typeof beginFreeAgencyPhase===\'function\'&&beginFreeAgencyPhase()" style="margin-top:8px">\uD83D\uDCBC Free Agency</button>' +
           '</div>',

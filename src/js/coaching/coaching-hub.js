@@ -22,7 +22,7 @@ window.renderCoachingHub = function () {
     var c = val >= 88 ? '#c084fc' : val >= 80 ? '#60a5fa' : val >= 72 ? '#4ade80' : val >= 65 ? '#facc15' : '#f87171';
     return (
       '<div style="margin-bottom:7px">' +
-      '<div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:2px">' +
+      '<div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:2px">' +
       '<span style="color:var(--muted2)">' +
       label +
       '</span>' +
@@ -58,20 +58,20 @@ window.renderCoachingHub = function () {
       icon +
       '</span>' +
       '<div>' +
-      '<div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px">' +
+      '<div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px">' +
       title +
       '</div>' +
       "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:18px;" +
       'font-weight:700;color:var(--accent2)">' +
       (person.name || 'Vacant') +
       '</div>' +
-      (schemeNote ? '<div style="font-size:11px;color:var(--gold)">' + schemeNote + '</div>' : '') +
+      (schemeNote ? '<div style="font-size:13px;color:var(--gold)">' + schemeNote + '</div>' : '') +
       '</div>' +
       '</div>' +
       ratingRows +
       '<div style="display:flex;justify-content:space-between;align-items:center;' +
       'margin-top:10px;padding-top:8px;border-top:1px solid var(--border)">' +
-      '<span style="font-size:11px;color:var(--muted2)">' +
+      '<span style="font-size:13px;color:var(--muted2)">' +
       'Job Security: <strong style="color:' +
       jsC +
       '">' +
@@ -113,7 +113,7 @@ window.renderCoachingHub = function () {
     fitHtml =
       '<div style="background:var(--surface);border:1px solid var(--border);' +
       'border-radius:10px;padding:14px;margin-bottom:12px">' +
-      '<div style="font-size:10px;font-weight:600;letter-spacing:1px;' +
+      '<div style="font-size:12px;font-weight:600;letter-spacing:1px;' +
       'text-transform:uppercase;color:var(--accent2);margin-bottom:10px">Scheme Fit</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
       '<div style="text-align:center">' +
@@ -122,8 +122,8 @@ window.renderCoachingHub = function () {
       '">' +
       offFit +
       '</div>' +
-      '<div style="font-size:10px;color:var(--muted2)">Offensive Fit</div>' +
-      '<div style="font-size:11px;color:var(--gold);margin-top:2px">' +
+      '<div style="font-size:12px;color:var(--muted2)">Offensive Fit</div>' +
+      '<div style="font-size:13px;color:var(--gold);margin-top:2px">' +
       ocScheme +
       '</div>' +
       '</div>' +
@@ -133,8 +133,8 @@ window.renderCoachingHub = function () {
       '">' +
       defFit +
       '</div>' +
-      '<div style="font-size:10px;color:var(--muted2)">Defensive Fit</div>' +
-      '<div style="font-size:11px;color:var(--gold);margin-top:2px">' +
+      '<div style="font-size:12px;color:var(--muted2)">Defensive Fit</div>' +
+      '<div style="font-size:13px;color:var(--gold);margin-top:2px">' +
       dcScheme +
       '</div>' +
       '</div>' +
@@ -170,7 +170,7 @@ window.renderCoachingHub = function () {
       ratingBar('Leadership', hc.leadership),
     null,
     '<button onclick="typeof renderUserCoachHire===\'function\'&&renderUserCoachHire()" ' +
-      'style="width:auto;padding:4px 10px;font-size:11px;' +
+      'style="width:auto;padding:4px 10px;font-size:13px;' +
       'background:rgba(239,68,68,.12);border-color:#ef4444;color:#f87171">🔥 Replace</button>',
   );
 
@@ -181,7 +181,7 @@ window.renderCoachingHub = function () {
     ratingBar('Offense Rating', oc.offenseRating),
     'Scheme: ' + ocScheme,
     '<button onclick="typeof renderUserOCHire===\'function\'&&renderUserOCHire()" ' +
-      'style="width:auto;padding:4px 10px;font-size:11px">Change</button>',
+      'style="width:auto;padding:4px 10px;font-size:13px">Change</button>',
   );
 
   var dcCard = card(
@@ -191,7 +191,7 @@ window.renderCoachingHub = function () {
     ratingBar('Defense Rating', dc.defenseRating),
     'Scheme: ' + dcScheme,
     '<button onclick="typeof renderUserDCHire===\'function\'&&renderUserDCHire()" ' +
-      'style="width:auto;padding:4px 10px;font-size:11px">Change</button>',
+      'style="width:auto;padding:4px 10px;font-size:13px">Change</button>',
   );
 
   setMainContent(

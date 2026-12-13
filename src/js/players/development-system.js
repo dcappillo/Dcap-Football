@@ -160,14 +160,14 @@
         var delta = p.seasonStartOVR !== undefined ? ovr - p.seasonStartOVR : null;
         var dHtml = '';
         if (delta !== null && delta > 0)
-          dHtml = '<span style="font-size:10px;color:#4ade80;margin-left:3px">(+' + delta + ')</span>';
+          dHtml = '<span style="font-size:12px;color:#4ade80;margin-left:3px">(+' + delta + ')</span>';
         else if (delta !== null && delta < 0)
-          dHtml = '<span style="font-size:10px;color:#f87171;margin-left:3px">(' + delta + ')</span>';
+          dHtml = '<span style="font-size:12px;color:#f87171;margin-left:3px">(' + delta + ')</span>';
 
         /* dev trait badge */
         var dev =
           p.devTrait && p.devTrait !== 'Normal'
-            ? ' <span style="font-size:9px;color:' +
+            ? ' <span style="font-size:11px;color:' +
               (p.devTrait === 'X-Factor' ? '#c084fc' : p.devTrait === 'Superstar' ? '#60a5fa' : '#facc15') +
               '">' +
               p.devTrait +
