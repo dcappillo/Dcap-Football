@@ -8,6 +8,12 @@
    the CPU's counter-call. You can hand any play to your
    coordinator or sim the rest of a drive or the game.
 
+   "Watch the game" plays the same game without asking you
+   anything, one play at a time, so you can follow it live, and
+   you can take over the play calling at any snap. Plays are acted
+   out on the 2D field (ui/play-viewer.js) when the browser can
+   draw it, and on a simple field strip otherwise.
+
    When the game ends, the finished result is handed to the normal
    week sim, so standings, stats, injuries, morale and the results
    screen all work exactly as they do for a simmed game.
@@ -16,8 +22,15 @@
   var live = null; /* the game in progress */
   var meta = null; /* teams, sides, game */
   var ask = null; /* what the engine is waiting for */
-  var shown = 0; /* log entries already in the feed */
+  var shown = 0; /* log entries already shown */
   var banner = '';
+  var mode = 'coach'; /* 'coach' or 'watch' */
+  var paused = false;
+  var speed = 1;
+  var timer = 0;
+  var parts = null; /* the screen's sections */
+  var viewer = null; /* the 2D field (ui/play-viewer.js), when the browser can draw it */
+  var useField = true;
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -67,7 +80,9 @@
   }
 
   /* ── Start ── */
-  window.startCoachMode = function () {
+  /* mode 'coach': you call your plays. mode 'watch': the game plays itself
+     and you watch, with the option to take over at any snap. */
+  window.startCoachMode = function (startMode) {
     var found = findUserGame();
     if (!found || typeof window.createLiveGame !== 'function') return;
     if (typeof window.checkRosterBeforeSim === 'function') {
@@ -99,52 +114,150 @@
       { isPlayoff: !!g.isPlayoff, control: userHome ? 0 : 1 },
     );
     meta = { game: g, home: home, away: away, user: userHome ? 0 : 1 };
-    shown = 0;
+    mode = startMode === 'watch' ? 'watch' : 'coach';
+    paused = false;
     banner = '';
+    shown = 0;
     open();
-    advance(undefined);
+    /* The opening kickoff shows right away */
+    step(undefined);
+    shown = live.log.length;
+    if (viewer) viewer.setState(current());
+    render();
+    if (mode === 'watch') pump();
+  };
+  window.startWatchMode = function () {
+    window.startCoachMode('watch');
   };
 
-  /* ── Engine steps ── */
-  function advance(answer) {
-    var before = live.log.length;
-    var s = live.next(answer);
-    flagBig(before);
-    ask = s.done ? null : s.ask;
-    render();
+  /* ── What the screen shows ──
+     The engine can run ahead of the screen: plays are revealed one at a
+     time (and acted out on the 2D field). current() is the game as of the
+     last play shown. */
+  function current() {
+    var log = live.log;
+    if (shown >= log.length || shown === 0 || !log[shown - 1].after) {
+      var st = live.view.st;
+      return {
+        poss: st.poss,
+        yard: st.yard,
+        down: st.down,
+        togo: st.togo,
+        clock: st.clock,
+        q: st.ot ? 5 : st.q,
+        score: live.view.score,
+        final: !!live.view.final && shown >= log.length,
+      };
+    }
+    var a = log[shown - 1].after;
+    return {
+      poss: a.poss,
+      yard: a.yard,
+      down: a.down,
+      togo: a.togo,
+      clock: a.clock,
+      q: a.q,
+      score: a.score,
+      final: false,
+    };
   }
-  function flagBig(from) {
-    banner = '';
-    for (var i = from; i < live.log.length; i++) {
-      var e = live.log[i];
-      if (e.kind === 'td') banner = 'Touchdown';
-      else if (e.kind === 'turnover' && !banner) banner = 'Turnover';
+  function busy() {
+    return !!live && shown < live.log.length;
+  }
+
+  /* ── Engine steps ── */
+  function step(answer) {
+    var s = live.next(answer);
+    ask = s.done ? null : s.ask;
+  }
+  function advance(answer) {
+    step(answer);
+    pump();
+  }
+  function later(ms, fn) {
+    clearTimeout(timer);
+    timer = setTimeout(fn, Math.round(ms / speed));
+  }
+
+  /* Show the next play that hasn't been shown yet, then keep going */
+  function pump() {
+    clearTimeout(timer);
+    if (!live) return;
+    if (busy()) {
+      /* Coach mode without the 2D field: show everything at once */
+      if (!viewer && mode === 'coach') {
+        reveal(live.log.length);
+        render();
+        return;
+      }
+      if (paused) {
+        render();
+        return;
+      }
+      var e = live.log[shown];
+      renderPanel();
+      if (viewer && e.anim && viewer.play(e, speed, playDone)) return;
+      later(mode === 'watch' && !viewer ? 1100 : 250, function () {
+        reveal(shown + 1);
+        render();
+        later(150, pump);
+      });
+      return;
+    }
+    render();
+    if (ask && mode === 'watch' && !paused) {
+      later(viewer ? 350 : 600, function () {
+        advance(null);
+      });
     }
   }
+  function playDone() {
+    reveal(shown + 1);
+    render();
+    later(650, pump);
+  }
+  function reveal(upTo) {
+    for (var i = shown; i < upTo && i < live.log.length; i++) {
+      var e = live.log[i];
+      if (e.kind === 'td') banner = 'Touchdown';
+      else if (e.kind === 'turnover') banner = 'Turnover';
+      else if (e.before && e.kind !== 'score') banner = '';
+    }
+    shown = Math.min(upTo, live.log.length);
+    if (viewer) {
+      var D = current();
+      viewer.setState(D.final ? null : D, { final: D.final });
+    }
+  }
+  /* Skip whatever is still playing out */
+  function flush() {
+    clearTimeout(timer);
+    if (viewer) viewer.destroy();
+    reveal(live.log.length);
+  }
   function simUntil(stop) {
-    var before = live.log.length;
-    var s;
+    flush();
     var guard = 0;
     do {
-      s = live.next(null);
+      step(null);
       guard++;
-    } while (!s.done && !stop() && guard < 400);
-    flagBig(before);
-    ask = s.done ? null : s.ask;
+    } while (ask && !stop() && guard < 400);
+    flush();
+    banner = '';
     render();
   }
 
   /* Button handlers (inline onclick, so they live on window) */
   window.coachCall = function (key) {
-    if (!ask) return;
+    if (!ask || busy()) return;
     advance({ play: key });
   };
   window.coachFourth = function (choice) {
-    if (!ask) return;
+    if (!ask || busy()) return;
     advance({ fourth: choice });
   };
   window.coachAuto = function () {
-    if (!ask) return;
+    if (!ask || busy()) return;
     advance(null);
   };
   window.coachSimDrive = function () {
@@ -155,11 +268,61 @@
     });
   };
   window.coachSimRest = function () {
-    if (!ask) return;
-    if (!confirm('Sim the rest of the game?')) return;
+    if (!live || (!ask && !busy())) return;
+    if (mode === 'coach' && !confirm('Sim the rest of the game?')) return;
+    mode = 'coach';
     simUntil(function () {
       return false;
     });
+  };
+  /* Tap the field (or Skip play) to jump to the end of the play */
+  window.coachSkipPlay = function () {
+    if (!live) return;
+    if (viewer && viewer.anim) viewer.skip();
+    else if (mode === 'coach') {
+      flush();
+      render();
+    }
+  };
+  /* Watch mode controls */
+  window.coachWatch = function () {
+    if (!live) return;
+    mode = 'watch';
+    paused = false;
+    render();
+    pump();
+  };
+  window.coachTakeOver = function () {
+    if (!live) return;
+    mode = 'coach';
+    paused = false;
+    clearTimeout(timer);
+    render();
+    if (busy() && !(viewer && viewer.anim)) pump();
+  };
+  window.coachTogglePause = function () {
+    if (!live) return;
+    paused = !paused;
+    if (paused) {
+      if (viewer && viewer.anim) viewer.skip();
+      clearTimeout(timer);
+      render();
+    } else pump();
+  };
+  window.coachSpeed = function () {
+    speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
+    if (viewer && viewer.anim) viewer.anim.speed = speed;
+    renderPanel();
+  };
+  window.coachToggleField = function () {
+    if (!live) return;
+    useField = !useField;
+    try {
+      localStorage.setItem('capCoachField', useField ? '2d' : 'strip');
+    } catch (e) {}
+    flush();
+    buildField();
+    pump();
   };
   window.coachFinish = function () {
     var s = live ? live.next(null) : null;
@@ -187,11 +350,61 @@
     }
     return el;
   }
+  function part(cls) {
+    var d = document.createElement('div');
+    d.className = cls;
+    return d;
+  }
   function open() {
-    root().style.display = 'block';
+    var el = root();
+    el.innerHTML = '';
+    var wrap = part('cm-wrap');
+    parts = {
+      top: part('cm-top'),
+      board: part('cm-board-box'),
+      sit: part('cm-sit-box'),
+      field: part('cm-field-box'),
+      banner: part('cm-banner-box'),
+      feed: part('cm-feed-box'),
+      panel: part('cm-panel'),
+    };
+    ['top', 'board', 'sit', 'field', 'banner', 'feed', 'panel'].forEach(function (k) {
+      wrap.appendChild(parts[k]);
+    });
+    el.appendChild(wrap);
+    el.style.display = 'block';
     document.body.classList.add('coach-open');
+    try {
+      useField = localStorage.getItem('capCoachField') !== 'strip';
+    } catch (e) {
+      useField = true;
+    }
+    buildField();
+  }
+  /* The 2D field when the browser can draw it, otherwise the strip */
+  function buildField() {
+    if (viewer) viewer.destroy();
+    viewer = null;
+    if (!parts) return;
+    parts.field.innerHTML = '';
+    if (useField && window.CapPlayViewer && window.CapPlayViewer.supported()) {
+      var canvas = document.createElement('canvas');
+      canvas.className = 'cm-canvas';
+      canvas.setAttribute('aria-label', 'Field showing each play. Tap to skip a play.');
+      canvas.addEventListener('click', function () {
+        window.coachSkipPlay();
+      });
+      parts.field.appendChild(canvas);
+      viewer = window.CapPlayViewer.create(canvas, [info(meta.home), info(meta.away)]);
+      if (!viewer) parts.field.innerHTML = '';
+      else if (live && live.view.st) viewer.setState(current());
+    }
   }
   function close() {
+    clearTimeout(timer);
+    if (viewer) viewer.destroy();
+    viewer = null;
+    parts = null;
     var el = document.getElementById('coachMode');
     if (el) {
       el.style.display = 'none';
@@ -199,6 +412,9 @@
     }
     document.body.classList.remove('coach-open');
   }
+  window.addEventListener('resize', function () {
+    if (viewer) viewer.resize();
+  });
 
   function clock(sec) {
     sec = Math.max(0, Math.round(sec));
@@ -206,10 +422,10 @@
       s = sec % 60;
     return m + ':' + (s < 10 ? '0' : '') + s;
   }
-  function quarterLabel(st) {
-    if (live.view.final) return 'Final';
-    if (st.ot) return 'OT';
-    return 'Q' + st.q;
+  function quarterLabel(D) {
+    if (D.final) return 'Final';
+    if (D.q >= 5) return 'OT';
+    return 'Q' + D.q;
   }
   function ordinal(n) {
     return ['', '1st', '2nd', '3rd', '4th'][n] || '';
@@ -220,13 +436,12 @@
     return poss === 1 ? yard : 100 - yard;
   }
 
-  function scoreboard() {
-    var st = live.view.st,
-      sc = live.view.score;
+  function scoreboard(D) {
+    var sc = D.score;
     var a = info(meta.away),
       h = info(meta.home);
-    function side(team, i, idx) {
-      var has = !live.view.final && st.poss === idx;
+    function side(i, idx) {
+      var has = !D.final && D.poss === idx;
       return (
         '<div class="cm-team' +
         (meta.user === idx ? ' mine' : '') +
@@ -247,29 +462,28 @@
     }
     return (
       '<div class="cm-board">' +
-      side(meta.away, a, 1) +
+      side(a, 1) +
       '<div class="cm-clock"><b>' +
-      quarterLabel(st) +
+      quarterLabel(D) +
       '</b><span>' +
-      (live.view.final ? '' : clock(st.clock)) +
+      (D.final ? '' : clock(D.clock)) +
       '</span></div>' +
-      side(meta.home, h, 0) +
+      side(h, 0) +
       '</div>'
     );
   }
 
-  function field() {
-    var st = live.view.st;
+  function strip(D) {
     var a = info(meta.away),
       h = info(meta.home);
-    var ball = absYard(st.poss, st.yard);
-    var goal = Math.min(100, st.yard + st.togo);
-    var first = absYard(st.poss, goal);
+    var ball = absYard(D.poss, D.yard);
+    var goal = Math.min(100, D.yard + D.togo);
+    var first = absYard(D.poss, goal);
     var lines = '';
     for (var y = 10; y < 100; y += 10) {
       lines += '<span class="cm-yl" style="left:' + (10 + y * 0.8) + '%"><i>' + (y <= 50 ? y : 100 - y) + '</i></span>';
     }
-    var showLines = !live.view.final;
+    var showLines = !D.final;
     return (
       '<div class="cm-field" aria-hidden="true">' +
       '<div class="cm-ez left" style="background:' +
@@ -296,15 +510,14 @@
     );
   }
 
-  function situation() {
-    var st = live.view.st;
-    if (live.view.final) return '';
-    var mine = st.poss === meta.user;
-    var togo = st.yard + st.togo >= 100 ? 'Goal' : st.togo;
-    var at = st.yard === 50 ? 'midfield' : (st.yard < 50 ? 'own ' : 'opp ') + (st.yard < 50 ? st.yard : 100 - st.yard);
+  function situation(D) {
+    if (D.final) return '';
+    var mine = D.poss === meta.user;
+    var togo = D.yard + D.togo >= 100 ? 'Goal' : D.togo;
+    var at = D.yard === 50 ? 'midfield' : (D.yard < 50 ? 'own ' : 'opp ') + (D.yard < 50 ? D.yard : 100 - D.yard);
     return (
       '<div class="cm-sit"><b>' +
-      ordinal(st.down) +
+      ordinal(D.down) +
       ' &amp; ' +
       togo +
       '</b> at ' +
@@ -318,8 +531,7 @@
   }
 
   function feed() {
-    var items = live.log.slice(-6).reverse();
-    shown = live.log.length;
+    var items = live.log.slice(0, shown).slice(-6).reverse();
     if (!items.length) return '<div class="cm-feed"><div class="cm-play muted">Kickoff</div></div>';
     return (
       '<div class="cm-feed" aria-live="polite">' +
@@ -361,7 +573,6 @@
   }
 
   function callPanel() {
-    if (!ask) return '';
     var calls = window.COACH_CALLS || { offense: {}, defense: {} };
     var off = ask.need === 'offense';
     var group = off ? calls.offense : calls.defense;
@@ -397,22 +608,41 @@
       '<div class="cm-actions">' +
       '<button onclick="coachAuto()">Coordinator\'s call</button>' +
       '<button onclick="coachSimDrive()">Sim this drive</button>' +
+      '<button onclick="coachWatch()">Watch from here</button>' +
       '<button onclick="coachSimRest()">Sim to the end</button>' +
       '</div>' +
       '</div>'
     );
   }
 
+  /* While plays are being shown, and the whole time in watch mode */
+  function watchBar() {
+    var watching = mode === 'watch';
+    return (
+      '<div class="cm-watchbar">' +
+      (watching
+        ? '<button class="cm-wb-main" onclick="coachTogglePause()">' + (paused ? 'Play' : 'Pause') + '</button>'
+        : '') +
+      '<button onclick="coachSpeed()">Speed ' +
+      speed +
+      'x</button>' +
+      (viewer ? '<button onclick="coachSkipPlay()">Skip play</button>' : '') +
+      (watching
+        ? '<button onclick="coachTakeOver()">Call the plays</button>' +
+          '<button onclick="coachSimRest()">Skip to the end</button>'
+        : '') +
+      '</div>'
+    );
+  }
+
   function finalPanel() {
     var r = live.next(null).result;
-    var me = meta.user,
-      them = 1 - me;
+    var me = meta.user;
     var my = me === 0 ? r.homeScore : r.awayScore,
       their = me === 0 ? r.awayScore : r.homeScore;
     var mt = me === 0 ? r.homeTotals : r.awayTotals,
       tt = me === 0 ? r.awayTotals : r.homeTotals;
     var head = my > their ? 'You win' : my < their ? 'You lose' : 'Tie game';
-    void them;
     function row(label, a, b) {
       return '<tr><td>' + a + '</td><th>' + label + '</th><td>' + b + '</td></tr>';
     }
@@ -438,25 +668,37 @@
     );
   }
 
+  function renderPanel() {
+    if (!live || !parts) return;
+    var html;
+    if (busy() || (mode === 'watch' && ask)) html = watchBar();
+    else if (ask) html = callPanel();
+    else html = finalPanel();
+    parts.panel.innerHTML = html;
+  }
+
   function render() {
-    if (!live) return;
-    var el = root();
-    var st = live.view.st;
-    var q = st ? quarterLabel(st) : '';
-    void q;
-    el.innerHTML =
-      '<div class="cm-wrap">' +
-      '<div class="cm-top"><span class="cm-title">Coach mode</span>' +
+    if (!live || !parts) return;
+    var D = current();
+    var canDraw = window.CapPlayViewer && window.CapPlayViewer.supported();
+    parts.top.innerHTML =
+      '<span class="cm-title">' +
+      (mode === 'watch' ? 'Watching' : 'Coach mode') +
+      '</span>' +
       (meta.game.isPlayoff ? '<span class="cm-tagline">Playoffs</span>' : '') +
-      '</div>' +
-      scoreboard() +
-      situation() +
-      field() +
-      (banner ? '<div class="cm-banner ' + (banner === 'Turnover' ? 'bad' : '') + '">' + banner + '</div>' : '') +
-      feed() +
-      (ask ? callPanel() : finalPanel()) +
-      '</div>';
-    el.scrollTop = 0;
+      (canDraw
+        ? '<button class="cm-fieldtoggle" onclick="coachToggleField()">' +
+          (viewer ? 'Simple field' : '2D field') +
+          '</button>'
+        : '');
+    parts.board.innerHTML = scoreboard(D);
+    parts.sit.innerHTML = situation(D);
+    if (!viewer) parts.field.innerHTML = strip(D);
+    parts.banner.innerHTML = banner
+      ? '<div class="cm-banner ' + (banner === 'Turnover' ? 'bad' : '') + '">' + banner + '</div>'
+      : '';
+    parts.feed.innerHTML = feed();
+    renderPanel();
   }
 
   /* ── Entry point on the home screen ── */
@@ -467,9 +709,19 @@
     b.className = 'cm-start';
     b.textContent = 'Coach the game';
     b.setAttribute('onclick', 'startCoachMode()');
+    b.setAttribute('onclick', 'startCoachMode()');
+    var w = document.createElement('button');
+    w.className = 'cm-start cm-watch-start';
+    w.textContent = 'Watch the game';
+    w.setAttribute('onclick', 'startWatchMode()');
     var primary = box.querySelector('.btn-primary');
-    if (primary && primary.nextSibling) box.insertBefore(b, primary.nextSibling);
-    else box.appendChild(b);
+    if (primary && primary.nextSibling) {
+      box.insertBefore(w, primary.nextSibling);
+      box.insertBefore(b, w);
+    } else {
+      box.appendChild(b);
+      box.appendChild(w);
+    }
   }
   window.coachModeAddButton = addHomeButton;
 

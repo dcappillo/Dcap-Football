@@ -70,5 +70,6 @@
   "js/trades/trade-offers-modal.js",
   "js/sim/matchup-aware-stats.js",
   "js/ui/cap-shell.js",
+  "js/ui/play-viewer.js",
   "js/ui/coach-mode.js"
 ]

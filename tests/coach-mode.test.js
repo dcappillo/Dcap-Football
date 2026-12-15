@@ -67,3 +67,54 @@ test('simmed games never pause for a call', async () => {
   );
   assert.ok(result.plays > 80, `played ${result.plays} snaps`);
 });
+
+test('watching a game plays it to the end without any calls', async () => {
+  const { window, run, errors } = await startGame({ seed: 777, teamIndex: 9 });
+  run(FILL_USER_ROSTER);
+  run('renderHome(); coachModeAddButton();');
+  assert.ok(window.document.querySelector('.cm-watch-start'), 'the home screen offers Watch the game');
+
+  run('startWatchMode()');
+  const final = window.document.querySelector('#coachMode .cm-final');
+  assert.ok(final, 'the game plays itself to the final screen');
+  assert.match(window.document.querySelector('#coachMode .cm-title').textContent, /Watching/);
+  assert.ok(window.document.querySelectorAll('#coachMode .cm-play').length > 0, 'the play feed shows plays');
+  const [, mine, theirs] = final.textContent.match(/(\d+) to (\d+)/).map(Number);
+
+  run('coachFinish()');
+  const recorded = JSON.parse(
+    window.eval(`JSON.stringify((function () {
+      var g = schedule[0].games.find(function (x) { return x.homeTeamId === userTeamId || x.awayTeamId === userTeamId; });
+      var home = g.homeTeamId === userTeamId;
+      return { mine: home ? g.homeScore : g.awayScore, theirs: home ? g.awayScore : g.homeScore };
+    })())`),
+  );
+  assert.equal(recorded.mine, mine);
+  assert.equal(recorded.theirs, theirs);
+  assert.deepEqual(errors, []);
+});
+
+test('every logged play carries what the 2D field needs to draw it', async () => {
+  const { window } = await startGame({ seed: 31, teamIndex: 2 });
+  const report = JSON.parse(
+    window.eval(`JSON.stringify((function () {
+      var ids = Object.keys(teamMap);
+      var g = createLiveGame(teamMap[ids[0]], teamMap[ids[1]], {}, {}, { control: 0 });
+      var s;
+      do { s = g.next(null); } while (!s.done);
+      var missing = 0, planned = 0, scrimmage = 0;
+      g.log.forEach(function (e) {
+        if (!e.after) missing++;
+        if (e.before && e.anim) {
+          scrimmage++;
+          if (CapPlayViewer.plan(e)) planned++;
+        }
+      });
+      return { plays: g.log.length, missing: missing, scrimmage: scrimmage, planned: planned };
+    })())`),
+  );
+  assert.ok(report.plays > 80, `${report.plays} plays logged`);
+  assert.equal(report.missing, 0, 'every play records where things stood after it');
+  assert.ok(report.scrimmage > 60);
+  assert.equal(report.planned, report.scrimmage, 'every snap can be acted out');
+});

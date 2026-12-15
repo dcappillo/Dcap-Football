@@ -770,8 +770,8 @@
         if (rnd() < clamp(T.twoPtBase + m.pass * 0.005, 0.3, 0.65)) {
           tot[o].twoPtMade++;
           addScore(o, 2);
-          note(o, 'score', 'Two-point try is good');
-        } else note(o, 'play', 'Two-point try fails');
+          note(o, 'score', 'Two-point try is good', null, { type: 'two', good: true, poss: o });
+        } else note(o, 'play', 'Two-point try fails', null, { type: 'two', good: false, poss: o });
       } else {
         var k = sides[o].kick;
         tot[o].xpAtt++;
@@ -780,10 +780,10 @@
           tot[o].xpMade++;
           addScore(o, 1);
           if (sides[o].K[0]) add(sides[o].K[0], 'xpMade');
-          note(o, 'play', 'Extra point is good');
+          note(o, 'play', 'Extra point is good', null, { type: 'xp', good: true, poss: o });
         } else {
           tot[o].xpMissed++;
-          note(o, 'play', 'Extra point is no good');
+          note(o, 'play', 'Extra point is no good', null, { type: 'xp', good: false, poss: o });
           if (sides[o].K[0]) add(sides[o].K[0], 'xpMissed');
         }
       }
@@ -830,7 +830,7 @@
       preSnap(o);
       spend(5);
       if (rnd() < p) {
-        note(o, 'score', nm(s.K[0]) + ' ' + dist + '-yard field goal is good');
+        note(o, 'score', nm(s.K[0]) + ' ' + dist + '-yard field goal is good', null, { type: 'fg', good: true });
         tot[o].fgMade++;
         tot[o].fgLong = Math.max(tot[o].fgLong, dist);
         if (s.K[0]) add(s.K[0], 'fieldGoalsMade');
@@ -845,7 +845,7 @@
         kickoff(o);
       } else {
         if (s.K[0]) add(s.K[0], 'fieldGoalsMissed');
-        note(o, 'play', nm(s.K[0]) + ' ' + dist + '-yard field goal is no good');
+        note(o, 'play', nm(s.K[0]) + ' ' + dist + '-yard field goal is no good', null, { type: 'fg', good: false });
         /* Opponent takes over at the spot of the kick, or their 20 */
         changePossession(Math.max(20, 100 - (st.yard - 7)));
       }
@@ -859,13 +859,13 @@
       preSnap(o);
       spend(7);
       if (land >= 100 || (land >= 97 && rnd() < 0.6)) {
-        note(o, 'play', 'Punt into the end zone. Touchback.');
+        note(o, 'play', 'Punt into the end zone. Touchback.', null, { type: 'punt', dist: 100 - st.yard + 5, ret: 0 });
         changePossession(20); /* touchback */
         return;
       }
       if (rnd() < 0.003) {
         /* Punt return touchdown */
-        note(o, 'td', 'Punt returned for a touchdown');
+        note(o, 'td', 'Punt returned for a touchdown', null, { type: 'punt', dist: Math.round(gross), six: true });
         st.poss = 1 - o;
         startPossession(1 - o);
         touchdown(1 - o, null, 'return');
@@ -879,6 +879,8 @@
           Math.round(land - st.yard) +
           ' yards' +
           (ret >= 1 ? ', returned ' + Math.round(ret) : ', no return'),
+        null,
+        { type: 'punt', dist: Math.round(land - st.yard), ret: Math.round(ret) },
       );
       changePossession(100 - land + ret);
     }
@@ -1031,6 +1033,7 @@
     /* ── Play log (only kept when a coach mode game asks for it) ── */
     var LOG = Array.isArray(opts.log) ? opts.log : null;
     var pre = '';
+    var preSt = null;
     function nm(p) {
       if (!p || !p.name) return 'a teammate';
       var parts = String(p.name).split(' ');
@@ -1045,13 +1048,17 @@
       var ord = ['', '1st', '2nd', '3rd', '4th'][st.down] || '';
       var togo = st.yard + st.togo >= 100 ? 'goal' : st.togo;
       pre = ord + ' & ' + togo + ' at ' + spot(o, st.yard);
+      preSt = { poss: o, yard: st.yard, down: st.down, togo: st.togo };
     }
     function yds(n) {
       if (n === 0) return 'no gain';
       if (n < 0) return 'a loss of ' + -n;
       return n + (n === 1 ? ' yard' : '');
     }
-    function note(o, kind, text, call) {
+    /* anim describes the play for the 2D viewer. It only copies values the
+       engine already drew, so a logged game plays out exactly like a
+       simmed one. */
+    function note(o, kind, text, call, anim) {
       if (!LOG) return;
       LOG.push({
         team: o,
@@ -1063,8 +1070,26 @@
         score: [score[0], score[1]],
         off: call && call.off ? (OFF_CALLS[call.off] || {}).label : null,
         def: call && call.def ? (DEF_CALLS[call.def] || {}).label : null,
+        before: preSt,
+        anim: anim || null,
+        after: null,
       });
       pre = '';
+      preSt = null;
+    }
+    /* Where things stand once a snap (and any kick after it) is over */
+    function stamp() {
+      if (!LOG) return;
+      var a = {
+        poss: st.poss,
+        yard: st.yard,
+        down: st.down,
+        togo: st.togo,
+        clock: Math.max(0, st.clock),
+        q: st.ot ? 5 : st.q,
+        score: [score[0], score[1]],
+      };
+      for (var i = LOG.length - 1; i >= 0 && !LOG[i].after; i--) LOG[i].after = a;
     }
 
     function runPlay(o, carrierOverride, M) {
@@ -1123,7 +1148,11 @@
             t.fumbles++;
             spend(clockSec);
             var recYard = st.yard - loss;
-            note(o, 'turnover', nm(qb) + ' sacked by ' + nm(sk) + ' and fumbles. The defense recovers.', call);
+            note(o, 'turnover', nm(qb) + ' sacked by ' + nm(sk) + ' and fumbles. The defense recovers.', call, {
+              type: 'sack',
+              gain: -loss,
+              fumble: true,
+            });
             if (recYard <= 0) {
               st.poss = 1 - o;
               touchdown(1 - o, null, 'return');
@@ -1132,7 +1161,7 @@
             changePossession(100 - recYard);
             return;
           }
-          note(o, 'sack', nm(qb) + ' sacked by ' + nm(sk) + ' for ' + yds(-loss), call);
+          note(o, 'sack', nm(qb) + ' sacked by ' + nm(sk) + ' for ' + yds(-loss), call, { type: 'sack', gain: -loss });
         } else if (rnd() < (0.03 + Math.max(0, off.qbMobility - 70) * 0.0015) * M.scramble) {
           /* Scramble */
           var sc = runPlay(o, qb);
@@ -1147,14 +1176,17 @@
             add(qb, 'rushingYards', gain);
             add(qb, 'rushingTD');
             spend(clockSec);
-            note(o, 'td', nm(qb) + ' scrambles ' + gain + ' yards for a touchdown', call);
+            note(o, 'td', nm(qb) + ' scrambles ' + gain + ' yards for a touchdown', call, {
+              type: 'scramble',
+              gain: gain,
+            });
             touchdown(o);
             return;
           }
           t.rushYds += gain;
           add(qb, 'rushingYards', gain);
           creditTackle(def, o, false);
-          note(o, 'play', nm(qb) + ' scrambles for ' + yds(gain), call);
+          note(o, 'play', nm(qb) + ' scrambles for ' + yds(gain), call, { type: 'scramble', gain: gain });
         } else {
           t.passAtt++;
           add(qb, 'passAttempts');
@@ -1170,18 +1202,30 @@
             var at = st.yard + air;
             spend(h ? 8 : 10);
             if (at >= 100) {
-              note(o, 'turnover', nm(qb) + ' intercepted in the end zone by ' + nm(picker) + '. Touchback.', call);
+              note(o, 'turnover', nm(qb) + ' intercepted in the end zone by ' + nm(picker) + '. Touchback.', call, {
+                type: 'int',
+                air: Math.round(air),
+                ret: 0,
+              });
               changePossession(20); /* intercepted in the end zone: touchback */
               return;
             }
             var retY = expo(9);
             if (rnd() < 0.065) {
-              note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call);
+              note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call, {
+                type: 'int',
+                air: Math.round(air),
+                six: true,
+              });
               st.poss = 1 - o;
               touchdown(1 - o, null, 'return');
               return;
             }
-            note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call);
+            note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call, {
+              type: 'int',
+              air: Math.round(air),
+              ret: Math.round(retY),
+            });
             changePossession(100 - at + retY);
             return;
           }
@@ -1197,6 +1241,7 @@
               M.deep != null ? M.deep : clamp(0.1 + 0.004 * m.pass + m.bigPlay + (off.qbArm - 75) * 0.002, 0.04, 0.2);
             var med = M.med != null ? M.med : 0.33;
             var y;
+            var depth = M.screen ? 'screen' : rr < deep ? 'deep' : rr < deep + med ? 'med' : 'short';
             if (M.screen) y = rnd() < 0.12 ? -ri(1, 4) : 1 + expo(4.2 + M.yac);
             else if (rr < deep) y = 20 + expo(12.5) + M.deepYds;
             else if (rr < deep + med) y = 8 + expo(5.5);
@@ -1221,7 +1266,11 @@
               add(target, 'receivingYards', gain);
               add(target, 'receivingTD');
               spend(clockSec);
-              note(o, 'td', nm(qb) + ' throws ' + gain + ' yards to ' + nm(target) + ' for a touchdown', call);
+              note(o, 'td', nm(qb) + ' throws ' + gain + ' yards to ' + nm(target) + ' for a touchdown', call, {
+                type: 'pass',
+                depth: depth,
+                gain: gain,
+              });
               touchdown(o);
               return;
             }
@@ -1237,15 +1286,23 @@
                 'turnover',
                 nm(target) + ' catches it for ' + yds(gain) + ' but fumbles. The defense recovers.',
                 call,
+                { type: 'pass', depth: depth, gain: gain, fumble: true },
               );
               changePossession(100 - (st.yard + gain));
               return;
             }
             creditTackle(def, o, true);
-            note(o, 'play', nm(qb) + ' to ' + nm(target) + ' for ' + yds(gain), call);
+            note(o, 'play', nm(qb) + ' to ' + nm(target) + ' for ' + yds(gain), call, {
+              type: 'pass',
+              depth: depth,
+              gain: gain,
+            });
           } else {
             clockSec = T.secIncomplete;
-            note(o, 'play', nm(qb) + ' incomplete, intended for ' + nm(target), call);
+            note(o, 'play', nm(qb) + ' incomplete, intended for ' + nm(target), call, {
+              type: 'incomplete',
+              depth: call && call.off === 'pass_deep' ? 'deep' : call && call.off === 'screen' ? 'screen' : null,
+            });
           }
         }
       } else {
@@ -1256,6 +1313,11 @@
         add(rp.carrier, 'rushAttempts');
         clockSec = h ? T.secHurryRun : milk(o) ? 40 : T.secRun;
         var how = M !== NEUTRAL && call.off === 'run_out' ? ' runs outside' : M !== NEUTRAL ? ' runs inside' : ' runs';
+        var runAnim = {
+          type: 'run',
+          gain: gain,
+          lane: M !== NEUTRAL ? (call.off === 'run_out' ? 'out' : 'in') : null,
+        };
         if (st.yard + gain >= 100) {
           gain = 100 - st.yard;
           t.rushYds += gain;
@@ -1263,7 +1325,8 @@
           add(rp.carrier, 'rushingYards', gain);
           add(rp.carrier, 'rushingTD');
           spend(clockSec);
-          note(o, 'td', nm(rp.carrier) + how + ' ' + gain + ' yards for a touchdown', call);
+          runAnim.gain = gain;
+          note(o, 'td', nm(rp.carrier) + how + ' ' + gain + ' yards for a touchdown', call, runAnim);
           touchdown(o);
           return;
         }
@@ -1271,7 +1334,7 @@
           t.rushYds += gain;
           add(rp.carrier, 'rushingYards', gain);
           spend(clockSec);
-          note(o, 'score', nm(rp.carrier) + ' is tackled in the end zone. Safety.', call);
+          note(o, 'score', nm(rp.carrier) + ' is tackled in the end zone. Safety.', call, runAnim);
           safety(1 - o);
           return;
         }
@@ -1281,12 +1344,19 @@
           t.fumbles++;
           creditTackle(def, o, false);
           spend(clockSec);
-          note(o, 'turnover', nm(rp.carrier) + ' fumbles after ' + yds(gain) + '. The defense recovers.', call);
+          runAnim.fumble = true;
+          note(
+            o,
+            'turnover',
+            nm(rp.carrier) + ' fumbles after ' + yds(gain) + '. The defense recovers.',
+            call,
+            runAnim,
+          );
           changePossession(100 - (st.yard + gain));
           return;
         }
         creditTackle(def, o, false);
-        note(o, 'play', nm(rp.carrier) + how + ' for ' + yds(gain), call);
+        note(o, 'play', nm(rp.carrier) + how + ' for ' + yds(gain), call, runAnim);
       }
 
       /* Advance the ball */
@@ -1337,6 +1407,7 @@
 
     function* playPeriod() {
       while (st.clock > 0 && !st.over) {
+        stamp();
         var o = st.poss;
         var userOff = control === o,
           userDef = control === 1 - o;
@@ -1370,7 +1441,7 @@
           tot[o].rushYds -= 1;
           preSnap(o);
           spend(42);
-          note(o, 'play', nm(sides[o].QB[0]) + ' takes a knee');
+          note(o, 'play', nm(sides[o].QB[0]) + ' takes a knee', null, { type: 'kneel' });
           st.down++;
           continue;
         }
@@ -1428,6 +1499,7 @@
       }
       yield* playPeriod();
     }
+    stamp();
     if (opts.view) opts.view.final = true;
 
     /* ── Wrap up totals in the shape the rest of the game reads ── */
