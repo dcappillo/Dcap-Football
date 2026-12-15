@@ -51,6 +51,7 @@
 
     return null;
   }
+  window.checkRosterBeforeSim = checkRosterBeforeSim;
 
   function syncBtn() {
     var btn = document.getElementById('btnSimWeek');

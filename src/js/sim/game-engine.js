@@ -21,6 +21,10 @@
    that both teams get the ball: regular-season games can still end
    tied after 10 minutes, playoff games keep going until someone wins.
 
+   Coach mode (ui/coach-mode.js) plays the same game through
+   createLiveGame, which pauses before each of the user's snaps for a
+   play call. Simmed games never pause and use no calls.
+
    Calibrated against NFL per-team-game averages (2024-25):
    about 23 points, 218 passing and 120 rushing yards, 33 pass
    attempts, 27 carries, 1.7 field goals made, 1.2 turnovers.
@@ -52,6 +56,153 @@
     secHurryComplete: 14,
   };
   window.GAME_ENGINE_TUNING = T;
+
+  /* ── Coach mode play calls ───────────────────────────────
+     Each offensive call bends the normal odds: sack and interception
+     rates (multipliers), completion odds (added), how often a catch
+     is deep or intermediate, run edge in rating points, stuff and
+     boom odds. Each defensive call then adds its own bend against
+     that kind of play (vs), so calls work like rock, paper, scissors
+     on top of the players' ratings. */
+  var NEUTRAL = {
+    sack: 1,
+    int: 1,
+    comp: 0,
+    deep: null,
+    med: null,
+    yards: 1,
+    runEdge: 0,
+    stuff: 0,
+    boom: 0,
+    boomMult: 1,
+    scramble: 1,
+    deepYds: 0,
+    yac: 0,
+    screen: false,
+    carrierAttr: null,
+  };
+  var OFF_CALLS = {
+    run_in: {
+      label: 'Inside run',
+      blurb: 'Steady yards. A loaded box stops it.',
+      pass: false,
+      runEdge: 0.8,
+      stuff: -0.02,
+      boomMult: 0.75,
+      carrierAttr: 'trucking',
+    },
+    run_out: {
+      label: 'Outside run',
+      blurb: 'Boom or bust. A fast back can break it.',
+      pass: false,
+      runEdge: 0,
+      stuff: 0.03,
+      boomMult: 1.7,
+      carrierAttr: 'speed',
+    },
+    pass_quick: {
+      label: 'Quick pass',
+      blurb: 'Short and safe. Out before the blitz.',
+      pass: true,
+      sack: 0.45,
+      int: 0.8,
+      comp: 0.08,
+      deep: 0,
+      med: 0.08,
+      scramble: 0.3,
+    },
+    pass_med: {
+      label: 'Intermediate',
+      blurb: 'Moves the chains if the line holds.',
+      pass: true,
+      sack: 1.1,
+      comp: -0.08,
+      deep: 0.08,
+      med: 0.72,
+    },
+    pass_deep: {
+      label: 'Deep shot',
+      blurb: 'Big gain or nothing. Risky into coverage.',
+      pass: true,
+      sack: 1.5,
+      int: 1.7,
+      comp: -0.28,
+      deep: 1,
+      deepYds: -4,
+      scramble: 1.4,
+    },
+    play_action: {
+      label: 'Play action',
+      blurb: 'Fake the run, look deep. Burns a loaded box.',
+      pass: true,
+      sack: 1.35,
+      int: 1.1,
+      comp: -0.1,
+      deep: 0.25,
+      med: 0.5,
+    },
+    screen: {
+      label: 'Screen',
+      blurb: 'Let the rush come, then dump it off.',
+      pass: true,
+      sack: 0.25,
+      int: 0.6,
+      comp: 0.14,
+      screen: true,
+      yac: 0,
+      scramble: 0.2,
+    },
+  };
+  var DEF_CALLS = {
+    base: { label: 'Base', blurb: 'Balanced. Sniffs out screens.', vs: { screen: { comp: -0.03, yac: -1.5 } } },
+    blitz: {
+      label: 'Blitz',
+      blurb: 'Pressure the QB. Screens and quick throws beat it.',
+      vs: {
+        pass: { sack: 1.9, comp: -0.03, deepYds: 5 },
+        pass_quick: { sack: 1.25, comp: 0.02 },
+        screen: { comp: 0.05, yac: 7 },
+        play_action: { sack: 1.6, deepYds: 6 },
+        run_in: { stuff: 0.04, runEdge: -1 },
+        run_out: { boomMult: 1.5, boom: 0.01 },
+      },
+    },
+    run: {
+      label: 'Stack the box',
+      blurb: 'Stops the run. Play action burns it.',
+      vs: {
+        run: { runEdge: -4.5, stuff: 0.07, boomMult: 0.55 },
+        play_action: { comp: 0.11, deepYds: 6, sack: 0.8 },
+        pass: { comp: 0.03 },
+        screen: { comp: 0.02, yac: 1 },
+      },
+    },
+    pass: {
+      label: 'Extra coverage',
+      blurb: 'Takes away throws. Runs find room.',
+      vs: {
+        pass: { comp: -0.06, int: 1.25, sack: 1.1 },
+        pass_deep: { comp: -0.08, int: 1.4, sack: 1.2 },
+        pass_quick: { comp: -0.02 },
+        screen: { yac: 1 },
+        run: { runEdge: 5.5, stuff: -0.05, boomMult: 1.3 },
+      },
+    },
+    prevent: {
+      label: 'Prevent',
+      blurb: 'Nothing deep. Gives up short gains.',
+      vs: {
+        pass_deep: { comp: -0.16, int: 1.6, deepYds: -6 },
+        play_action: { comp: -0.08, deep: -0.25 },
+        pass_med: { comp: 0.07, sack: 0.7 },
+        pass_quick: { comp: 0.08, yac: 1.5 },
+        screen: { comp: 0.06, yac: 3 },
+        run: { runEdge: 6, stuff: -0.06, boomMult: 0.8 },
+        pass: {},
+      },
+    },
+  };
+  window.COACH_CALLS = { offense: OFF_CALLS, defense: DEF_CALLS };
 
   /* ── Small helpers ───────────────────────────────────────── */
   function rnd() {
@@ -362,8 +513,8 @@
   }
 
   /* ── The game ────────────────────────────────────────────── */
-  window.simulateGameEngine = function (home, away, homeStrat, awayStrat, opts) {
-    opts = opts || {};
+  function* playGame(home, away, homeStrat, awayStrat, opts) {
+    var control = opts.control === 0 || opts.control === 1 ? opts.control : -1;
     var sides = [buildSide(home), buildSide(away)];
     var strats = [homeStrat || {}, awayStrat || {}];
     sides[0].edge = coachingEdges(sides[0], sides[1], strats[0], strats[1], true);
@@ -567,6 +718,7 @@
         if (rnd() < 0.1) {
           st.poss = kickingTeam;
           st.yard = 48;
+          note(kickingTeam, 'big', 'Onside kick recovered by the kicking team');
         } else {
           st.yard = 52;
         }
@@ -574,6 +726,7 @@
         /* Kick return touchdown */
         spend(12);
         startPossession(recv, false);
+        note(recv, 'td', 'Kickoff returned all the way for a touchdown');
         touchdown(recv, null, 'return');
         return;
       } else {
@@ -617,7 +770,8 @@
         if (rnd() < clamp(T.twoPtBase + m.pass * 0.005, 0.3, 0.65)) {
           tot[o].twoPtMade++;
           addScore(o, 2);
-        }
+          note(o, 'score', 'Two-point try is good');
+        } else note(o, 'play', 'Two-point try fails');
       } else {
         var k = sides[o].kick;
         tot[o].xpAtt++;
@@ -626,8 +780,10 @@
           tot[o].xpMade++;
           addScore(o, 1);
           if (sides[o].K[0]) add(sides[o].K[0], 'xpMade');
+          note(o, 'play', 'Extra point is good');
         } else {
           tot[o].xpMissed++;
+          note(o, 'play', 'Extra point is no good');
           if (sides[o].K[0]) add(sides[o].K[0], 'xpMissed');
         }
       }
@@ -671,8 +827,10 @@
       var p = 1 / (1 + Math.exp((dist - mid) / T.fgSpread));
       p = clamp(p, 0.02, 0.995);
       tot[o].fgAtt++;
+      preSnap(o);
       spend(5);
       if (rnd() < p) {
+        note(o, 'score', nm(s.K[0]) + ' ' + dist + '-yard field goal is good');
         tot[o].fgMade++;
         tot[o].fgLong = Math.max(tot[o].fgLong, dist);
         if (s.K[0]) add(s.K[0], 'fieldGoalsMade');
@@ -687,6 +845,7 @@
         kickoff(o);
       } else {
         if (s.K[0]) add(s.K[0], 'fieldGoalsMissed');
+        note(o, 'play', nm(s.K[0]) + ' ' + dist + '-yard field goal is no good');
         /* Opponent takes over at the spot of the kick, or their 20 */
         changePossession(Math.max(20, 100 - (st.yard - 7)));
       }
@@ -697,19 +856,30 @@
       tot[o].punts++;
       var gross = 45 + (s.punt.pow - 75) * 0.15 + (rnd() - 0.5) * 16;
       var land = st.yard + gross;
+      preSnap(o);
       spend(7);
       if (land >= 100 || (land >= 97 && rnd() < 0.6)) {
+        note(o, 'play', 'Punt into the end zone. Touchback.');
         changePossession(20); /* touchback */
         return;
       }
       if (rnd() < 0.003) {
         /* Punt return touchdown */
+        note(o, 'td', 'Punt returned for a touchdown');
         st.poss = 1 - o;
         startPossession(1 - o);
         touchdown(1 - o, null, 'return');
         return;
       }
       var ret = land > 90 ? 0 : rnd() < 0.4 ? 0 : expo(8);
+      note(
+        o,
+        'play',
+        'Punt of ' +
+          Math.round(land - st.yard) +
+          ' yards' +
+          (ret >= 1 ? ', returned ' + Math.round(ret) : ', no return'),
+      );
       changePossession(100 - land + ret);
     }
 
@@ -753,16 +923,162 @@
       return rnd() < clamp(p + (st.down < 3 ? m.passLean * 0.5 : 0), 0.1, 0.95);
     }
 
-    function runPlay(o, carrierOverride) {
+    /* ── Coach mode: called plays ────────────────────────────
+       A call is { off, def } with keys from OFF_CALLS and DEF_CALLS.
+       With no call the engine picks plays itself and every number
+       below stays neutral, so simmed games play exactly as before. */
+    function callMods(call) {
+      if (!call || !call.off || !call.def) return NEUTRAL;
+      var oc = OFF_CALLS[call.off] || {},
+        dc = DEF_CALLS[call.def] || {};
+      var M = {};
+      Object.keys(NEUTRAL).forEach(function (k) {
+        M[k] = oc[k] != null ? oc[k] : NEUTRAL[k];
+      });
+      var vs = (dc.vs && (dc.vs[call.off] || dc.vs[oc.pass ? 'pass' : 'run'])) || {};
+      ['sack', 'int', 'yards', 'boomMult', 'scramble'].forEach(function (k) {
+        if (vs[k] != null) M[k] *= vs[k];
+      });
+      ['comp', 'runEdge', 'stuff', 'boom', 'deepYds', 'yac'].forEach(function (k) {
+        if (vs[k] != null) M[k] += vs[k];
+      });
+      if (vs.deep != null && M.deep != null) M.deep = clamp(M.deep + vs.deep, 0, 1);
+      return M;
+    }
+
+    /* The CPU's side of a called play, from the down, distance, score and its weekly plan */
+    /* The user's last ten calls on each side. The CPU notices tendencies
+       and leans toward the counter, so one play called over and over
+       stops working. */
+    var userOffCalls = [],
+      userDefCalls = [];
+    function remember(list, key) {
+      list.push(key);
+      if (list.length > 10) list.shift();
+    }
+    function share(list, keys) {
+      if (list.length < 3) return 0;
+      var n = 0;
+      list.forEach(function (k) {
+        if (keys.indexOf(k) !== -1) n++;
+      });
+      return n / list.length;
+    }
+
+    function cpuDefCall(o) {
+      var dS = sides[1 - o].edge.style,
+        d = diffFor(o);
+      var w = { base: 3, blitz: 1.1, run: 1, pass: 1, prevent: 0 };
+      var runS = share(userOffCalls, ['run_in', 'run_out']),
+        deepS = share(userOffCalls, ['pass_deep', 'play_action']),
+        midS = share(userOffCalls, ['pass_med']),
+        shortS = share(userOffCalls, ['pass_quick', 'screen']);
+      w.run += 5 * runS * runS * 2;
+      w.pass += 5 * (deepS + midS);
+      w.prevent += 2.5 * deepS;
+      w.blitz += 3 * midS;
+      w.base += 3 * shortS;
+      if (st.togo <= 2) w.run += 2.5;
+      else if (st.down === 1) w.run += 0.8;
+      if (st.togo >= 8) w.pass += 1.6;
+      if (st.down === 3 && st.togo >= 6) w.blitz += 1.2;
+      if (dS.rush > 0) w.blitz += 1.5;
+      if (dS.runD > 0) w.run += 1.2;
+      if (dS.cover > 0) w.pass += 1.2;
+      if (hurry(o) && d < 0) w.prevent += st.clock < 60 ? 6 : 2.5;
+      var keys = Object.keys(w);
+      return pick(
+        keys,
+        keys.map(function (k) {
+          return w[k];
+        }),
+      );
+    }
+    function cpuOffCall(o) {
+      var w;
+      var blitzS = share(userDefCalls, ['blitz']),
+        boxS = share(userDefCalls, ['run']),
+        coverS = share(userDefCalls, ['pass']),
+        preventS = share(userDefCalls, ['prevent']);
+      var passing = choosePass(o);
+      if (!passing && boxS > 0 && rnd() < boxS * 0.5) passing = true;
+      else if (passing && coverS + preventS > 0 && st.togo <= 9 && rnd() < (coverS + preventS) * 0.75) passing = false;
+      if (passing) {
+        w = { pass_quick: 3, pass_med: 3, pass_deep: 1.1, play_action: st.down < 3 ? 1.3 : 0.2, screen: 0.8 };
+        w.screen += 3 * blitzS;
+        w.pass_quick += 3 * blitzS + 2 * coverS + 2 * preventS;
+        w.pass_med += 3 * preventS;
+        w.pass_deep *= 1 - 0.8 * (coverS + preventS);
+        w.play_action += 4 * boxS;
+        w.pass_deep += 1.5 * boxS;
+        if (st.togo <= 4) w.pass_quick += 2;
+        if (st.togo >= 6 && st.togo <= 12) w.pass_med += 1;
+        if (st.togo >= 15 || (hurry(o) && diffFor(o) < -3)) w.pass_deep += 1.6;
+        if (st.yard >= 80) w.pass_deep *= 0.35;
+      } else {
+        w = { run_in: 1.4, run_out: 1 };
+        if (st.togo <= 2) w.run_in += 1.5;
+      }
+      var keys = Object.keys(w);
+      return pick(
+        keys,
+        keys.map(function (k) {
+          return w[k];
+        }),
+      );
+    }
+
+    /* ── Play log (only kept when a coach mode game asks for it) ── */
+    var LOG = Array.isArray(opts.log) ? opts.log : null;
+    var pre = '';
+    function nm(p) {
+      if (!p || !p.name) return 'a teammate';
+      var parts = String(p.name).split(' ');
+      return parts.length > 1 ? parts[0].charAt(0) + '. ' + parts.slice(1).join(' ') : p.name;
+    }
+    function spot(o, yard) {
+      if (yard === 50) return 'midfield';
+      return (yard < 50 ? 'own ' : 'opp ') + (yard < 50 ? yard : 100 - yard);
+    }
+    function preSnap(o) {
+      if (!LOG) return;
+      var ord = ['', '1st', '2nd', '3rd', '4th'][st.down] || '';
+      var togo = st.yard + st.togo >= 100 ? 'goal' : st.togo;
+      pre = ord + ' & ' + togo + ' at ' + spot(o, st.yard);
+    }
+    function yds(n) {
+      if (n === 0) return 'no gain';
+      if (n < 0) return 'a loss of ' + -n;
+      return n + (n === 1 ? ' yard' : '');
+    }
+    function note(o, kind, text, call) {
+      if (!LOG) return;
+      LOG.push({
+        team: o,
+        kind: kind,
+        text: text,
+        situation: pre,
+        q: st.ot ? 5 : st.q,
+        clock: Math.max(0, st.clock),
+        score: [score[0], score[1]],
+        off: call && call.off ? (OFF_CALLS[call.off] || {}).label : null,
+        def: call && call.def ? (DEF_CALLS[call.def] || {}).label : null,
+      });
+      pre = '';
+    }
+
+    function runPlay(o, carrierOverride, M) {
+      M = M || NEUTRAL;
       var off = sides[o],
         def = sides[1 - o],
         m = mu[o];
       var c = carrierOverride || chooseCarrier(off);
-      var edge = m.run;
+      var edge = m.run + M.runEdge;
+      if (M !== NEUTRAL && c && M.carrierAttr) edge += (attr(c, M.carrierAttr) - 75) * 0.12;
       var y;
       var r = rnd();
-      var stuff = clamp(0.17 - 0.004 * edge, 0.08, 0.28);
-      var boom = clamp(0.035 + 0.0012 * edge, 0.015, 0.07);
+      var stuff = clamp(0.17 - 0.004 * edge + M.stuff, 0.08, M === NEUTRAL ? 0.28 : 0.36);
+      var boom = clamp((0.035 + 0.0012 * edge) * M.boomMult + M.boom, 0.015, M === NEUTRAL ? 0.07 : 0.12);
       if (c && c.positions[0] === 'QB') boom += 0.02;
       if (r < stuff) y = -ri(0, 3);
       else if (r < stuff + boom) y = Math.round(11 + expo(13));
@@ -773,13 +1089,15 @@
     }
 
     /* One snap. Returns nothing; updates state. */
-    function snap() {
+    function snap(call) {
       var o = st.poss,
         off = sides[o],
         def = sides[1 - o],
         m = mu[o];
+      var M = callMods(call);
       var t = tot[o];
       var h = hurry(o);
+      preSnap(o);
       t.plays++;
       if (st.down === 3) t.thirdAtt++;
       if (st.down === 4) t.fourthAtt++;
@@ -787,22 +1105,25 @@
       var gain = 0;
       var clockSec;
       var qb = off.QB[0];
+      var isPass = M !== NEUTRAL ? !!(OFF_CALLS[call.off] || {}).pass : choosePass(o);
 
-      if (choosePass(o)) {
+      if (isPass) {
         /* ── Pass play ── */
-        var sackP = clamp(T.sackBase * Math.exp(-T.sackSlope * m.prot), 0.025, 0.14);
+        var sackP = clamp(T.sackBase * Math.exp(-T.sackSlope * m.prot) * M.sack, 0.025, M === NEUTRAL ? 0.14 : 0.24);
         if (rnd() < sackP) {
           var loss = Math.round(4 + rnd() * 6);
           t.sacksTaken++;
           t.sackYds += loss;
           add(qb, 'sacksTaken');
-          add(sacker(def), 'sacks');
+          var sk = sacker(def);
+          add(sk, 'sacks');
           gain = -loss;
           clockSec = h ? 18 : T.secSack;
           if (rnd() < T.sackFumbleLost) {
             t.fumbles++;
             spend(clockSec);
             var recYard = st.yard - loss;
+            note(o, 'turnover', nm(qb) + ' sacked by ' + nm(sk) + ' and fumbles. The defense recovers.', call);
             if (recYard <= 0) {
               st.poss = 1 - o;
               touchdown(1 - o, null, 'return');
@@ -811,7 +1132,8 @@
             changePossession(100 - recYard);
             return;
           }
-        } else if (rnd() < 0.03 + Math.max(0, off.qbMobility - 70) * 0.0015) {
+          note(o, 'sack', nm(qb) + ' sacked by ' + nm(sk) + ' for ' + yds(-loss), call);
+        } else if (rnd() < (0.03 + Math.max(0, off.qbMobility - 70) * 0.0015) * M.scramble) {
           /* Scramble */
           var sc = runPlay(o, qb);
           gain = Math.max(0, sc.yards) + 2;
@@ -825,53 +1147,64 @@
             add(qb, 'rushingYards', gain);
             add(qb, 'rushingTD');
             spend(clockSec);
+            note(o, 'td', nm(qb) + ' scrambles ' + gain + ' yards for a touchdown', call);
             touchdown(o);
             return;
           }
           t.rushYds += gain;
           add(qb, 'rushingYards', gain);
           creditTackle(def, o, false);
+          note(o, 'play', nm(qb) + ' scrambles for ' + yds(gain), call);
         } else {
           t.passAtt++;
           add(qb, 'passAttempts');
           var target = chooseTarget(off);
           add(target, 'targets');
-          var intP = clamp(T.intBase * Math.exp(-T.intSlope * m.pass), 0.008, 0.05);
+          var intP = clamp(T.intBase * Math.exp(-T.intSlope * m.pass) * M.int, 0.008, M === NEUTRAL ? 0.05 : 0.09);
           if (rnd() < intP) {
             t.intThrown++;
             add(qb, 'interceptionsThrown');
             var picker = interceptor(def);
             add(picker, 'interceptions');
             var air = 8 + expo(9);
-            var spot = st.yard + air;
+            var at = st.yard + air;
             spend(h ? 8 : 10);
-            if (spot >= 100) {
+            if (at >= 100) {
+              note(o, 'turnover', nm(qb) + ' intercepted in the end zone by ' + nm(picker) + '. Touchback.', call);
               changePossession(20); /* intercepted in the end zone: touchback */
               return;
             }
             var retY = expo(9);
             if (rnd() < 0.065) {
+              note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call);
               st.poss = 1 - o;
               touchdown(1 - o, null, 'return');
               return;
             }
-            changePossession(100 - spot + retY);
+            note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call);
+            changePossession(100 - at + retY);
             return;
           }
           var recOvr = target ? ovr(target) : 60;
-          var compP = clamp(T.compBase + T.compSlope * m.pass + (recOvr - 75) * 0.002, 0.45, 0.82);
+          var compP = clamp(
+            T.compBase + T.compSlope * m.pass + (recOvr - 75) * 0.002 + M.comp,
+            M === NEUTRAL ? 0.45 : 0.22,
+            M === NEUTRAL ? 0.82 : 0.9,
+          );
           if (rnd() < compP) {
             var rr = rnd();
-            var deep = clamp(0.1 + 0.004 * m.pass + m.bigPlay + (off.qbArm - 75) * 0.002, 0.04, 0.2);
-            var med = 0.33;
+            var deep =
+              M.deep != null ? M.deep : clamp(0.1 + 0.004 * m.pass + m.bigPlay + (off.qbArm - 75) * 0.002, 0.04, 0.2);
+            var med = M.med != null ? M.med : 0.33;
             var y;
-            if (rr < deep) y = 20 + expo(12.5);
+            if (M.screen) y = rnd() < 0.12 ? -ri(1, 4) : 1 + expo(4.2 + M.yac);
+            else if (rr < deep) y = 20 + expo(12.5) + M.deepYds;
             else if (rr < deep + med) y = 8 + expo(5.5);
-            else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.6);
+            else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.6 + M.yac);
             /* On third and fourth down, receivers run their routes to the
                sticks, so many short throws land past the marker. */
             if (st.down >= 3 && st.togo >= 3 && st.togo <= 12 && y < st.togo && rnd() < 0.45) y = st.togo + ri(0, 2);
-            y = Math.round(y * (1 + 0.008 * m.pass));
+            y = Math.round(y * (1 + 0.008 * m.pass) * M.yards);
             if (st.yard >= 90) y = Math.min(y, 100 - st.yard);
             gain = y;
             t.passCmp++;
@@ -888,6 +1221,7 @@
               add(target, 'receivingYards', gain);
               add(target, 'receivingTD');
               spend(clockSec);
+              note(o, 'td', nm(qb) + ' throws ' + gain + ' yards to ' + nm(target) + ' for a touchdown', call);
               touchdown(o);
               return;
             }
@@ -898,21 +1232,30 @@
               t.fumbles++;
               creditTackle(def, o, true);
               spend(clockSec);
+              note(
+                o,
+                'turnover',
+                nm(target) + ' catches it for ' + yds(gain) + ' but fumbles. The defense recovers.',
+                call,
+              );
               changePossession(100 - (st.yard + gain));
               return;
             }
             creditTackle(def, o, true);
+            note(o, 'play', nm(qb) + ' to ' + nm(target) + ' for ' + yds(gain), call);
           } else {
             clockSec = T.secIncomplete;
+            note(o, 'play', nm(qb) + ' incomplete, intended for ' + nm(target), call);
           }
         }
       } else {
         /* ── Run play ── */
-        var rp = runPlay(o);
+        var rp = runPlay(o, null, M);
         gain = rp.yards;
         t.rushAtt++;
         add(rp.carrier, 'rushAttempts');
         clockSec = h ? T.secHurryRun : milk(o) ? 40 : T.secRun;
+        var how = M !== NEUTRAL && call.off === 'run_out' ? ' runs outside' : M !== NEUTRAL ? ' runs inside' : ' runs';
         if (st.yard + gain >= 100) {
           gain = 100 - st.yard;
           t.rushYds += gain;
@@ -920,6 +1263,7 @@
           add(rp.carrier, 'rushingYards', gain);
           add(rp.carrier, 'rushingTD');
           spend(clockSec);
+          note(o, 'td', nm(rp.carrier) + how + ' ' + gain + ' yards for a touchdown', call);
           touchdown(o);
           return;
         }
@@ -927,6 +1271,7 @@
           t.rushYds += gain;
           add(rp.carrier, 'rushingYards', gain);
           spend(clockSec);
+          note(o, 'score', nm(rp.carrier) + ' is tackled in the end zone. Safety.', call);
           safety(1 - o);
           return;
         }
@@ -936,15 +1281,18 @@
           t.fumbles++;
           creditTackle(def, o, false);
           spend(clockSec);
+          note(o, 'turnover', nm(rp.carrier) + ' fumbles after ' + yds(gain) + '. The defense recovers.', call);
           changePossession(100 - (st.yard + gain));
           return;
         }
         creditTackle(def, o, false);
+        note(o, 'play', nm(rp.carrier) + how + ' for ' + yds(gain), call);
       }
 
       /* Advance the ball */
       spend(clockSec);
       if (st.yard + gain <= 0) {
+        note(o, 'score', 'Brought down in the end zone. Safety.');
         safety(1 - o);
         return;
       }
@@ -959,6 +1307,7 @@
         st.down++;
         st.togo -= gain;
         if (st.down > 4) {
+          note(o, 'turnover', 'Turnover on downs');
           changePossession(100 - st.yard); /* turnover on downs */
           return;
         }
@@ -975,16 +1324,37 @@
       return false;
     }
 
-    function playPeriod() {
+    /* What a coach mode game pauses to ask for */
+    function ask(need) {
+      var o = st.poss;
+      return {
+        need: need,
+        fourth: st.down === 4,
+        canKick: canKick(o),
+        fgDistance: 100 - st.yard + 17,
+      };
+    }
+
+    function* playPeriod() {
       while (st.clock > 0 && !st.over) {
         var o = st.poss;
+        var userOff = control === o,
+          userDef = control === 1 - o;
+        var answer = null,
+          asked = false;
         if (st.down === 4) {
-          var call = decideFourth(o);
-          if (call === 'fg') {
+          var callFourth = null;
+          if (userOff) {
+            answer = yield ask('offense');
+            asked = true;
+            callFourth = answer ? answer.fourth || (answer.play ? 'go' : null) : null;
+          }
+          if (!callFourth) callFourth = decideFourth(o);
+          if (callFourth === 'fg') {
             fieldGoal(o);
             continue;
           }
-          if (call === 'punt') {
+          if (callFourth === 'punt') {
             punt(o);
             continue;
           }
@@ -998,12 +1368,35 @@
           add(sides[o].QB[0], 'rushAttempts');
           add(sides[o].QB[0], 'rushingYards', -1);
           tot[o].rushYds -= 1;
+          preSnap(o);
           spend(42);
+          note(o, 'play', nm(sides[o].QB[0]) + ' takes a knee');
           st.down++;
           continue;
         }
-        snap();
+        var call = null;
+        if (userOff) {
+          if (!asked) answer = yield ask('offense');
+          if (answer && answer.play && OFF_CALLS[answer.play]) {
+            call = { off: answer.play, def: cpuDefCall(o) };
+            remember(userOffCalls, answer.play);
+          }
+        } else if (userDef) {
+          answer = yield ask('defense');
+          if (answer && answer.play && DEF_CALLS[answer.play]) {
+            call = { off: cpuOffCall(o), def: answer.play };
+            remember(userDefCalls, answer.play);
+          }
+        }
+        snap(call);
       }
+    }
+
+    if (opts.view) {
+      opts.view.st = st;
+      opts.view.score = score;
+      opts.view.quarters = quarters;
+      opts.view.totals = tot;
     }
 
     /* ── Regulation ── */
@@ -1014,7 +1407,8 @@
         /* Second-half kickoff goes to the other team */
         kickoff(openingReceiver);
       }
-      playPeriod();
+      yield* playPeriod();
+      if (LOG && st.q < 4) note(st.poss, 'period', st.q === 2 ? 'Halftime' : 'End of quarter ' + st.q);
     }
     st.q = 4;
 
@@ -1028,11 +1422,13 @@
       st.otPeriods++;
       st.clock = opts.isPlayoff ? 900 : 600;
       if (st.otPeriods === 1) {
+        if (LOG) note(st.poss, 'period', 'Overtime');
         st.otPoss = [0, 0];
         kickoff(rnd() < 0.5 ? 0 : 1);
       }
-      playPeriod();
+      yield* playPeriod();
     }
+    if (opts.view) opts.view.final = true;
 
     /* ── Wrap up totals in the shape the rest of the game reads ── */
     [0, 1].forEach(function (o) {
@@ -1063,5 +1459,45 @@
       matchups: mu,
       edges: [sides[0].edge, sides[1].edge],
     };
+  }
+
+  /* Sim a whole game. A game the user just coached is handed over
+     as it finished instead of being played again. */
+  window.simulateGameEngine = function (home, away, homeStrat, awayStrat, opts) {
+    var done = window._coachedGame;
+    if (done && done.homeId === home.id && done.awayId === away.id && done.result) {
+      window._coachedGame = null;
+      return done.result;
+    }
+    var g = playGame(home, away, homeStrat, awayStrat, opts || {});
+    var step = g.next();
+    while (!step.done) step = g.next(null);
+    return step.value;
+  };
+
+  /* Coach mode: a game that pauses before each of the user's snaps.
+     next(answer) plays on until the next decision and returns
+     { done, ask } or { done: true, result }. */
+  window.createLiveGame = function (home, away, homeStrat, awayStrat, opts) {
+    opts = opts || {};
+    var log = [];
+    var view = {};
+    var g = playGame(home, away, homeStrat, awayStrat, {
+      isPlayoff: !!opts.isPlayoff,
+      control: opts.control,
+      log: log,
+      view: view,
+    });
+    var result = null;
+    function step(answer) {
+      if (result) return { done: true, result: result };
+      var s = g.next(answer);
+      if (s.done) {
+        result = s.value;
+        return { done: true, result: result };
+      }
+      return { done: false, ask: s.value };
+    }
+    return { log: log, view: view, next: step, offCalls: OFF_CALLS, defCalls: DEF_CALLS };
   };
 })();
