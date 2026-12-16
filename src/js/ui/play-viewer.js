@@ -172,6 +172,7 @@
     var decideT = 0.4; /* when the defense starts to chase */
     var fade = null;
     var text = '';
+    var tThrowAt = null; /* when the QB lets a pass go */
     var catchBy = null; /* who reaches for the ball in the air, and when */
     var tCatchAt = 0;
 
@@ -249,6 +250,7 @@
       var target = pool[h % pool.length];
       var drop = depth === 'deep' ? 4 : depth === 'med' ? 2.5 : 1.2;
       var tThrow = depth === 'deep' ? 0.42 : depth === 'med' ? 0.36 : 0.3;
+      tThrowAt = tThrow;
       var qbSpot = { x: off[QB].x - d * drop, y: C };
       var tCatch = clamp(tThrow + 0.07 + Math.abs(air) / 140, 0.38, 0.72);
       var pull = depth === 'deep' ? 0.15 : depth === 'med' ? 0.3 : 0.4;
@@ -444,6 +446,7 @@
       ball: ball,
       carrier: carrier,
       catchBy: catchBy,
+      tThrow: tThrowAt,
       tCatch: tCatchAt,
       tackleAt: carrier != null && decideT < 1 ? tackleAt : null,
       tackleT: Math.max(decideT + 0.08, Math.min(tackleT, endT)),
@@ -633,6 +636,98 @@
     g.restore();
   }
 
+  /* ── Drawn players ──
+     player-sprites.js holds Derek's drawn players: gear in white over one
+     layer, skin in another. Each team gets its own sheet with the gear
+     multiplied by its kit color. Until the picture has loaded, or where a
+     browser can't load it, the shaded minis above stand in. */
+  var SPR = window.CapPlayerSprites || null;
+  var sprImg = null;
+  function spriteImage() {
+    if (!SPR || typeof Image === 'undefined') return null;
+    if (!sprImg) {
+      sprImg = new Image();
+      sprImg.src = SPR.src;
+    }
+    return sprImg.complete && sprImg.naturalWidth ? sprImg : null;
+  }
+  function tintSheet(img, rgb) {
+    var c = document.createElement('canvas');
+    var x = c.getContext ? c.getContext('2d') : null;
+    if (!x) return null;
+    var w = img.naturalWidth,
+      h = SPR.skinY;
+    c.width = w;
+    c.height = h;
+    x.drawImage(img, 0, 0, w, h, 0, 0, w, h);
+    x.globalCompositeOperation = 'multiply';
+    x.fillStyle = 'rgb(' + rgb.join(',') + ')';
+    x.fillRect(0, 0, w, h);
+    /* multiply paints the clear corners too, so cut back to the gear's shape */
+    x.globalCompositeOperation = 'destination-in';
+    x.drawImage(img, 0, 0, w, h, 0, 0, w, h);
+    x.globalCompositeOperation = 'source-over';
+    x.drawImage(img, 0, h, w, h, 0, 0, w, h);
+    c._tint = rgb;
+    return c;
+  }
+  /* A standing player is about 2.5 yards tall on screen (r is one yard). */
+  var SPR_TALL = 2.5;
+  /* Same pose fields as player(), plus front: running toward or away from
+     the camera (away: up the field), throwing: the QB about to let it go,
+     and dive: the tackler leaving his feet. */
+  function spritePlayer(g, sheet, X, Y, r, pose) {
+    var f = (SPR_TALL * r) / SPR.rects.side[3];
+    var k = pose.k || 1,
+      amp = pose.amp || 0,
+      step = pose.step || 0;
+    var name = 'side',
+      lift = 0,
+      rot = 0,
+      mirror = k < 0;
+    if (pose.dive) {
+      /* up off his feet, then laid out on the grass */
+      name = pose.fall < 0.25 ? 'leap' : 'dive';
+      lift = name === 'dive' ? Math.sin(Math.min(1, pose.fall) * Math.PI) * 0.45 * r : 0.1 * r;
+    } else if (pose.reach) {
+      name = 'catch';
+      lift = 0.3 * r;
+    } else if (pose.throwing) {
+      name = 'throw';
+    } else if (amp > 0.15) {
+      /* two frames, legs out and legs passing, swapped quickly: a stride */
+      var phase = Math.sin(step * 2);
+      if (pose.front) {
+        /* heading up the field is seen from behind, coming down from the front */
+        name = pose.away ? 'runBack' : 'runFront';
+        mirror = phase > 0;
+      } else name = phase > 0 ? 'run' : 'side';
+      lift = Math.abs(Math.cos(step * 2)) * 0.12 * r * amp;
+    } else if (!pose.fall) {
+      /* standing still: square to the camera reads best from up high */
+      name = 'stand';
+      mirror = false;
+    }
+    if (pose.fall && !pose.dive) rot = (pose.fallDir || 1) * pose.fall * 1.35;
+    var rc = SPR.rects[name];
+    g.save();
+    g.translate(X, Y - lift);
+    if (rot) g.rotate(rot);
+    if (mirror) g.scale(-1, 1);
+    g.drawImage(sheet, rc[0], rc[1], rc[2], rc[3], (-rc[2] * f) / 2, -rc[3] * f, rc[2] * f, rc[3] * f);
+    g.restore();
+    if (pose.ball && !pose.dive && !pose.throwing) {
+      var down = pose.fall || 0;
+      football(
+        g,
+        X + 0.42 * r * k + down * 0.9 * r * (pose.fallDir || 1),
+        Y - lift - 1.15 * r * (1 - down * 0.8),
+        0.3 * r,
+        0,
+      );
+    }
+  }
+
   /* ── The broadcast camera ──
      Seen from high above the near sideline, the way a game looks on TV.
      The far sideline is smaller and higher up the screen. Only the drawing
@@ -642,6 +737,13 @@
     this.ctx = canvas.getContext('2d');
     this.teams = teams; /* [home, away] each {color, text, abbr} */
     this.kits = [kit(teams[0], true), kit(teams[1], false)];
+    var self = this;
+    if (SPR && !spriteImage() && sprImg && sprImg.addEventListener) {
+      /* redraw once the drawn players arrive */
+      sprImg.addEventListener('load', function () {
+        if (!self.dead) self.draw();
+      });
+    }
     this.cam = 50;
     this.state = null;
     this.anim = null;
@@ -736,6 +838,7 @@
   Viewer.prototype.destroy = function () {
     this.cancel();
     this.anim = null;
+    this.dead = true;
   };
 
   /* Where the ball is: h is its height (0 on the ground), holder is who
@@ -940,6 +1043,14 @@
       H = this.H,
       self = this;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    /* each team's sheet of drawn players, made once the picture is in */
+    var img = spriteImage();
+    if (img && !this.sheetsMade) {
+      this.sheetsMade = true;
+      this.kits.forEach(function (kt) {
+        kt.sheet = tintSheet(img, kt.jersey);
+      });
+    }
     var a = this.anim,
       p = a && a.p,
       t = a ? a.t : 0;
@@ -1086,10 +1197,12 @@
         var r = Math.max(3.5, at.s * 0.95);
         /* speed and direction from where he was a moment ago */
         var vx = 0,
+          vy = 0,
           v = 0;
         if (p && q.prev) {
           var dtSec = Math.max(0.001, (t - Math.max(0, t - 0.02)) * p.dur);
           vx = (q.pos.x - q.prev.x) / dtSec;
+          vy = (q.pos.y - q.prev.y) / dtSec;
           v = Math.hypot(q.pos.x - q.prev.x, q.pos.y - q.prev.y) / dtSec;
         }
         var k = Math.abs(vx) > 0.6 ? (vx > 0 ? 1 : -1) : q.face;
@@ -1098,6 +1211,9 @@
           step: cadence + q.i * 1.7,
           amp: clamp(v / 5, 0, 1),
           num: q.num,
+          front: Math.abs(vy) > Math.abs(vx) * 1.5,
+          away: vy < 0,
+          throwing: !!(p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1),
           ball: holder === q.key,
           reach: !!(
             p &&
@@ -1119,6 +1235,7 @@
           pose.fall = Math.min(1, tackle.dive * 1.1);
           pose.fallDir = cp && cp.at.X < at.X ? -1 : 1;
           pose.k = pose.fallDir;
+          pose.dive = true;
         }
         /* shadow, stretched out once he is on the ground */
         var fl = pose.fall || 0;
@@ -1141,7 +1258,8 @@
           g.ellipse(at.X, at.Y, r * 1.15, r * 0.42, 0, 0, Math.PI * 2);
           g.stroke();
         }
-        player(g, at.X, at.Y, r, q.kt, pose);
+        if (q.kt.sheet) spritePlayer(g, q.kt.sheet, at.X, at.Y, r, pose);
+        else player(g, at.X, at.Y, r, q.kt, pose);
       });
 
       /* A ball in the air goes over everyone */
