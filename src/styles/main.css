@@ -1567,3 +1567,394 @@ tr[onclick]:focus-visible {
 body[data-phase='offseason'] #btnSimWeek {
   display: none;
 }
+
+/* ============================================================
+   Coach mode (js/ui/coach-mode.js)
+   ============================================================ */
+#coachMode {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  overflow-y: auto;
+  background: var(--bg);
+  color: var(--text);
+  padding: calc(var(--safe-t) + 10px) 12px calc(var(--safe-b) + 16px);
+}
+body.coach-open {
+  overflow: hidden;
+}
+.cm-wrap {
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cm-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cm-title {
+  font-family: var(--font-brand);
+  font-size: 18px;
+  color: var(--accent);
+}
+.cm-tagline {
+  font-size: 13px;
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+.cm-board {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.cm-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.cm-team:last-child {
+  flex-direction: row-reverse;
+}
+.cm-badge {
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 15px;
+  border-radius: 6px;
+  padding: 4px 7px;
+  min-width: 44px;
+  text-align: center;
+}
+.cm-team.mine .cm-badge {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.cm-score {
+  font-family: var(--font-cond);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cm-poss {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+.cm-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-cond);
+  padding: 0 10px;
+}
+.cm-clock b {
+  font-size: 17px;
+}
+.cm-clock span {
+  font-size: 22px;
+  color: var(--muted2);
+}
+.cm-sit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 17px;
+  color: var(--muted2);
+}
+.cm-sit b {
+  color: var(--text);
+  font-family: var(--font-cond);
+  font-size: 20px;
+}
+.cm-who {
+  margin-left: auto;
+  font-size: 14px;
+  font-weight: 700;
+  border-radius: 999px;
+  padding: 2px 10px;
+}
+.cm-who.off {
+  background: var(--accent-tint);
+  color: var(--accent2);
+}
+.cm-who.def {
+  background: rgba(124, 156, 255, 0.14);
+  color: var(--blue);
+}
+.cm-field {
+  position: relative;
+  height: 74px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: repeating-linear-gradient(90deg, #1f5a32 0, #1f5a32 5%, #23653a 5%, #23653a 10%);
+}
+.cm-ez {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 10%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  font-size: 13px;
+  writing-mode: vertical-rl;
+  letter-spacing: 1px;
+}
+.cm-ez.left {
+  left: 0;
+  transform: rotate(180deg);
+}
+.cm-ez.right {
+  right: 0;
+}
+.cm-yl {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255, 255, 255, 0.28);
+}
+.cm-yl i {
+  position: absolute;
+  bottom: 2px;
+  left: 3px;
+  font-style: normal;
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.6);
+}
+.cm-los,
+.cm-first {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1px;
+  transition: left 0.45s ease;
+}
+.cm-los {
+  background: var(--blue);
+}
+.cm-first {
+  background: var(--gold);
+}
+.cm-ball {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 11px;
+  margin: -6px 0 0 -9px;
+  border-radius: 50%;
+  background: #8b4a22;
+  border: 1px solid #f4f1ea;
+  transition: left 0.45s ease;
+}
+.cm-banner {
+  text-align: center;
+  font-family: var(--font-brand);
+  font-size: 22px;
+  color: var(--gold);
+  animation: cm-pop 0.5s ease;
+}
+.cm-banner.bad {
+  color: var(--bad);
+}
+@keyframes cm-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.cm-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+}
+.cm-play {
+  display: flex;
+  flex-direction: column;
+  font-size: 15px;
+  color: var(--muted2);
+  padding: 3px 0;
+  border-bottom: 1px solid var(--border);
+}
+.cm-play:last-child {
+  border-bottom: 0;
+}
+.cm-play.latest {
+  color: var(--text);
+  font-size: 17px;
+}
+.cm-play.big .cm-txt {
+  color: var(--gold);
+  font-weight: 700;
+}
+.cm-play.bad .cm-txt {
+  color: var(--bad);
+}
+.cm-play.muted {
+  color: var(--muted);
+  font-style: italic;
+}
+.cm-pre {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cm-tag {
+  font-size: 12px;
+  color: var(--accent2);
+}
+.cm-head {
+  font-family: var(--font-cond);
+  font-size: 19px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.cm-head.big {
+  font-size: 26px;
+  text-align: center;
+}
+.cm-grid,
+.cm-fourth {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.cm-fourth {
+  margin-bottom: 8px;
+}
+#coachMode .cm-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  min-height: 64px;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface2);
+  border: 1px solid var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+}
+#coachMode .cm-card b {
+  font-size: 17px;
+}
+#coachMode .cm-card span {
+  font-size: 13px;
+  color: var(--muted2);
+  line-height: 1.25;
+}
+#coachMode .cm-card:active {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+}
+#coachMode .cm-card.kick {
+  border-color: var(--gold);
+}
+.cm-actions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+#coachMode .cm-actions button {
+  font-size: 14px;
+  padding: 10px 4px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  color: var(--muted2);
+}
+.cm-totals {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0 14px;
+  font-size: 16px;
+}
+.cm-totals td,
+.cm-totals th {
+  padding: 6px 4px;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+.cm-totals th {
+  color: var(--muted2);
+  font-weight: 600;
+}
+#coachMode .cm-go {
+  width: 100%;
+}
+@media (min-width: 700px) {
+  .cm-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .cm-field {
+    height: 96px;
+  }
+}
+
+/* Coach mode: watch controls and the 2D field */
+.cm-wrap > div:empty {
+  display: none;
+}
+#coachMode .cm-fieldtoggle {
+  width: auto;
+  min-height: 0;
+  margin: 0 0 0 auto;
+  padding: 4px 10px;
+  font-size: 13px;
+  background: transparent;
+  color: var(--muted2);
+}
+.cm-canvas {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.cm-watchbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#coachMode .cm-watchbar button {
+  flex: 1 1 30%;
+  width: auto;
+  margin: 0;
+  font-size: 14px;
+  padding: 10px 6px;
+}
+#coachMode .cm-watchbar .cm-wb-main {
+  flex-basis: 100%;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+@media (min-width: 700px) {
+  .cm-actions {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
