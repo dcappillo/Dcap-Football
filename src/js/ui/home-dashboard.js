@@ -244,6 +244,12 @@
       '<div class="hero-actions"><button class="btn-primary" onclick="capRunPrimary()">' +
       _esc(action.label) +
       '</button>';
+    /* Coach mode: call the plays yourself, or watch the game play out */
+    if (typeof window.coachModeAvailable === 'function' && window.coachModeAvailable()) {
+      actions +=
+        '<button class="cm-start" onclick="startCoachMode()">Coach the game</button>' +
+        '<button class="cm-start cm-watch-start" onclick="startWatchMode()">Watch the game</button>';
+    }
     if (phase === 'season' && nSched && wkIdx < nSched - 1 && typeof window.simEntireSeason === 'function') {
       actions += '<button onclick="simEntireSeason()">Sim to end of season</button>';
     }

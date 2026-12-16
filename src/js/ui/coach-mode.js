@@ -709,7 +709,6 @@
     b.className = 'cm-start';
     b.textContent = 'Coach the game';
     b.setAttribute('onclick', 'startCoachMode()');
-    b.setAttribute('onclick', 'startCoachMode()');
     var w = document.createElement('button');
     w.className = 'cm-start cm-watch-start';
     w.textContent = 'Watch the game';
