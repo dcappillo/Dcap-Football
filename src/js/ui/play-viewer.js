@@ -173,6 +173,8 @@
     var fade = null;
     var text = '';
     var tThrowAt = null; /* when the QB lets a pass go */
+    var passDepth = null;
+    var tKick = null; /* when the kicker or punter's foot meets the ball */
     var catchBy = null; /* who reaches for the ball in the air, and when */
     var tCatchAt = 0;
 
@@ -251,6 +253,7 @@
       var drop = depth === 'deep' ? 4 : depth === 'med' ? 2.5 : 1.2;
       var tThrow = depth === 'deep' ? 0.42 : depth === 'med' ? 0.36 : 0.3;
       tThrowAt = tThrow;
+      passDepth = depth;
       var qbSpot = { x: off[QB].x - d * drop, y: C };
       var tCatch = clamp(tThrow + 0.07 + Math.abs(air) / 140, 0.38, 0.72);
       var pull = depth === 'deep' ? 0.15 : depth === 'med' ? 0.3 : 0.4;
@@ -371,6 +374,7 @@
       ball.push({ t0: 0, t1: 0.08, from: { x: x0, y: C }, to: punter, arc: 0 });
       ball.push({ t0: 0.08, t1: 0.2, holder: RB });
       ball.push({ t0: 0.2, t1: 0.58, from: { x: punter.x + d * 1, y: punter.y }, to: landPt, arc: 2.2 });
+      tKick = 0.2;
       var returner = 9;
       D(returner, 0.58, landPt.x, landPt.y);
       var touchback = !a.six && (land * d >= goalX * d || (a.ret === 0 && Math.abs(goalX - land) < 6));
@@ -401,6 +405,7 @@
       ball.push({ t0: 0, t1: 0.15, from: { x: x0, y: C }, to: holder, arc: 0 });
       ball.push({ t0: 0.15, t1: 0.3, rest: holder });
       ball.push({ t0: 0.3, t1: 0.8, from: holder, to: { x: postX, y: aimY }, arc: 2.6 });
+      tKick = 0.3;
       ball.push({ t0: 0.8, t1: 1, rest: { x: postX + d * 3, y: aimY } });
       O(RB, 0.3, holder.x - d * 0.6, holder.y - 0.6);
       for (var k = 0; k < 4; k++) D(k, 0.32, def[k].x - d * 1.5, def[k].y);
@@ -447,6 +452,9 @@
       carrier: carrier,
       catchBy: catchBy,
       tThrow: tThrowAt,
+      depth: passDepth,
+      tKick: tKick,
+      fgHold: type === 'fg' || type === 'xp',
       tCatch: tCatchAt,
       tackleAt: carrier != null && decideT < 1 ? tackleAt : null,
       tackleT: Math.max(decideT + 0.08, Math.min(tackleT, endT)),
@@ -669,6 +677,23 @@
     x.globalCompositeOperation = 'source-over';
     x.drawImage(img, 0, h, w, h, 0, 0, w, h);
     c._tint = rgb;
+    /* Smaller copies, each half the last, made in smooth steps. A player is only a few
+       dozen pixels tall, and shrinking the full sheet that far in one go skips pixels
+       and looks gritty, so each draw starts from the copy nearest its size. */
+    c._mips = [c];
+    for (var m = c; m.width > 64 && c._mips.length < 4; ) {
+      var n = document.createElement('canvas');
+      var nx = n.getContext ? n.getContext('2d') : null;
+      if (!nx) break;
+      n.width = Math.ceil(m.width / 2);
+      n.height = Math.ceil(m.height / 2);
+      nx.imageSmoothingEnabled = true;
+      nx.imageSmoothingQuality = 'high';
+      nx.drawImage(m, 0, 0, m.width, m.height, 0, 0, m.width / 2, m.height / 2);
+      n._tint = rgb;
+      c._mips.push(n);
+      m = n;
+    }
     return c;
   }
   /* A standing player is about 2.5 yards tall on screen (r is one yard). */
@@ -677,51 +702,174 @@
      the camera (away: up the field), throwing: the QB about to let it go,
      line: an offensive or defensive lineman, set: a lineman down in his
      stance before the snap, and dive: the tackler leaving his feet. */
-  function spritePlayer(g, sheet, X, Y, r, pose) {
-    var f = (SPR_TALL * r) / SPR.rects.side[3];
-    var k = pose.k || 1,
-      amp = pose.amp || 0,
-      step = pose.step || 0;
-    var name = 'side',
-      lift = 0,
-      rot = 0,
-      mirror = k < 0;
+  /* poses whose art already has the ball tucked or in hand */
+  var SPR_BALL = {
+    carry: 1,
+    carryRun: 1,
+    carryReady: 1,
+    fallForward: 1,
+    throw: 1,
+    catchReach: 1,
+    qbUnder: 1,
+    qbSnap: 1,
+    qbGun: 1,
+    qbDrop1: 1,
+    qbDrop2: 1,
+    qbSet: 1,
+    qbWind: 1,
+    qbCock: 1,
+    qbRotate: 1,
+    qbRelease: 1,
+    qbFake: 1,
+    qbScramble: 1,
+    qbRun: 1,
+    qbRoll: 1,
+  };
+
+  /* The quarterback's moment by moment: the snap, the drop, the set, the four beats of
+     the throw and the follow-through, the mesh on a handoff, and a scramble. */
+  function qbPose(pose, amp, phase) {
+    if (!pose.ball) return pose.afterThrow ? 'qbFollow' : null;
+    if (pose.throwT != null) {
+      var b = pose.throwT;
+      return b < -0.075 ? 'qbWind' : b < -0.05 ? 'qbCock' : b < -0.02 ? 'qbRotate' : 'qbRelease';
+    }
+    if (pose.handoff) return 'qbFake';
+    if (pose.snapping && amp < 0.4) return pose.under ? 'qbSnap' : 'qbGun';
+    if (pose.backward && amp > 0.15) return phase > 0 ? 'qbDrop1' : 'qbDrop2';
+    if (amp > 0.55) {
+      if (pose.front) return pose.away ? 'runBack' : 'runFront';
+      if (pose.diag) return 'qbRoll';
+      return phase > 0 ? 'qbRun' : 'qbScramble';
+    }
+    if (amp > 0.15) return phase > 0 ? 'qbDrop1' : 'qbSet';
+    return 'qbSet';
+  }
+
+  /* Picks the pose a player is in right now, from his job and the moment in the play. */
+  function spritePose(pose) {
+    var amp = pose.amp || 0,
+      step = pose.step || 0,
+      phase = Math.sin(step * 2),
+      out = { name: 'side', lift: 0, mirror: (pose.k || 1) < 0, rot: 0 };
+    var bob = Math.abs(Math.cos(step * 2)) * 0.12 * amp;
+    if (pose.kick != null) {
+      /* the approach, the plant, the swing through the ball, the follow-through */
+      var d = pose.kick;
+      out.name =
+        d < -0.08
+          ? amp > 0.15
+            ? 'kApproach'
+            : 'ready'
+          : d < -0.035
+            ? 'kPlant'
+            : d < -0.01
+              ? 'kSwing'
+              : d < 0.02
+                ? 'kContact'
+                : d < 0.15
+                  ? 'kFollow'
+                  : 'side';
+      if (out.name === 'kApproach') out.lift = bob;
+      return out;
+    }
     if (pose.dive) {
       /* up off his feet, then laid out on the grass */
-      name = pose.fall < 0.25 ? 'run' : 'dive';
-      lift = name === 'dive' ? Math.sin(Math.min(1, pose.fall) * Math.PI) * 0.45 * r : 0.1 * r;
-    } else if (pose.reach) {
-      /* side-on when he is running across the field, square to us otherwise */
-      name = amp > 0.3 && !pose.front ? 'catchSide' : 'catch';
-      lift = 0.3 * r;
-    } else if (pose.set) {
-      name = 'stance';
-    } else if (pose.line && amp < 0.6 && !pose.fall) {
-      name = 'block';
-    } else if (pose.throwing) {
-      name = 'throw';
-    } else if (amp > 0.15) {
-      /* two frames, legs out and legs passing, swapped quickly: a stride */
-      var phase = Math.sin(step * 2);
-      if (pose.front) {
-        /* heading up the field is seen from behind, coming down from the front */
-        name = pose.away ? 'runBack' : 'runFront';
-        mirror = phase > 0;
-      } else if (pose.backward) {
-        /* a drop back or a backpedal: upright, still facing the play */
-        name = 'side';
-      } else name = phase > 0 ? 'run' : 'side';
-      lift = Math.abs(Math.cos(step * 2)) * 0.12 * r * amp;
+      out.name = pose.fall < 0.25 ? 'run' : 'dive';
+      out.lift = out.name === 'dive' ? Math.sin(Math.min(1, pose.fall) * Math.PI) * 0.45 : 0.1;
+      return out;
     }
-    if (pose.fall && !pose.dive) rot = (pose.fallDir || 1) * pose.fall * 1.35;
-    var rc = SPR.rects[name] || SPR.rects.side;
+    if (pose.fall && pose.ball) {
+      out.name = 'fallForward';
+      out.rot = (pose.fallDir || 1) * Math.max(0, pose.fall - 0.4) * 0.9;
+      return out;
+    }
+    if (pose.fall) {
+      out.rot = (pose.fallDir || 1) * pose.fall * 1.35;
+      return out;
+    }
+    if (pose.holdT != null && pose.holdT < 0.06) {
+      /* the holder down on a knee, hands out for the snap, ball on the spot */
+      out.name = 'qbUnder';
+      return out;
+    }
+    if (pose.presnap) {
+      /* down in a three-point stance on the line, crouched and ready elsewhere */
+      out.name = pose.line ? 'stance' : pose.role === 'qb' && pose.under ? 'qbUnder' : 'ready';
+      return out;
+    }
+    if (pose.role === 'qb' && !pose.holdKick) {
+      var qb = qbPose(pose, amp, phase);
+      if (qb) {
+        out.name = qb;
+        if (/Run|Scramble|Roll|Drop/.test(qb)) out.lift = bob * 0.6;
+        if (qb === 'runFront' || qb === 'runBack') out.mirror = phase > 0;
+        return out;
+      }
+    }
+    if (pose.reach) {
+      /* the ball arriving: arms out while it is in the air, hauled in once it lands */
+      if (pose.caught) out.name = 'catchReach';
+      else out.name = amp > 0.3 && !pose.front ? 'catchSide' : 'catchLow';
+      out.lift = 0.15;
+      return out;
+    }
+    if (pose.throwing) {
+      out.name = 'throw';
+      return out;
+    }
+    if (pose.line && amp < 0.6) {
+      out.name = 'block';
+      return out;
+    }
+    if (pose.ball) {
+      /* the ball carrier: tucked and running, cutting toward us, braced for contact */
+      if (pose.brace || amp < 0.2) out.name = 'carryReady';
+      else if (pose.front) {
+        out.name = pose.away ? 'runBack' : 'runFront';
+        out.mirror = phase > 0;
+      } else if (pose.diag && !pose.away) out.name = 'cut';
+      else out.name = phase > 0 ? 'carry' : 'carryRun';
+      out.lift = out.name === 'carryReady' ? 0 : bob;
+      return out;
+    }
+    if (amp > 0.15) {
+      /* two frames, legs out and legs passing, swapped quickly: a stride */
+      if (pose.front) {
+        out.name = pose.away ? 'runBack' : 'runFront';
+        out.mirror = phase > 0;
+      } else if (pose.backward) out.name = amp > 0.5 ? 'side' : 'ready';
+      else out.name = phase > 0 ? 'run' : 'stride';
+      out.lift = bob;
+      return out;
+    }
+    /* standing still: backs and defenders stay in a ready crouch */
+    out.name = pose.role === 'ol' || pose.role === 'qb' ? 'side' : 'ready';
+    return out;
+  }
+
+  function spritePlayer(g, sheet, X, Y, r, pose) {
+    var f = (SPR_TALL * r) / SPR.rects.side[3];
+    var k = pose.k || 1;
+    var o = spritePose(pose);
+    var name = SPR.rects[o.name] ? o.name : 'side';
+    var rc = SPR.rects[name],
+      lift = o.lift * r;
+    /* the smallest copy that is still at least as big as the drawing */
+    var mips = sheet._mips || [sheet],
+      lv = 0;
+    while (lv + 1 < mips.length && f * (1 << (lv + 1)) <= 1) lv++;
+    var src = mips[lv],
+      q = 1 / (1 << lv);
     g.save();
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
     g.translate(X, Y - lift);
-    if (rot) g.rotate(rot);
-    if (mirror) g.scale(-1, 1);
-    g.drawImage(sheet, rc[0], rc[1], rc[2], rc[3], (-rc[2] * f) / 2, -rc[3] * f, rc[2] * f, rc[3] * f);
+    if (o.rot) g.rotate(o.rot);
+    if (o.mirror) g.scale(-1, 1);
+    g.drawImage(src, rc[0] * q, rc[1] * q, rc[2] * q, rc[3] * q, (-rc[2] * f) / 2, -rc[3] * f, rc[2] * f, rc[3] * f);
     g.restore();
-    if (pose.ball && !pose.dive && !pose.throwing) {
+    if (pose.ball && !SPR_BALL[name] && name !== 'dive') {
       var down = pose.fall || 0;
       football(
         g,
@@ -1190,7 +1338,7 @@
         g.ellipse(bp.X + bp.s * 0.2, bp.Y, Math.max(2, bp.s * 0.35), Math.max(1, bp.s * 0.14), 0, 0, Math.PI * 2);
         g.fill();
         g.globalAlpha = fadeOut;
-        football(g, bp.X, bp.Y - up - bp.s * 0.12, bp.s * 0.42, (ball.spin || 0) * 0.35 - 0.3);
+        football(g, bp.X, bp.Y - up - bp.s * 0.12, bp.s * 0.32, (ball.spin || 0) * 0.35 - 0.3);
         g.globalAlpha = 1;
       };
       if (ball && !ball.air) drawBall();
@@ -1210,29 +1358,68 @@
           vy = (q.pos.y - q.prev.y) / dtSec;
           v = Math.hypot(q.pos.x - q.prev.x, q.pos.y - q.prev.y) / dtSec;
         }
-        /* players keep facing their own way (blockers giving ground, backpedaling
-           defenders) and only turn around when they sprint the other way */
-        var k = Math.abs(vx) > 4.5 ? (vx > 0 ? 1 : -1) : q.face;
+        /* face the way he runs, but a drop back or a backpedal keeps his eyes on the play,
+           and the QB always looks downfield, squared up to his target when he lets it go */
+        var vk = vx > 0 ? 1 : -1;
+        var k = Math.abs(vx) > 4.5 && (vk === q.face || (Math.abs(vx) > 7.5 && q.i !== QB)) ? vk : q.face;
+        if (q.i === QB && p && p.catchBy != null && t <= p.tThrow) {
+          var tgt = people.filter(function (z) {
+            return z.key === String(p.catchBy);
+          })[0];
+          if (tgt && Math.abs(tgt.at.X - at.X) > 2) k = tgt.at.X > at.X ? 1 : -1;
+          else k = q.face;
+        }
+        if (q.i === RB && p && p.tKick != null && t > p.tKick - 0.3) k = q.face;
         var lineman = q.i < 5 || (q.i >= 11 && q.i < 15);
+        var role =
+          q.i < 5
+            ? 'ol'
+            : q.i === QB
+              ? 'qb'
+              : q.i === RB
+                ? 'rb'
+                : q.i < 11
+                  ? 'wr'
+                  : q.i < 15
+                    ? 'dl'
+                    : q.i < 18
+                      ? 'lb'
+                      : 'db';
+        var catcher = !!(p && p.catchBy != null && String(p.catchBy) === q.key);
         var pose = {
           k: k,
           step: cadence + q.i * 1.7,
           amp: clamp(v / 5, 0, 1),
           num: q.num,
+          role: role,
           front: Math.abs(vy) > Math.abs(vx) * 1.5,
+          diag: Math.abs(vy) > Math.abs(vx) * 0.6,
           away: vy < 0,
           throwing: !!(p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1 && t <= p.tThrow),
           line: lineman,
           backward: vx * k < -0.6,
-          set: lineman && (!p || t < 0.08),
+          presnap: !p || t < 0.08,
+          holdKick: !!(p && p.fgHold && q.i === QB),
+          holdT: p && p.fgHold && q.i === QB && p.tKick != null ? t - p.tKick : null,
+          kick: p && p.tKick != null && q.i === RB && t > p.tKick - 0.3 ? t - p.tKick : null,
           ball: holder === q.key,
-          reach: !!(
+          under: !!(p && Math.abs(q.pos.x - p.x0) < 2.2),
+          snapping: !!(p && t < 0.16),
+          throwT:
+            p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1 && t <= p.tThrow ? t - p.tThrow : null,
+          afterThrow: !!(p && p.tThrow != null && q.i === QB && t > p.tThrow && t < p.tThrow + 0.07),
+          handoff: !!(
             p &&
-            p.catchBy != null &&
-            String(p.catchBy) === q.key &&
-            t > p.tCatch - 0.07 &&
-            t < p.tCatch + 0.03
+            q.i === QB &&
+            p.carrier === RB &&
+            p.catchBy == null &&
+            p.tKick == null &&
+            t > 0.15 &&
+            t < 0.26
           ),
+          brace: !!(p && p.tackleT != null && holder === q.key && t > p.tackleT - 0.05),
+          reach: catcher && t > p.tCatch - (p.depth > 15 ? 0.1 : 0.07) && t < p.tCatch + 0.03,
+          caught: catcher && t >= p.tCatch,
         };
         if (tackle && q.key === tackle.carrier && tackle.down > 0) {
           pose.fall = tackle.down;
