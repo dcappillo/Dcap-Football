@@ -1,10 +1,10 @@
 /* ============================================================
-   PLAY VIEWER: A TOP-DOWN 2D FIELD FOR COACH AND WATCH MODE
+   PLAY VIEWER: A BROADCAST-CAMERA FIELD FOR COACH AND WATCH MODE
 
    The engine decides every play first (sim/game-engine.js) and
    logs what happened: run or pass, how deep, how many yards, a
-   sack, a pick. This file only acts that result out with 22 dots
-   on a canvas, so the picture always matches the box score.
+   sack, a pick. This file only acts that result out with 22 little
+   players on a canvas, so the picture always matches the box score.
 
    The away team drives left to right, the same as the field strip.
    Positions are in yards: x runs from -10 (left end line) to 110,
@@ -172,6 +172,8 @@
     var decideT = 0.4; /* when the defense starts to chase */
     var fade = null;
     var text = '';
+    var catchBy = null; /* who reaches for the ball in the air, and when */
+    var tCatchAt = 0;
 
     function O(i, t, x, y) {
       offKeys[i].push(at(t, x, y));
@@ -268,6 +270,8 @@
       D(cover, tCatch, catchPt.x + d * (type === 'int' ? 0 : 1.2), catchPt.y + (type === 'int' ? 0 : side * 0.8));
       ball.push({ t0: 0, t1: 0.1, holder: 'snap' });
       ball.push({ t0: 0.1, t1: tThrow, holder: QB });
+      catchBy = target;
+      tCatchAt = tCatch;
       if (type === 'pass') {
         var endXp = x0 + d * gain;
         var tdp = endXp * d >= goalX * d;
@@ -285,7 +289,7 @@
       } else if (type === 'incomplete') {
         var miss = { x: catchPt.x + d * 2.5, y: catchPt.y + side * 1.5 };
         ball.push({ t0: tThrow, t1: tCatch + 0.04, from: qbSpot, to: miss, arc: depth === 'deep' ? 1 : 0.5 });
-        ball.push({ t0: tCatch + 0.04, t1: 1, rest: miss });
+        ball.push({ t0: tCatch + 0.04, t1: 1, rest: miss, bounce: d });
         fade = tCatch + 0.1;
         decideT = 2; /* nobody chases */
         dur = 2.0;
@@ -304,6 +308,7 @@
         O(target, endT, lerp(catchPt.x, retEnd.x, 0.8), retEnd.y + side * 1.5);
         O(QB, endT, lerp(qbSpot.x, retEnd.x, 0.5), lerp(qbSpot.y, retEnd.y, 0.5));
         carrier = 'd' + picker;
+        catchBy = 'd' + picker;
         decideT = tCatch;
         tackleAt = a.six ? null : retEnd;
         text = 'Intercepted';
@@ -370,7 +375,7 @@
       if (!a.ret && !a.six) {
         D(returner, endT, landPt.x, landPt.y);
         ball.push({ t0: 0.58, t1: 1, holder: 'd' + returner });
-        tackleAt = touchback ? null : landPt;
+        tackleAt = null; /* a fair catch or touchback: nobody hits him */
         text = touchback ? 'Touchback' : 'Fair catch';
       } else {
         D(returner, endT, retPt.x, retPt.y);
@@ -438,26 +443,216 @@
       def: defKeys.map(path),
       ball: ball,
       carrier: carrier,
+      catchBy: catchBy,
+      tCatch: tCatchAt,
+      tackleAt: carrier != null && decideT < 1 ? tackleAt : null,
+      tackleT: Math.max(decideT + 0.08, Math.min(tackleT, endT)),
       fade: fade,
       text: text,
       big: entry.kind === 'td' ? 'Touchdown' : entry.kind === 'turnover' ? 'Turnover' : '',
     };
   }
 
-  /* ── Drawing ── */
+  /* ── Colors and uniforms ── */
+  function rgbOf(c) {
+    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c || '');
+    if (m) {
+      var hx = m[1].length === 3 ? m[1].replace(/(.)/g, '$1$1') : m[1];
+      var n = parseInt(hx, 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    }
+    m = /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%/i.exec(c || '');
+    if (m) {
+      var hh = +m[1] / 360,
+        ss = +m[2] / 100,
+        ll = +m[3] / 100;
+      var q = ll < 0.5 ? ll * (1 + ss) : ll + ss - ll * ss,
+        pp = 2 * ll - q;
+      var f = function (t) {
+        t = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+        if (t < 1 / 6) return pp + (q - pp) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return pp + (q - pp) * (2 / 3 - t) * 6;
+        return pp;
+      };
+      return [Math.round(f(hh + 1 / 3) * 255), Math.round(f(hh) * 255), Math.round(f(hh - 1 / 3) * 255)];
+    }
+    m = /rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(c || '');
+    if (m) return [+m[1], +m[2], +m[3]];
+    return [110, 110, 120];
+  }
+  /* k > 0 mixes toward white, k < 0 toward black */
+  function tone(rgb, k) {
+    return (
+      'rgb(' +
+      rgb
+        .map(function (v) {
+          return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k));
+        })
+        .join(',') +
+      ')'
+    );
+  }
+  function bright(rgb) {
+    return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
+  }
+  /* The home team wears its color, the visitors wear white, the way real
+     teams do. That also keeps two teams in similar colors apart. */
+  function kit(team, home) {
+    var c = rgbOf(team.color);
+    var light = bright(c) > 175;
+    var white = [242, 243, 246];
+    var dark = [Math.round(c[0] * 0.55), Math.round(c[1] * 0.55), Math.round(c[2] * 0.55)];
+    return {
+      jersey: home ? c : white,
+      num: home ? (light ? [24, 24, 28] : [255, 255, 255]) : light ? dark : c,
+      edge: home ? (light ? dark : [255, 255, 255]) : light ? dark : c,
+      pants: home ? [226, 227, 232] : light ? dark : c,
+      helmet: c,
+      stripe: light ? dark : [255, 255, 255],
+      mask: [150, 152, 160],
+    };
+  }
+
+  /* Shapes lit from the top left, which is what makes them look solid */
+  function orb(g, x, y, rx, ry, rgb) {
+    var gr = g.createRadialGradient(x - rx * 0.4, y - ry * 0.45, Math.min(rx, ry) * 0.1, x, y, Math.max(rx, ry) * 1.1);
+    gr.addColorStop(0, tone(rgb, 0.45));
+    gr.addColorStop(0.45, tone(rgb, 0));
+    gr.addColorStop(1, tone(rgb, -0.5));
+    g.fillStyle = gr;
+    g.beginPath();
+    g.ellipse(x, y, Math.max(0.5, rx), Math.max(0.5, ry), 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  function pill(g, x, y, w, h, rgb, tilt) {
+    g.save();
+    g.translate(x, y);
+    if (tilt) g.rotate(tilt);
+    /* gradients follow the transform in place when they are used */
+    var gr = g.createLinearGradient(-w / 2, 0, w / 2, 0);
+    gr.addColorStop(0, tone(rgb, 0.35));
+    gr.addColorStop(0.4, tone(rgb, 0));
+    gr.addColorStop(1, tone(rgb, -0.45));
+    var r = Math.min(w, h) / 2,
+      l = -w / 2,
+      tp = -h / 2;
+    g.beginPath();
+    g.moveTo(l + r, tp);
+    g.arcTo(l + w, tp, l + w, tp + h, r);
+    g.arcTo(l + w, tp + h, l, tp + h, r);
+    g.arcTo(l, tp + h, l, tp, r);
+    g.arcTo(l, tp, l + w, tp, r);
+    g.closePath();
+    g.fillStyle = gr;
+    g.fill();
+    g.restore();
+  }
+
+  /* One little player. (X, Y) is where his feet touch the grass and r is
+     about one yard on screen there. pose: {k: 1 faces right, -1 left;
+     step: stride angle; amp: 0 standing to 1 sprinting; fall: 0 up to 1
+     on the ground; fallDir; reach: arms up for a catch; ball; num} */
+  function player(g, X, Y, r, kt, pose) {
+    var k = pose.k || 1;
+    var sw = Math.sin(pose.step || 0) * (pose.amp || 0);
+    g.save();
+    g.translate(X, Y);
+    if (pose.fall) g.rotate((pose.fallDir || 1) * pose.fall * 1.35);
+    var lean = (pose.amp || 0) * 0.16 * r * k;
+    var cy = -0.55 * r;
+    /* legs and shoes */
+    for (var i = 0; i < 2; i++) {
+      var off = (i ? sw : -sw) * 0.26 * r;
+      var lx = -0.17 * r + i * 0.34 * r + off * k;
+      var lift = Math.max(0, i ? -sw : sw) * 0.12 * r;
+      pill(g, lx, cy + 0.2 * r - lift * 0.5, 0.3 * r, 0.72 * r, kt.pants, off * 0.02 * k);
+      g.fillStyle = '#18181c';
+      g.beginPath();
+      g.ellipse(lx + 0.04 * r * k, -lift, 0.2 * r, 0.1 * r, 0, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.translate(lean, 0);
+    /* arms: up for a catch, otherwise at the sides and swinging */
+    for (var s = -1; s <= 1; s += 2) {
+      if (pose.reach) pill(g, s * 0.42 * r + 0.1 * r * k, cy - 1.05 * r, 0.25 * r, 0.7 * r, kt.jersey, s * 0.25);
+      else pill(g, s * 0.58 * r, cy - 0.32 * r + s * sw * 0.06 * r, 0.25 * r, 0.6 * r, kt.jersey, -s * sw * 0.25);
+    }
+    /* body and shoulder pads */
+    pill(g, 0, cy - 0.3 * r, 1.05 * r, 0.95 * r, kt.jersey);
+    orb(g, 0, cy - 0.62 * r, 0.62 * r, 0.24 * r, kt.jersey);
+    if (r >= 6 && pose.num != null) {
+      g.font = '800 ' + Math.round(r * 0.46) + 'px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineWidth = Math.max(1, r * 0.06);
+      g.strokeStyle = tone(kt.edge, 0);
+      g.strokeText(String(pose.num), 0, cy - 0.24 * r);
+      g.fillStyle = tone(kt.num, 0);
+      g.fillText(String(pose.num), 0, cy - 0.24 * r);
+    }
+    /* helmet, stripe, facemask and a glint */
+    var hy = cy - 1.05 * r,
+      hr = 0.44 * r;
+    orb(g, 0, hy, hr, hr * 0.95, kt.helmet);
+    g.lineCap = 'round';
+    g.strokeStyle = tone(kt.stripe, 0);
+    g.lineWidth = Math.max(1, hr * 0.24);
+    g.beginPath();
+    g.moveTo(-hr * 0.1 * k, hy - hr * 0.9);
+    g.lineTo(-hr * 0.1 * k, hy + hr * 0.45);
+    g.stroke();
+    g.strokeStyle = tone(kt.mask, 0);
+    g.lineWidth = Math.max(1, hr * 0.2);
+    g.beginPath();
+    g.moveTo(hr * 0.78 * k, hy - hr * 0.15);
+    g.lineTo(hr * 1.08 * k, hy + hr * 0.55);
+    g.moveTo(hr * 0.35 * k, hy + hr * 0.25);
+    g.lineTo(hr * 1.05 * k, hy + hr * 0.25);
+    g.stroke();
+    g.fillStyle = 'rgba(255,255,255,0.85)';
+    g.beginPath();
+    g.ellipse(-hr * 0.3, hy - hr * 0.35, hr * 0.2, hr * 0.13, 0, 0, Math.PI * 2);
+    g.fill();
+    /* the ball, tucked under an arm */
+    if (pose.ball) football(g, 0.52 * r * k, cy - 0.35 * r, 0.3 * r, 0);
+    g.restore();
+  }
+  function football(g, x, y, rx, spin) {
+    rx = Math.max(3, rx);
+    g.save();
+    g.translate(x, y);
+    g.rotate(spin || 0);
+    orb(g, 0, 0, rx, rx * 0.6, [139, 76, 32]);
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = Math.max(0.8, rx * 0.12);
+    g.beginPath();
+    g.moveTo(-rx * 0.3, 0);
+    g.lineTo(rx * 0.3, 0);
+    g.stroke();
+    g.restore();
+  }
+
+  /* ── The broadcast camera ──
+     Seen from high above the near sideline, the way a game looks on TV.
+     The far sideline is smaller and higher up the screen. Only the drawing
+     changes: every play keeps the same paths and timing as before. */
   function Viewer(canvas, teams) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.teams = teams; /* [home, away] each {color, text, abbr} */
+    this.kits = [kit(teams[0], true), kit(teams[1], false)];
     this.cam = 50;
     this.state = null;
     this.anim = null;
     this.raf = 0;
     this.resize();
   }
+  var Z_NEAR = 45,
+    Z_RATE = 0.62;
   Viewer.prototype.resize = function () {
     var cssW = this.canvas.clientWidth || this.canvas.parentNode.clientWidth || 360;
-    var cssH = Math.round(clamp(cssW * 0.7, 220, 360));
+    var cssH = Math.round(clamp(cssW * 0.62, 230, 380));
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     this.canvas.style.height = cssH + 'px';
     this.canvas.width = Math.round(cssW * dpr);
@@ -466,13 +661,21 @@
     this.H = cssH;
     this.dpr = dpr;
     this.span = cssW < 420 ? 40 : cssW < 700 ? 46 : 56; /* yards across the view */
+    /* Screen height for each depth: Y = A + B / z */
+    var zFar = Z_NEAR + (FIELD_W + 4) * Z_RATE;
+    var yNear = cssH - 6,
+      yFar = cssH * 0.2;
+    this.B = (yNear - yFar) / (1 / Z_NEAR - 1 / zFar);
+    this.A = yNear - this.B / Z_NEAR;
+    this.F = (cssW / (this.span * 0.78)) * Z_NEAR;
     this.draw();
   };
-  Viewer.prototype.px = function (x) {
-    return (x - this.cam) * (this.W / this.span) + this.W / 2;
-  };
-  Viewer.prototype.py = function (y) {
-    return 6 + (y / FIELD_W) * (this.H - 12);
+  /* Field spot (x yards, y yards across) to the screen. s is how many
+     pixels one yard takes up at that depth. */
+  Viewer.prototype.proj = function (x, y) {
+    var z = Z_NEAR + (FIELD_W + 2 - y) * Z_RATE;
+    var s = this.F / z;
+    return { X: this.W / 2 + (x - this.cam) * s, Y: this.A + this.B / z, s: s };
   };
   Viewer.prototype.aim = function (x) {
     var half = this.span / 2;
@@ -535,24 +738,199 @@
     this.anim = null;
   };
 
+  /* Where the ball is: h is its height (0 on the ground), holder is who
+     carries it (an offense index, or 'd' and a defense index) */
   Viewer.prototype.ballAt = function (p, t, offPos, defPos) {
     for (var i = 0; i < p.ball.length; i++) {
       var s = p.ball[i];
       if (t < s.t0 || t > s.t1) continue;
       if (s.holder === 'snap') return { x: p.x0, y: C, h: 0 };
-      if (s.rest) return { x: s.rest.x, y: s.rest.y, h: 0 };
+      if (s.rest) {
+        if (s.bounce) {
+          /* an incomplete pass skips off the turf and dies */
+          var u0 = (t - s.t0) / 0.14;
+          var uu = Math.min(1, u0);
+          return {
+            x: s.rest.x + s.bounce * 1.8 * uu,
+            y: s.rest.y,
+            h: u0 < 1 ? Math.abs(Math.sin(uu * Math.PI * 2)) * 0.3 * (1 - uu) : 0,
+            spin: uu * 6,
+          };
+        }
+        return { x: s.rest.x, y: s.rest.y, h: 0 };
+      }
       if (s.holder != null) {
         var who = typeof s.holder === 'string' ? defPos[+s.holder.slice(1)] : offPos[s.holder];
-        return { x: who.x, y: who.y, h: 0, held: true };
+        return { x: who.x, y: who.y, h: 0, held: true, holder: s.holder };
       }
       var u = s.t1 === s.t0 ? 1 : (t - s.t0) / (s.t1 - s.t0);
       return {
         x: lerp(s.from.x, s.to.x, u),
         y: lerp(s.from.y, s.to.y, u),
         h: Math.sin(Math.PI * u) * (s.arc || 0),
+        air: true,
+        spin: u * 9,
       };
     }
     return { x: p.x0, y: C, h: 0 };
+  };
+
+  /* A painted line on the grass from (x1, y1) to (x2, y2) */
+  Viewer.prototype.line = function (x1, y1, x2, y2) {
+    var a = this.proj(x1, y1),
+      b = this.proj(x2, y2);
+    var g = this.ctx;
+    g.beginPath();
+    g.moveTo(a.X, a.Y);
+    g.lineTo(b.X, b.Y);
+    g.stroke();
+  };
+  Viewer.prototype.quad = function (x1, y1, x2, y2, fill) {
+    var g = this.ctx;
+    var a = this.proj(x1, y1),
+      b = this.proj(x2, y1),
+      c = this.proj(x2, y2),
+      d = this.proj(x1, y2);
+    g.fillStyle = fill;
+    g.beginPath();
+    g.moveTo(a.X, a.Y);
+    g.lineTo(b.X, b.Y);
+    g.lineTo(c.X, c.Y);
+    g.lineTo(d.X, d.Y);
+    g.closePath();
+    g.fill();
+  };
+  /* Text painted flat on the grass, squashed to the camera angle */
+  Viewer.prototype.paint = function (txt, x, y, yards, color, alpha) {
+    var g = this.ctx;
+    var a = this.proj(x, y),
+      b = this.proj(x, y + 1);
+    var squash = clamp((b.Y - a.Y) / a.s, 0.15, 1);
+    g.save();
+    g.translate(a.X, a.Y);
+    g.scale(1, squash * 1.4);
+    g.globalAlpha = alpha;
+    g.fillStyle = color;
+    g.font = '800 ' + Math.max(6, Math.round(yards * a.s)) + 'px system-ui, sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(txt, 0, 0);
+    g.restore();
+  };
+
+  Viewer.prototype.drawField = function (st) {
+    var g = this.ctx,
+      W = this.W,
+      H = this.H,
+      self = this;
+    var home = this.teams[0],
+      away = this.teams[1];
+    var homeRGB = rgbOf(home.color);
+
+    /* Stands behind the far sideline */
+    var sky = g.createLinearGradient(0, 0, 0, H * 0.25);
+    sky.addColorStop(0, '#0d1118');
+    sky.addColorStop(1, '#232c3b');
+    g.fillStyle = sky;
+    g.fillRect(0, 0, W, H);
+    var left = this.cam - this.span * 1.6,
+      right = this.cam + this.span * 1.6;
+    for (var row = 0; row < 7; row++) {
+      var depth = -4.5 - row * 2.2;
+      var step = 0.9;
+      for (var cx = Math.floor(left / step) * step; cx < right; cx += step) {
+        var hs = hash(row * 1000 + Math.round(cx * 10));
+        if (hs % 5 === 0) continue;
+        var pt = this.proj(cx + ((hs >> 3) % 5) * 0.1, depth);
+        var lift = row * 1.4 * pt.s + 1.2 * pt.s;
+        g.fillStyle = hs % 3 === 0 ? tone(homeRGB, 0.15) : hs % 3 === 1 ? '#c9ccd4' : '#5d6678';
+        g.globalAlpha = 0.55;
+        g.fillRect(pt.X, pt.Y - lift, Math.max(1, pt.s * 0.45), Math.max(1, pt.s * 0.55));
+      }
+    }
+    g.globalAlpha = 1;
+    /* The wall in front of the stands */
+    var wl = this.proj(-30, -3.2);
+    g.fillStyle = tone(homeRGB, -0.35);
+    g.fillRect(0, wl.Y - wl.s * 1.1, W, wl.s * 1.1);
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.fillRect(0, wl.Y - wl.s * 1.1, W, Math.max(1, wl.s * 0.12));
+
+    /* Grass beyond the lines, the field stripes and the end zones */
+    this.quad(-30, -3.2, 130, FIELD_W + 6, '#2a5f2e');
+    for (var x = 0; x < 100; x += 5) this.quad(x, 0, x + 5, FIELD_W, (x / 5) % 2 ? '#357539' : '#2f6b33');
+    this.quad(-10, 0, 0, FIELD_W, away.color);
+    this.quad(100, 0, 110, FIELD_W, home.color);
+    this.paint(away.abbr, -5, C, 4.5, away.text, 0.85);
+    this.paint(home.abbr, 105, C, 4.5, home.text, 0.85);
+
+    /* Lines, hashes and numbers */
+    g.strokeStyle = 'rgba(255,255,255,0.9)';
+    g.lineWidth = 2;
+    this.line(-10, 0, 110, 0);
+    this.line(-10, FIELD_W, 110, FIELD_W);
+    this.line(-10, 0, -10, FIELD_W);
+    this.line(110, 0, 110, FIELD_W);
+    for (var yl = 0; yl <= 100; yl += 5) {
+      g.globalAlpha = yl % 10 ? 0.55 : 0.9;
+      g.lineWidth = yl === 0 || yl === 100 ? 2.5 : 1.2;
+      this.line(yl, 0, yl, FIELD_W);
+    }
+    g.globalAlpha = 0.6;
+    g.lineWidth = 1;
+    for (var hm = 1; hm < 100; hm++) {
+      if (Math.abs(hm - this.cam) > this.span * 1.4) continue;
+      [0.6, FIELD_W * 0.39, FIELD_W * 0.61, FIELD_W - 0.6].forEach(function (Y) {
+        self.line(hm, Y - 0.35, hm, Y + 0.35);
+      });
+    }
+    g.globalAlpha = 1;
+    for (var n = 10; n < 100; n += 10) {
+      if (Math.abs(n - this.cam) > this.span * 1.4) continue;
+      var label = String(n <= 50 ? n : 100 - n);
+      this.paint(label, n, FIELD_W * 0.86, 2.2, '#ffffff', 0.75);
+      this.paint(label, n, FIELD_W * 0.14, 2.2, '#ffffff', 0.6);
+    }
+
+    /* Line of scrimmage and first down line */
+    if (st) {
+      var lx = absX(st.poss, st.yard);
+      g.lineWidth = 2.5;
+      g.strokeStyle = '#4ea4ff';
+      this.line(lx, 0, lx, FIELD_W);
+      if (st.togo && st.yard + st.togo < 100) {
+        var fx = absX(st.poss, st.yard + st.togo);
+        g.strokeStyle = '#ffd400';
+        this.line(fx, 0, fx, FIELD_W);
+      }
+    }
+  };
+
+  /* Goal posts stand up off the end lines */
+  Viewer.prototype.drawPosts = function () {
+    var g = this.ctx,
+      self = this;
+    [-10, 110].forEach(function (gx) {
+      var base = self.proj(gx, C),
+        l = self.proj(gx, C - 3.1),
+        r = self.proj(gx, C + 3.1);
+      if (base.X < -60 || base.X > self.W + 60) return;
+      var bar = 3.3,
+        top = 10;
+      g.strokeStyle = '#f5d142';
+      g.lineCap = 'round';
+      g.lineWidth = Math.max(1.5, base.s * 0.2);
+      g.beginPath();
+      g.moveTo(base.X, base.Y);
+      g.lineTo(base.X, base.Y - bar * base.s);
+      g.moveTo(l.X, l.Y - bar * l.s);
+      g.lineTo(r.X, r.Y - bar * r.s);
+      g.moveTo(l.X, l.Y - bar * l.s);
+      g.lineTo(l.X, l.Y - top * l.s);
+      g.moveTo(r.X, r.Y - bar * r.s);
+      g.lineTo(r.X, r.Y - top * r.s);
+      g.stroke();
+    });
   };
 
   Viewer.prototype.draw = function () {
@@ -567,189 +945,207 @@
       t = a ? a.t : 0;
     var offPos = null,
       defPos = null,
-      ball = null;
+      ball = null,
+      offPrev = null,
+      defPrev = null;
     if (p) {
+      var tp = Math.max(0, t - 0.02);
       offPos = p.off.map(function (f) {
         return f(t);
       });
       defPos = p.def.map(function (f) {
         return f(t);
       });
+      offPrev = p.off.map(function (f) {
+        return f(tp);
+      });
+      defPrev = p.def.map(function (f) {
+        return f(tp);
+      });
       ball = this.ballAt(p, t, offPos, defPos);
       var want = this.aim(ball.x + p.d * 4);
       this.cam += (want - this.cam) * 0.08;
     }
-
-    /* Grass and end zones */
-    var unit = W / this.span;
-    g.fillStyle = '#2f6b33';
-    g.fillRect(0, 0, W, H);
-    for (var x = 0; x < 100; x += 5) {
-      if ((x / 5) % 2) continue;
-      g.fillStyle = '#357539';
-      g.fillRect(this.px(x), 0, unit * 5, H);
-    }
-    var home = this.teams[0],
-      away = this.teams[1];
-    g.fillStyle = away.color;
-    g.fillRect(this.px(-10), 0, unit * 10, H);
-    g.fillStyle = home.color;
-    g.fillRect(this.px(100), 0, unit * 10, H);
-    g.save();
-    g.font = '700 ' + Math.round(clamp(unit * 3.2, 14, 30)) + 'px system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    [
-      [-5, away],
-      [105, home],
-    ].forEach(function (z) {
-      g.save();
-      g.translate(self.px(z[0]), H / 2);
-      g.rotate(z[0] < 50 ? -Math.PI / 2 : Math.PI / 2);
-      g.fillStyle = z[1].text;
-      g.globalAlpha = 0.85;
-      g.fillText(z[1].abbr, 0, 0);
-      g.restore();
-    });
-    g.restore();
-
-    /* Yard lines, hash marks and numbers */
-    g.strokeStyle = 'rgba(255,255,255,0.55)';
-    g.lineWidth = 1;
-    for (var yl = 0; yl <= 100; yl += 5) {
-      var X = this.px(yl);
-      if (X < -2 || X > W + 2) continue;
-      g.globalAlpha = yl % 10 ? 0.5 : 0.9;
-      g.beginPath();
-      g.moveTo(X, 0);
-      g.lineTo(X, H);
-      g.stroke();
-    }
-    g.globalAlpha = 0.6;
-    for (var hm = 1; hm < 100; hm++) {
-      var HX = this.px(hm);
-      if (HX < 0 || HX > W) continue;
-      [this.py(FIELD_W * 0.39), this.py(FIELD_W * 0.61)].forEach(function (Y) {
-        g.beginPath();
-        g.moveTo(HX, Y - 2);
-        g.lineTo(HX, Y + 2);
-        g.stroke();
-      });
-    }
-    g.globalAlpha = 0.7;
-    g.fillStyle = '#fff';
-    g.font = '600 ' + Math.round(clamp(unit * 1.6, 9, 16)) + 'px system-ui, sans-serif';
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    for (var n = 10; n < 100; n += 10) {
-      var NX = this.px(n);
-      if (NX < -20 || NX > W + 20) continue;
-      var label = String(n <= 50 ? n : 100 - n);
-      g.fillText(label, NX, this.py(FIELD_W * 0.12));
-      g.fillText(label, NX, this.py(FIELD_W * 0.88));
-    }
-    g.globalAlpha = 1;
-
-    /* Goal posts at the end lines */
-    g.strokeStyle = '#f5d142';
-    g.lineWidth = 3;
-    [-10, 110].forEach(function (gx) {
-      var GX = self.px(gx);
-      if (GX < -5 || GX > W + 5) return;
-      g.beginPath();
-      g.moveTo(GX, self.py(C - 3.1));
-      g.lineTo(GX, self.py(C + 3.1));
-      g.stroke();
-    });
-
-    /* Line of scrimmage and first down line */
     var st = p ? { poss: p.poss, yard: p.yard } : this.state;
-    if (st) {
-      var losX = this.px(absX(st.poss, st.yard));
-      g.lineWidth = 2;
-      g.strokeStyle = '#4ea4ff';
-      g.beginPath();
-      g.moveTo(losX, 0);
-      g.lineTo(losX, H);
-      g.stroke();
-      var togo = p ? null : st.togo;
-      if (togo && st.yard + togo < 100) {
-        var fdX = this.px(absX(st.poss, st.yard + togo));
-        g.strokeStyle = '#ffd400';
-        g.beginPath();
-        g.moveTo(fdX, 0);
-        g.lineTo(fdX, H);
-        g.stroke();
-      }
-    }
+    this.drawField(p ? st : this.state);
+    this.drawPosts();
 
-    /* Players */
     if (!p && st) {
       var lu = lineup(absX(st.poss, st.yard), st.poss === 1 ? 1 : -1, 'play');
       offPos = lu.off;
       defPos = lu.def;
       ball = { x: absX(st.poss, st.yard), y: C, h: 0 };
     }
+
     if (offPos) {
-      var possTeam = this.teams[(p || st).poss],
-        defTeam = this.teams[1 - (p || st).poss];
-      var r = clamp(Math.min(unit, (H - 12) / FIELD_W) * 0.95, 3.5, 8);
+      var possIdx = (p || st).poss,
+        d = possIdx === 1 ? 1 : -1;
+      var offKit = this.kits[possIdx],
+        defKit = this.kits[1 - possIdx];
+      var OFF_NUMS = [72, 65, 55, 66, 78, 12, 28, 81, 11, 17, 88],
+        DEF_NUMS = [97, 93, 91, 99, 54, 52, 50, 24, 21, 31, 33];
+      var holder = ball && ball.held ? String(ball.holder) : null;
+
+      /* Who brings the runner down: the nearest chaser when the play ends */
+      var tackle = null;
+      if (p && p.tackleAt && p.carrier != null) {
+        if (p.tackler == null) {
+          var chasers = typeof p.carrier === 'string' ? p.off : p.def;
+          var best = 1e9;
+          p.tackler = 0;
+          chasers.forEach(function (f, i) {
+            var q = f(p.tackleT);
+            var dd = Math.hypot(q.x - p.tackleAt.x, q.y - p.tackleAt.y);
+            if (dd < best) {
+              best = dd;
+              p.tackler = i;
+            }
+          });
+        }
+        tackle = {
+          carrier: String(p.carrier),
+          tackler: (typeof p.carrier === 'string' ? '' : 'd') + p.tackler,
+          down: clamp((t - p.tackleT) / 0.05, 0, 1),
+          dive: clamp((t - (p.tackleT - 0.06)) / 0.08, 0, 1),
+        };
+      }
       var carrierPos =
         p && p.carrier != null && t > 0.2
           ? typeof p.carrier === 'string'
             ? defPos[+p.carrier.slice(1)]
             : offPos[p.carrier]
           : null;
-      /* Offense: solid in its color. Defense: white with a ring in its
-         color, so two teams in similar colors still read apart. */
-      var dot = function (pos, team, onDefense, ring) {
-        var X = self.px(pos.x),
-          Y = self.py(pos.y);
-        if (X < -r - 4 || X > W + r + 4) return;
-        if (ring) {
-          g.beginPath();
-          g.arc(X, Y, r + 2.5, 0, Math.PI * 2);
-          g.lineWidth = 2;
+
+      var people = [];
+      offPos.forEach(function (pos, i) {
+        people.push({
+          key: String(i),
+          pos: pos,
+          prev: offPrev && offPrev[i],
+          kt: offKit,
+          face: d,
+          num: OFF_NUMS[i],
+          i: i,
+        });
+      });
+      defPos.forEach(function (pos, i) {
+        people.push({
+          key: 'd' + i,
+          pos: pos,
+          prev: defPrev && defPrev[i],
+          kt: defKit,
+          face: -d,
+          num: DEF_NUMS[i],
+          i: i + 11,
+        });
+      });
+      /* The tackler launches himself at the runner */
+      if (tackle && tackle.dive > 0) {
+        var tk = people.filter(function (q) {
+          return q.key === tackle.tackler;
+        })[0];
+        var cr = people.filter(function (q) {
+          return q.key === tackle.carrier;
+        })[0];
+        if (tk && cr) {
+          var pull = tackle.dive * 0.55;
+          tk.pos = { x: lerp(tk.pos.x, cr.pos.x, pull), y: lerp(tk.pos.y, cr.pos.y, pull) };
+        }
+      }
+      people.forEach(function (q) {
+        q.at = self.proj(q.pos.x, q.pos.y);
+      });
+      people.sort(function (u, v) {
+        return u.at.Y - v.at.Y;
+      });
+
+      /* A ball on the grass (the snap, a dead incompletion) goes under everyone */
+      var ballDrawn = false;
+      var drawBall = function () {
+        if (!ball || ballDrawn || ball.held) return;
+        ballDrawn = true;
+        var fadeOut = p && p.fade != null && t > p.fade ? Math.max(0, 1 - (t - p.fade) * 6) : 1;
+        if (fadeOut <= 0) return;
+        var bp = self.proj(ball.x, ball.y);
+        var up = ball.air ? (ball.h * 3.5 + 1) * bp.s : ball.h * 3.5 * bp.s;
+        g.globalAlpha = 0.35 * fadeOut;
+        g.fillStyle = '#000';
+        g.beginPath();
+        g.ellipse(bp.X + bp.s * 0.2, bp.Y, Math.max(2, bp.s * 0.35), Math.max(1, bp.s * 0.14), 0, 0, Math.PI * 2);
+        g.fill();
+        g.globalAlpha = fadeOut;
+        football(g, bp.X, bp.Y - up - bp.s * 0.12, bp.s * 0.42, (ball.spin || 0) * 0.35 - 0.3);
+        g.globalAlpha = 1;
+      };
+      if (ball && !ball.air) drawBall();
+
+      var cadence = p ? t * p.dur * Math.PI * 2 * 2.3 : 0;
+      people.forEach(function (q) {
+        var at = q.at;
+        if (at.X < -40 || at.X > W + 40) return;
+        var r = Math.max(3.5, at.s * 0.95);
+        /* speed and direction from where he was a moment ago */
+        var vx = 0,
+          v = 0;
+        if (p && q.prev) {
+          var dtSec = Math.max(0.001, (t - Math.max(0, t - 0.02)) * p.dur);
+          vx = (q.pos.x - q.prev.x) / dtSec;
+          v = Math.hypot(q.pos.x - q.prev.x, q.pos.y - q.prev.y) / dtSec;
+        }
+        var k = Math.abs(vx) > 0.6 ? (vx > 0 ? 1 : -1) : q.face;
+        var pose = {
+          k: k,
+          step: cadence + q.i * 1.7,
+          amp: clamp(v / 5, 0, 1),
+          num: q.num,
+          ball: holder === q.key,
+          reach: !!(
+            p &&
+            p.catchBy != null &&
+            String(p.catchBy) === q.key &&
+            t > p.tCatch - 0.07 &&
+            t < p.tCatch + 0.03
+          ),
+        };
+        if (tackle && q.key === tackle.carrier && tackle.down > 0) {
+          pose.fall = tackle.down;
+          pose.fallDir = k;
+          pose.amp *= 1 - tackle.down;
+        }
+        if (tackle && q.key === tackle.tackler && tackle.dive > 0) {
+          var cp = people.filter(function (z) {
+            return z.key === tackle.carrier;
+          })[0];
+          pose.fall = Math.min(1, tackle.dive * 1.1);
+          pose.fallDir = cp && cp.at.X < at.X ? -1 : 1;
+          pose.k = pose.fallDir;
+        }
+        /* shadow, stretched out once he is on the ground */
+        var fl = pose.fall || 0;
+        g.fillStyle = 'rgba(0,0,0,0.32)';
+        g.beginPath();
+        g.ellipse(
+          at.X + r * 0.3 + (pose.fallDir || 0) * fl * r * 0.8,
+          at.Y + r * 0.04,
+          r * (0.7 + fl * 0.6),
+          r * 0.26,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        g.fill();
+        if (carrierPos && q.pos === carrierPos) {
           g.strokeStyle = '#ffd400';
+          g.lineWidth = Math.max(1.5, r * 0.14);
+          g.beginPath();
+          g.ellipse(at.X, at.Y, r * 1.15, r * 0.42, 0, 0, Math.PI * 2);
           g.stroke();
         }
-        g.beginPath();
-        g.arc(X, Y, r, 0, Math.PI * 2);
-        g.fillStyle = onDefense ? '#fff' : team.color;
-        g.fill();
-        g.lineWidth = onDefense ? 2.5 : 1.5;
-        g.strokeStyle = onDefense ? team.color : '#fff';
-        g.stroke();
-      };
-      defPos.forEach(function (pos) {
-        dot(pos, defTeam, true, pos === carrierPos);
+        player(g, at.X, at.Y, r, q.kt, pose);
       });
-      offPos.forEach(function (pos) {
-        dot(pos, possTeam, false, pos === carrierPos);
-      });
-    }
 
-    /* Ball: a shadow on the grass and the ball above it in flight */
-    if (ball) {
-      var fadeOut = p && p.fade != null && t > p.fade ? Math.max(0, 1 - (t - p.fade) * 6) : 1;
-      var BX = this.px(ball.x),
-        BY = this.py(ball.y);
-      var lift = ball.h * unit * 2.2;
-      g.globalAlpha = 0.35 * fadeOut;
-      g.fillStyle = '#000';
-      g.beginPath();
-      g.ellipse(BX, BY + 1, 3, 1.6, 0, 0, Math.PI * 2);
-      g.fill();
-      g.globalAlpha = fadeOut;
-      g.fillStyle = '#8a4b1f';
-      g.strokeStyle = '#fff';
-      g.lineWidth = 1;
-      var size = 1 + ball.h * 0.25;
-      g.beginPath();
-      g.ellipse(BX, BY - lift - (ball.held ? 0 : 0), 4 * size, 2.6 * size, 0, 0, Math.PI * 2);
-      g.fill();
-      g.stroke();
-      g.globalAlpha = 1;
+      /* A ball in the air goes over everyone */
+      drawBall();
     }
 
     /* A word on how the play ended */
@@ -760,9 +1156,9 @@
       g.textBaseline = 'middle';
       g.lineWidth = 4;
       g.strokeStyle = 'rgba(0,0,0,0.55)';
-      g.strokeText(word.toUpperCase(), W / 2, H * 0.2);
+      g.strokeText(word.toUpperCase(), W / 2, H * 0.12);
       g.fillStyle = p && p.big === 'Turnover' ? '#ff8a80' : '#fff';
-      g.fillText(word.toUpperCase(), W / 2, H * 0.2);
+      g.fillText(word.toUpperCase(), W / 2, H * 0.12);
     }
   };
 
