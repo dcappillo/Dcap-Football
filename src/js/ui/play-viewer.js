@@ -699,6 +699,8 @@
   }
   /* A standing player is about 2.5 yards tall on screen (r is one yard). */
   var SPR_TALL = 2.5;
+  /* pixels per screen point on the canvas being drawn */
+  var sprDpr = 1;
   /* Same pose fields as player(), plus front: running toward or away from
      the camera (away: up the field), throwing: the QB about to let it go,
      line: an offensive or defensive lineman, set: a lineman down in his
@@ -867,7 +869,8 @@
     /* the smallest copy that is still at least as big as the drawing */
     var mips = sheet._mips || [sheet],
       lv = 0;
-    while (lv + 1 < mips.length && f * (1 << (lv + 1)) <= 1) lv++;
+    /* f is in screen points; a phone or retina screen packs sprDpr pixels into each */
+    while (lv + 1 < mips.length && f * sprDpr * (1 << (lv + 1)) <= 1) lv++;
     var src = mips[lv],
       q = 1 / (1 << lv);
     g.save();
@@ -911,13 +914,27 @@
     this.anim = null;
     this.raf = 0;
     this.resize();
+    if (window.visualViewport && window.visualViewport.addEventListener) {
+      /* sharpen the picture once a pinch zoom settles */
+      this.onZoom = function () {
+        clearTimeout(self.zoomWait);
+        self.zoomWait = setTimeout(function () {
+          if (!self.dead) self.resize();
+        }, 150);
+      };
+      window.visualViewport.addEventListener('resize', this.onZoom);
+    }
   }
   var Z_NEAR = 45,
     Z_RATE = 0.62;
   Viewer.prototype.resize = function () {
     var cssW = this.canvas.clientWidth || this.canvas.parentNode.clientWidth || 360;
     var cssH = Math.round(clamp(cssW * 0.62, 230, 380));
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    /* pinch zoom on a phone magnifies the page, so draw with more pixels to match */
+    var vv = window.visualViewport;
+    var zoom = vv && vv.scale > 1 ? vv.scale : 1;
+    var dpr = Math.min(6, (window.devicePixelRatio || 1) * zoom);
+    if (dpr === this.dpr && cssW === this.W) return this.draw();
     this.canvas.style.height = cssH + 'px';
     this.canvas.width = Math.round(cssW * dpr);
     this.canvas.height = Math.round(cssH * dpr);
@@ -1001,6 +1018,8 @@
     this.cancel();
     this.anim = null;
     this.dead = true;
+    clearTimeout(this.zoomWait);
+    if (this.onZoom) window.visualViewport.removeEventListener('resize', this.onZoom);
   };
 
   /* Where the ball is: h is its height (0 on the ground), holder is who
@@ -1205,6 +1224,7 @@
       H = this.H,
       self = this;
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    sprDpr = this.dpr || 1;
     /* each team's sheet of drawn players, made once the picture is in */
     var img = spriteImage();
     if (img && !this.sheetsMade) {
