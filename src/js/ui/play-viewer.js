@@ -675,7 +675,8 @@
   var SPR_TALL = 2.5;
   /* Same pose fields as player(), plus front: running toward or away from
      the camera (away: up the field), throwing: the QB about to let it go,
-     and dive: the tackler leaving his feet. */
+     line: an offensive or defensive lineman, set: a lineman down in his
+     stance before the snap, and dive: the tackler leaving his feet. */
   function spritePlayer(g, sheet, X, Y, r, pose) {
     var f = (SPR_TALL * r) / SPR.rects.side[3];
     var k = pose.k || 1,
@@ -687,11 +688,16 @@
       mirror = k < 0;
     if (pose.dive) {
       /* up off his feet, then laid out on the grass */
-      name = pose.fall < 0.25 ? 'leap' : 'dive';
+      name = pose.fall < 0.25 ? 'run' : 'dive';
       lift = name === 'dive' ? Math.sin(Math.min(1, pose.fall) * Math.PI) * 0.45 * r : 0.1 * r;
     } else if (pose.reach) {
-      name = 'catch';
+      /* side-on when he is running across the field, square to us otherwise */
+      name = amp > 0.3 && !pose.front ? 'catchSide' : 'catch';
       lift = 0.3 * r;
+    } else if (pose.set) {
+      name = 'stance';
+    } else if (pose.line && amp < 0.6 && !pose.fall) {
+      name = 'block';
     } else if (pose.throwing) {
       name = 'throw';
     } else if (amp > 0.15) {
@@ -701,15 +707,14 @@
         /* heading up the field is seen from behind, coming down from the front */
         name = pose.away ? 'runBack' : 'runFront';
         mirror = phase > 0;
+      } else if (pose.backward) {
+        /* a drop back or a backpedal: upright, still facing the play */
+        name = 'side';
       } else name = phase > 0 ? 'run' : 'side';
       lift = Math.abs(Math.cos(step * 2)) * 0.12 * r * amp;
-    } else if (!pose.fall) {
-      /* standing still: square to the camera reads best from up high */
-      name = 'stand';
-      mirror = false;
     }
     if (pose.fall && !pose.dive) rot = (pose.fallDir || 1) * pose.fall * 1.35;
-    var rc = SPR.rects[name];
+    var rc = SPR.rects[name] || SPR.rects.side;
     g.save();
     g.translate(X, Y - lift);
     if (rot) g.rotate(rot);
@@ -1205,7 +1210,10 @@
           vy = (q.pos.y - q.prev.y) / dtSec;
           v = Math.hypot(q.pos.x - q.prev.x, q.pos.y - q.prev.y) / dtSec;
         }
-        var k = Math.abs(vx) > 0.6 ? (vx > 0 ? 1 : -1) : q.face;
+        /* players keep facing their own way (blockers giving ground, backpedaling
+           defenders) and only turn around when they sprint the other way */
+        var k = Math.abs(vx) > 4.5 ? (vx > 0 ? 1 : -1) : q.face;
+        var lineman = q.i < 5 || (q.i >= 11 && q.i < 15);
         var pose = {
           k: k,
           step: cadence + q.i * 1.7,
@@ -1213,7 +1221,10 @@
           num: q.num,
           front: Math.abs(vy) > Math.abs(vx) * 1.5,
           away: vy < 0,
-          throwing: !!(p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1),
+          throwing: !!(p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1 && t <= p.tThrow),
+          line: lineman,
+          backward: vx * k < -0.6,
+          set: lineman && (!p || t < 0.08),
           ball: holder === q.key,
           reach: !!(
             p &&
