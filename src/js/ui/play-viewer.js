@@ -681,7 +681,8 @@
        dozen pixels tall, and shrinking the full sheet that far in one go skips pixels
        and looks gritty, so each draw starts from the copy nearest its size. */
     c._mips = [c];
-    for (var m = c; m.width > 64 && c._mips.length < 4; ) {
+    var m = c;
+    while (m.width > 64 && c._mips.length < 4) {
       var n = document.createElement('canvas');
       var nx = n.getContext ? n.getContext('2d') : null;
       if (!nx) break;
@@ -732,7 +733,10 @@
     if (!pose.ball) return pose.afterThrow ? 'qbFollow' : null;
     if (pose.throwT != null) {
       var b = pose.throwT;
-      return b < -0.075 ? 'qbWind' : b < -0.05 ? 'qbCock' : b < -0.02 ? 'qbRotate' : 'qbRelease';
+      if (b < -0.075) return 'qbWind';
+      if (b < -0.05) return 'qbCock';
+      if (b < -0.02) return 'qbRotate';
+      return 'qbRelease';
     }
     if (pose.handoff) return 'qbFake';
     if (pose.snapping && amp < 0.4) return pose.under ? 'qbSnap' : 'qbGun';
@@ -746,6 +750,18 @@
     return 'qbSet';
   }
 
+  /* q.i: offense 0-4 line, 5 QB, 6 RB, 7-10 receivers; defense (11+) 11-14 line,
+     15-17 linebackers, 18-21 defensive backs */
+  function roleOf(i) {
+    if (i < 5) return 'ol';
+    if (i === QB) return 'qb';
+    if (i === RB) return 'rb';
+    if (i < 11) return 'wr';
+    if (i < 15) return 'dl';
+    if (i < 18) return 'lb';
+    return 'db';
+  }
+
   /* Picks the pose a player is in right now, from his job and the moment in the play. */
   function spritePose(pose) {
     var amp = pose.amp || 0,
@@ -756,20 +772,12 @@
     if (pose.kick != null) {
       /* the approach, the plant, the swing through the ball, the follow-through */
       var d = pose.kick;
-      out.name =
-        d < -0.08
-          ? amp > 0.15
-            ? 'kApproach'
-            : 'ready'
-          : d < -0.035
-            ? 'kPlant'
-            : d < -0.01
-              ? 'kSwing'
-              : d < 0.02
-                ? 'kContact'
-                : d < 0.15
-                  ? 'kFollow'
-                  : 'side';
+      if (d < -0.08) out.name = amp > 0.15 ? 'kApproach' : 'ready';
+      else if (d < -0.035) out.name = 'kPlant';
+      else if (d < -0.01) out.name = 'kSwing';
+      else if (d < 0.02) out.name = 'kContact';
+      else if (d < 0.15) out.name = 'kFollow';
+      else out.name = 'side';
       if (out.name === 'kApproach') out.lift = bob;
       return out;
     }
@@ -795,7 +803,8 @@
     }
     if (pose.presnap) {
       /* down in a three-point stance on the line, crouched and ready elsewhere */
-      out.name = pose.line ? 'stance' : pose.role === 'qb' && pose.under ? 'qbUnder' : 'ready';
+      if (pose.line) out.name = 'stance';
+      else out.name = pose.role === 'qb' && pose.under ? 'qbUnder' : 'ready';
       return out;
     }
     if (pose.role === 'qb' && !pose.holdKick) {
@@ -1371,21 +1380,9 @@
         }
         if (q.i === RB && p && p.tKick != null && t > p.tKick - 0.3) k = q.face;
         var lineman = q.i < 5 || (q.i >= 11 && q.i < 15);
-        var role =
-          q.i < 5
-            ? 'ol'
-            : q.i === QB
-              ? 'qb'
-              : q.i === RB
-                ? 'rb'
-                : q.i < 11
-                  ? 'wr'
-                  : q.i < 15
-                    ? 'dl'
-                    : q.i < 18
-                      ? 'lb'
-                      : 'db';
+        var role = roleOf(q.i);
         var catcher = !!(p && p.catchBy != null && String(p.catchBy) === q.key);
+        var throwing = !!(p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1 && t <= p.tThrow);
         var pose = {
           k: k,
           step: cadence + q.i * 1.7,
@@ -1395,7 +1392,7 @@
           front: Math.abs(vy) > Math.abs(vx) * 1.5,
           diag: Math.abs(vy) > Math.abs(vx) * 0.6,
           away: vy < 0,
-          throwing: !!(p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1 && t <= p.tThrow),
+          throwing: throwing,
           line: lineman,
           backward: vx * k < -0.6,
           presnap: !p || t < 0.08,
@@ -1405,8 +1402,7 @@
           ball: holder === q.key,
           under: !!(p && Math.abs(q.pos.x - p.x0) < 2.2),
           snapping: !!(p && t < 0.16),
-          throwT:
-            p && p.tThrow != null && holder === q.key && t > p.tThrow - 0.1 && t <= p.tThrow ? t - p.tThrow : null,
+          throwT: throwing ? t - p.tThrow : null,
           afterThrow: !!(p && p.tThrow != null && q.i === QB && t > p.tThrow && t < p.tThrow + 0.07),
           handoff: !!(
             p &&
