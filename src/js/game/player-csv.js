@@ -157,7 +157,7 @@ function playerCsvCells(p) {
   var g = p.granularAttrs || (typeof window.initGranularAttrs === 'function' ? window.initGranularAttrs(p) : {}) || {};
   return [
     p.name,
-    p.positions[0],
+    p.positions.join('/') /* flex players as "C/G": primary first */,
     p.age,
     p.attributes.overall,
     ensurePotential(p),
@@ -210,7 +210,15 @@ function playersFromCsv(parsed, options) {
   parsed.rows.forEach(function (cells, r) {
     var line = r + 2; // 1-based, after the header
     var name = (cells[iName] || '').trim();
-    var pos = normalizePosition(cells[iPos]);
+    /* "C/G" = primary C with flex G. A plain position means no flex, so files round-trip */
+    var posParts = String(cells[iPos] || '').split('/');
+    var pos = normalizePosition(posParts[0]);
+    var flexPos = posParts
+      .slice(1)
+      .map(normalizePosition)
+      .filter(function (x, k, arr) {
+        return x && x !== pos && arr.indexOf(x) === k;
+      });
     if (!name) return errors.push('Line ' + line + ': missing name');
     if (!pos) return errors.push('Line ' + line + ' (' + name + '): unknown position "' + (cells[iPos] || '') + '"');
 
@@ -249,7 +257,7 @@ function playersFromCsv(parsed, options) {
     var player = {
       id: options.idPrefix + globalPlayerId++,
       name: name,
-      positions: generatePositionsForPlayer(pos),
+      positions: [pos].concat(flexPos),
       age: age,
       devTrait: devTrait,
       attributes: attributes,

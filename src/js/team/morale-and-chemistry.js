@@ -65,25 +65,14 @@ function stampRosterContinuity() {
 
 /** IDs of the healthy players currently starting, using the same rules as the power rating. */
 function getStarterIds(team) {
-  var byPos = {};
-  team.roster.forEach(function (p) {
-    var out = (p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0);
-    if (out) return;
-    var pos = p.positions[0];
-    (byPos[pos] = byPos[pos] || []).push(p);
+  var lineup = startingLineup(team, STARTER_SLOTS, function (p) {
+    return (p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0);
   });
   var ids = new Set();
-  Object.keys(STARTER_SLOTS).forEach(function (pos) {
-    (byPos[pos] || [])
-      .sort(function (a, b) {
-        var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-        var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-        return ra !== rb ? ra - rb : b.attributes.overall - a.attributes.overall;
-      })
-      .slice(0, STARTER_SLOTS[pos])
-      .forEach(function (p) {
-        ids.add(p.id);
-      });
+  Object.keys(lineup).forEach(function (pos) {
+    lineup[pos].forEach(function (p) {
+      ids.add(p.id);
+    });
   });
   return ids;
 }

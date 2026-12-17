@@ -379,28 +379,77 @@ var STARTER_SLOTS = {
   P: 1 /* 2 ST = 26 total */,
 };
 
-function computeTeamPowerRating(team) {
-  if (!team.roster || !team.roster.length) return 70;
+/* ── Depth order with flex (secondary) positions ──────────────
+   A player is on the depth chart of every position they list.
+   depthChartRank is their rank at their primary position, and
+   flexRanks[pos] is their rank at each secondary position. A flex
+   player with no rank there yet sits below the primary players. */
+var LINEUP_ORDER = ['QB', 'RB', 'WR', 'TE', 'T', 'G', 'C', 'EDGE', 'DT', 'LB', 'CB', 'FS', 'SS', 'K', 'P'];
 
-  /* Build position groups sorted by depth rank (then OVR as tiebreak) */
-  var byPos = {};
-  team.roster.forEach(function (p) {
-    var pos = p.positions[0];
-    if (!byPos[pos]) byPos[pos] = [];
-    byPos[pos].push(p);
-  });
-  Object.keys(byPos).forEach(function (pos) {
-    byPos[pos].sort(function (a, b) {
-      var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-      var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-      return ra !== rb ? ra - rb : b.attributes.overall - a.attributes.overall;
+function playsPosition(p, pos) {
+  return !!(p && p.positions && p.positions.indexOf(pos) !== -1);
+}
+
+function depthRankAt(p, pos) {
+  var r = p.positions[0] === pos ? p.depthChartRank : p.flexRanks && p.flexRanks[pos];
+  return r != null ? r : 999;
+}
+
+function setDepthRankAt(p, pos, rank) {
+  if (p.positions[0] === pos) {
+    p.depthChartRank = rank;
+    return;
+  }
+  if (!p.flexRanks) p.flexRanks = {};
+  p.flexRanks[pos] = rank;
+}
+
+/** Everyone who can play pos, in depth-chart order (primary players win ties). */
+function depthOrderAt(team, pos) {
+  return ((team && team.roster) || [])
+    .filter(function (p) {
+      return playsPosition(p, pos);
+    })
+    .sort(function (a, b) {
+      var ra = depthRankAt(a, pos),
+        rb = depthRankAt(b, pos);
+      if (ra !== rb) return ra - rb;
+      var fa = a.positions[0] === pos ? 0 : 1,
+        fb = b.positions[0] === pos ? 0 : 1;
+      if (fa !== fb) return fa - fb;
+      return b.attributes.overall - a.attributes.overall;
+    });
+}
+
+/** Starters by position. A player listed high at two positions starts at the
+    first one filled (LINEUP_ORDER), and the next player down takes the other. */
+function startingLineup(team, slots, isOut) {
+  var used = {};
+  var out = {};
+  LINEUP_ORDER.forEach(function (pos) {
+    var n = slots[pos];
+    if (!n) return;
+    out[pos] = depthOrderAt(team, pos)
+      .filter(function (p) {
+        return !used[p.id] && !(isOut && isOut(p));
+      })
+      .slice(0, n);
+    out[pos].forEach(function (p) {
+      used[p.id] = true;
     });
   });
+  return out;
+}
+
+function computeTeamPowerRating(team) {
+  if (!team.roster || !team.roster.length) return 70;
 
   /* Collect starter OVRs — skip injured/suspended players (use next healthy backup) */
   function _isOut(p) {
     return (p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0);
   }
+  /* Starters in depth-chart order, flex players included */
+  var byPos = startingLineup(team, STARTER_SLOTS, _isOut);
   /* Weighted mean of starter OVRs: a quarterback moves a team far more
      than a strong safety or a kicker does. Weights by depth slot. */
   var SLOT_WEIGHTS = {
@@ -425,9 +474,7 @@ function computeTeamPowerRating(team) {
     weightTotal = 0;
   Object.keys(STARTER_SLOTS).forEach(function (pos) {
     var n = STARTER_SLOTS[pos];
-    var group = (byPos[pos] || []).filter(function (p) {
-      return !_isOut(p);
-    });
+    var group = byPos[pos] || [];
     var w = SLOT_WEIGHTS[pos] || [];
     for (var i = 0; i < n; i++) {
       var v = group[i] ? group[i].attributes.overall : 60; /* empty slot penalty */
