@@ -73,5 +73,6 @@
   "js/ui/cap-shell.js",
   "js/ui/player-sprites.js",
   "js/ui/play-viewer.js",
-  "js/ui/coach-mode.js"
+  "js/ui/coach-mode.js",
+  "js/save/autosave.js"
 ]
