@@ -50,7 +50,9 @@ const toFreeAgency = (g) => {
   toPlayoffs(g);
   for (let round = 0; round < 3; round++) g.click('btnSimWeek');
   g.run('beginBlackMonday()');
+  // Free agency first shows the expiring-contracts warning; Open Free Agency on it opens the market
   g.run('beginFreeAgencyPhase()');
+  g.run('_openFreeAgencyNow()');
 };
 const toMidDraft = (g) => {
   toFreeAgency(g);
