@@ -396,7 +396,11 @@ function playsPosition(p, pos) {
 function ovrAtPos(p, pos) {
   var base = p && p.attributes ? p.attributes.overall : 70;
   if (!p || !pos || !p.positions || p.positions[0] === pos || p.positions.indexOf(pos) === -1) return base;
-  if (typeof window === 'undefined' || typeof window.calcPosOVR !== 'function' || typeof window.initGranularAttrs !== 'function')
+  if (
+    typeof window === 'undefined' ||
+    typeof window.calcPosOVR !== 'function' ||
+    typeof window.initGranularAttrs !== 'function'
+  )
     return base;
   var v = window.calcPosOVR(window.initGranularAttrs(p), pos);
   return typeof v === 'number' && isFinite(v) ? v : base;

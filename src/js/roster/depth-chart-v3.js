@@ -371,7 +371,23 @@
     if (typeof ensureDepthChart === 'function') ensureDepthChart(team);
 
     /* ── Charts: each position's primary and flex players, in depth order ── */
-    var DC_SLOTS = { QB: 1, RB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, EDGE: 2, DT: 2, LB: 3, CB: 3, SS: 1, FS: 1, K: 1, P: 1 };
+    var DC_SLOTS = {
+      QB: 1,
+      RB: 1,
+      WR: 3,
+      TE: 1,
+      T: 2,
+      G: 2,
+      C: 1,
+      EDGE: 2,
+      DT: 2,
+      LB: 3,
+      CB: 3,
+      SS: 1,
+      FS: 1,
+      K: 1,
+      P: 1,
+    };
     var pools = {};
     Object.keys(DC_SLOTS).forEach(function (pos) {
       pools[pos] = depthOrderAt(team, pos);
@@ -412,7 +428,11 @@
     var sn = team.dc && team.dc.scheme ? ' · Scheme: ' + team.dc.scheme : '';
 
     var offHtml =
-      grp('QB', 'QB', []) + olHtml + grp('RB', 'RB', []) + grp('WR — X / Y / Slot', 'WR', WR_LBLS) + grp('TE', 'TE', []);
+      grp('QB', 'QB', []) +
+      olHtml +
+      grp('RB', 'RB', []) +
+      grp('WR — X / Y / Slot', 'WR', WR_LBLS) +
+      grp('TE', 'TE', []);
 
     var defHtml =
       grp('EDGE — LE / RE', 'EDGE', EDGE_LBLS) +

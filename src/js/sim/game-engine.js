@@ -1489,8 +1489,22 @@
         [0, 1].forEach(function (k) {
           var v = blow[k];
           v.QB.slice(0, 1)
-            .concat(v.RB.slice(0, 2), v.WR.slice(0, 3), v.TE.slice(0, 1), v.T.slice(0, 2), v.G.slice(0, 2), v.C.slice(0, 1))
-            .concat(v.EDGE.slice(0, 2), v.DT.slice(0, 2), v.LB.slice(0, 3), v.CB.slice(0, 3), v.FS.slice(0, 1), v.SS.slice(0, 1))
+            .concat(
+              v.RB.slice(0, 2),
+              v.WR.slice(0, 3),
+              v.TE.slice(0, 1),
+              v.T.slice(0, 2),
+              v.G.slice(0, 2),
+              v.C.slice(0, 1),
+            )
+            .concat(
+              v.EDGE.slice(0, 2),
+              v.DT.slice(0, 2),
+              v.LB.slice(0, 3),
+              v.CB.slice(0, 3),
+              v.FS.slice(0, 1),
+              v.SS.slice(0, 1),
+            )
             .forEach(function (p) {
               played[p.id] = true;
             });

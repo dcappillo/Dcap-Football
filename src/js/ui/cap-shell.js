@@ -656,7 +656,7 @@
      The row belongs to every group those positions cover, primary first. */
   function groupsOf(cellText) {
     var out = [];
-    (cellText || '').split(/[\/,]/).forEach(function (part) {
+    (cellText || '').split(/[/,]/).forEach(function (part) {
       var g = groupOf(part);
       if (g && out.indexOf(g) === -1) out.push(g);
     });
@@ -667,7 +667,17 @@
      (data-ovr-by="WR:87 RB:71"). Under a position tab it shows the rating
      for that tab; under All it shows his own position's. */
   function ovrTint(v) {
-    return v >= 90 ? '#c084fc' : v >= 85 ? '#60a5fa' : v >= 80 ? '#4ade80' : v >= 75 ? '#facc15' : v >= 70 ? '#94a3b8' : '#f87171';
+    return v >= 90
+      ? '#c084fc'
+      : v >= 85
+        ? '#60a5fa'
+        : v >= 80
+          ? '#4ade80'
+          : v >= 75
+            ? '#facc15'
+            : v >= 70
+              ? '#94a3b8'
+              : '#f87171';
   }
   function showOvrFor(tr, group) {
     var td = tr.querySelector ? tr.querySelector('td[data-ovr-by]') : null;
