@@ -60,6 +60,7 @@
   "js/sim/scheme-matchup-effects.js",
   "js/trades/trade-center-checklist.js",
   "js/ui/home-dashboard.js",
+  "js/ui/title-loop.js",
   "js/coaching/fit-badge.js",
   "js/draft/pick-registry-fix.js",
   "js/trades/trade-values.js",
