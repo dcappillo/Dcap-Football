@@ -598,6 +598,10 @@
       })();
     });
 
+    /* makeOffer returns null for packages outside the value range: drop those
+       (one null used to crash the whole offers screen) */
+    offers = offers.filter(Boolean);
+
     /* Deduplicate near-identical offers from same team */
     var seenKey = {};
     offers = offers.filter(function (o) {

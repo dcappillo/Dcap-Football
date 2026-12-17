@@ -245,30 +245,15 @@
     return fallback != null ? fallback : ovr(p);
   }
 
-  /* Healthy players at a position, in depth-chart order. Players listed
-     at the position as a secondary role fill in when the primary
-     group runs short. */
+  /* Healthy players at a position, in depth-chart order. Flex players
+     (listed at the position as a secondary role) sit wherever the depth
+     chart ranks them there; a player starts at only one position. */
   function depth(team, pos, n, used) {
-    var roster = team.roster || [];
-    function sortFn(a, b) {
-      var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-      var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-      return ra !== rb ? ra - rb : ovr(b) - ovr(a);
-    }
-    var primary = roster
+    var out = depthOrderAt(team, pos)
       .filter(function (p) {
-        return p.positions && p.positions[0] === pos && !isOut(p) && !used[p.id];
+        return !isOut(p) && !used[p.id];
       })
-      .sort(sortFn);
-    if (primary.length < n) {
-      var extra = roster
-        .filter(function (p) {
-          return p.positions && p.positions[0] !== pos && p.positions.indexOf(pos) > 0 && !isOut(p) && !used[p.id];
-        })
-        .sort(sortFn);
-      primary = primary.concat(extra);
-    }
-    var out = primary.slice(0, n);
+      .slice(0, n);
     out.forEach(function (p) {
       used[p.id] = true;
     });

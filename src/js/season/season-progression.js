@@ -413,6 +413,95 @@
     );
   };
 
+  /* ── Expiring contracts warning (shown before free agency opens) ── */
+  function userExpiringPlayers() {
+    var team = typeof getTeamById === 'function' ? getTeamById(userTeamId) : null;
+    if (!team) return [];
+    return team.roster
+      .filter(function (p) {
+        return p.contract && p.contract.years <= 1;
+      })
+      .sort(function (a, b) {
+        return b.attributes.overall - a.attributes.overall;
+      });
+  }
+
+  window._openFreeAgencyNow = function () {
+    league.faWarningAckYear = window.simYear || 1;
+    window.beginFreeAgencyPhase();
+  };
+
+  /* After a re-sign from the warning, offer a way back to the list */
+  window._resignFromFaWarning = function (playerId) {
+    if (!window._faWarningResignHooked && typeof window.finalizeReSign === 'function') {
+      window._faWarningResignHooked = true;
+      var _origFinalize = window.finalizeReSign;
+      window.finalizeReSign = function (salary, years) {
+        _origFinalize(salary, years);
+        var faYear = window.simYear || 1;
+        if (league.freeAgencyOpenedYear === faYear || league.faWarningAckYear === faYear) return;
+        var main = document.getElementById('main');
+        if (main)
+          main.insertAdjacentHTML(
+            'beforeend',
+            '<button onclick="beginFreeAgencyPhase()" style="width:100%;margin-top:12px">' +
+              '← Back to expiring contracts</button>',
+          );
+      };
+    }
+    window.renderReSignScreen(playerId);
+  };
+
+  function renderExpiringContractsWarning(expiring) {
+    var rows = expiring
+      .map(function (p) {
+        var hit = p.contract && p.contract.capHitPerYear ? '$' + p.contract.capHitPerYear.toLocaleString() : '—';
+        return (
+          '<tr>' +
+          '<td><span style="font-weight:600">' +
+          p.name +
+          '</span></td>' +
+          '<td>' +
+          p.positions[0] +
+          '</td>' +
+          '<td>' +
+          p.age +
+          '</td>' +
+          '<td style="color:' +
+          ovrColor(p.attributes.overall) +
+          ';font-weight:600">' +
+          p.attributes.overall +
+          '</td>' +
+          '<td>' +
+          hit +
+          '</td>' +
+          '<td><button onclick="window._resignFromFaWarning(\'' +
+          p.id +
+          '\')" style="width:auto;padding:4px 10px;font-size:11px">Re-sign</button></td>' +
+          '</tr>'
+        );
+      })
+      .join('');
+    setMainContent(
+      '<h2>Expiring Contracts</h2>' +
+        '<div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.4);' +
+        'border-radius:8px;padding:12px 16px;margin-bottom:14px;font-size:13px;line-height:1.5">' +
+        '<strong>' +
+        expiring.length +
+        ' of your players</strong> are in the last year of their contracts. ' +
+        'They leave your roster when free agency opens. Re-sign anyone you want to keep now. ' +
+        'The rest go to the free agent pool, where you can still sign them, but CPU teams can bid too.' +
+        '</div>' +
+        '<table><thead><tr><th>Name</th><th>Pos</th><th>Age</th><th>OVR</th><th>Cap hit</th><th></th></tr></thead>' +
+        '<tbody>' +
+        rows +
+        '</tbody></table>' +
+        '<button onclick="window._openFreeAgencyNow()" style="width:100%;margin-top:14px;' +
+        'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2);font-weight:600">' +
+        'Open Free Agency →</button>',
+    );
+  }
+
   /* ── Phase 3: Free Agency ────────────────────────────── */
   window.beginFreeAgencyPhase = function () {
     /* Process contract expirations + generate FA pool */
@@ -420,6 +509,15 @@
     if (league.freeAgencyOpenedYear === faYear) {
       renderFreeAgencyScreen();
       return;
+    }
+
+    /* Warn first: the user's expiring players leave when free agency opens */
+    if (league.faWarningAckYear !== faYear) {
+      var expiring = userExpiringPlayers();
+      if (expiring.length) {
+        renderExpiringContractsWarning(expiring);
+        return;
+      }
     }
     league.freeAgencyOpenedYear = faYear;
 

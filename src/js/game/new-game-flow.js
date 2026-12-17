@@ -468,7 +468,7 @@ window.applyRosterCsv = function (text) {
       warnings.push(name + ' has ' + team.roster.length + ' players (min ' + ROSTER_MIN + ')');
     var missing = Object.keys(STARTER_SLOTS).filter(function (pos) {
       return !team.roster.some(function (p) {
-        return p.positions[0] === pos;
+        return playsPosition(p, pos);
       });
     });
     if (missing.length) warnings.push(name + ' has no ' + missing.join(', '));

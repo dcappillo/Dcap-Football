@@ -33,22 +33,22 @@
      Average OVR of the top-n healthy starters across positions. */
   function groupOVR(team, positions, n) {
     var players = [];
+    var seen = {};
     positions.forEach(function (pos) {
-      (team.roster || []).forEach(function (p) {
-        if (
-          p.positions[0] === pos &&
-          !(p.injury && p.injury.weeksRemaining > 0) &&
-          !(p.suspension && p.suspension.weeksRemaining > 0)
-        ) {
-          players.push(p);
-        }
+      depthOrderAt(team, pos).forEach(function (p) {
+        if (seen[p.id]) return;
+        if ((p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0)) return;
+        seen[p.id] = true;
+        players.push({ p: p, rank: depthRankAt(p, pos) });
       });
     });
-    players.sort(function (a, b) {
-      var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-      var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-      return ra !== rb ? ra - rb : b.attributes.overall - a.attributes.overall;
-    });
+    players = players
+      .sort(function (a, b) {
+        return a.rank !== b.rank ? a.rank - b.rank : b.p.attributes.overall - a.p.attributes.overall;
+      })
+      .map(function (e) {
+        return e.p;
+      });
     var top = players.slice(0, n);
     if (!top.length) return 72;
     return (
@@ -114,18 +114,24 @@
       return (p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0);
     }
 
+    /* Who starts where: a flex player ranked high on two charts plays
+       only the first one the game fills, as in the game engine. */
+    var STAT_SLOTS = { QB: 1, RB: 3, WR: 4, TE: 2, T: 2, G: 2, C: 1, EDGE: 3, DT: 4, LB: 5, CB: 5, FS: 2, SS: 2, K: 1, P: 1 };
+    var lineup = startingLineup(team, STAT_SLOTS, playerOut);
+    var playsAt = {};
+    Object.keys(lineup).forEach(function (pos) {
+      lineup[pos].forEach(function (p) {
+        playsAt[p.id] = pos;
+      });
+    });
+
     function best(pos, n) {
-      var pool = (team.roster || [])
+      var pool = depthOrderAt(team, pos)
         .filter(function (p) {
-          return p.positions.indexOf(pos) !== -1;
+          return !playsAt[p.id] || playsAt[p.id] === pos;
         })
         .sort(function (a, b) {
-          var aOut = playerOut(a) ? 1 : 0,
-            bOut = playerOut(b) ? 1 : 0;
-          if (aOut !== bOut) return aOut - bOut;
-          var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-          var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-          return ra !== rb ? ra - rb : b.attributes.overall - a.attributes.overall;
+          return (playerOut(a) ? 1 : 0) - (playerOut(b) ? 1 : 0);
         });
       var healthy = pool.filter(function (p) {
         return !playerOut(p);

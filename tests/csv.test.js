@@ -11,7 +11,7 @@ const { startGame } = require('./helpers');
 
 const PLAYERS = `JSON.stringify(listAllTeams(league).map(function (t) {
   return t.roster.map(function (p) {
-    return [t.id, p.name, p.positions[0], p.age, p.attributes.overall, p.potential, p.devTrait || 'Normal',
+    return [t.id, p.name, p.positions.join('/'), p.age, p.attributes.overall, p.potential, p.devTrait || 'Normal',
       p.contract.capHitPerYear, p.contract.years].join('|');
   }).sort();
 }))`;
