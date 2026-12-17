@@ -390,6 +390,18 @@ function playsPosition(p, pos) {
   return !!(p && p.positions && p.positions.indexOf(pos) !== -1);
 }
 
+/** A player's rating at pos. At his own position that is his overall; at a
+    secondary (flex) position it is what his attributes are worth there, the
+    same number Edit Position shows before a move. */
+function ovrAtPos(p, pos) {
+  var base = p && p.attributes ? p.attributes.overall : 70;
+  if (!p || !pos || !p.positions || p.positions[0] === pos || p.positions.indexOf(pos) === -1) return base;
+  if (typeof window === 'undefined' || typeof window.calcPosOVR !== 'function' || typeof window.initGranularAttrs !== 'function')
+    return base;
+  var v = window.calcPosOVR(window.initGranularAttrs(p), pos);
+  return typeof v === 'number' && isFinite(v) ? v : base;
+}
+
 function depthRankAt(p, pos) {
   var r = p.positions[0] === pos ? p.depthChartRank : p.flexRanks && p.flexRanks[pos];
   return r != null ? r : 999;
@@ -417,7 +429,7 @@ function depthOrderAt(team, pos) {
       var fa = a.positions[0] === pos ? 0 : 1,
         fb = b.positions[0] === pos ? 0 : 1;
       if (fa !== fb) return fa - fb;
-      return b.attributes.overall - a.attributes.overall;
+      return ovrAtPos(b, pos) - ovrAtPos(a, pos);
     });
 }
 
@@ -477,7 +489,7 @@ function computeTeamPowerRating(team) {
     var group = byPos[pos] || [];
     var w = SLOT_WEIGHTS[pos] || [];
     for (var i = 0; i < n; i++) {
-      var v = group[i] ? group[i].attributes.overall : 60; /* empty slot penalty */
+      var v = group[i] ? ovrAtPos(group[i], pos) : 60; /* empty slot penalty */
       var wt = w[i] != null ? w[i] : w.length ? w[w.length - 1] : 0.7;
       starterOVRs.push(v);
       weightedSum += v * wt;

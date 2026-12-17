@@ -292,7 +292,10 @@
   /* Unit ratings from whoever is on the field in each slot */
   function rateSide(s) {
     function r(group, i, missing) {
-      return s[group][i] ? ovr(s[group][i]) : missing || 50;
+      /* a flex player counts at what he is worth in this slot, not at his own position */
+      var p = s[group][i];
+      if (!p) return missing || 50;
+      return typeof ovrAtPos === 'function' ? ovrAtPos(p, group) : ovr(p);
     }
     var ol = [r('T', 0), r('T', 1), r('G', 0), r('G', 1), r('C', 0)];
     var olMean = (ol[0] + ol[1] + ol[2] + ol[3] + ol[4]) / 5;

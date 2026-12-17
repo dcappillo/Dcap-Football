@@ -180,6 +180,18 @@
         else if (delta !== null && delta < 0)
           dHtml = '<span style="font-size:10px;color:#f87171;margin-left:3px">(' + delta + ')</span>';
 
+        /* a flex player's rating at each position he lists; the position tabs show the one for that tab */
+        var byPos =
+          p.positions.length > 1 && typeof ovrAtPos === 'function'
+            ? ' data-ovr-by="' +
+              p.positions
+                .map(function (pos) {
+                  return pos + ':' + ovrAtPos(p, pos);
+                })
+                .join(' ') +
+              '"'
+            : '';
+
         /* dev trait badge */
         var dev =
           p.devTrait && p.devTrait !== 'Normal'
@@ -209,10 +221,13 @@
           '<td>' +
           p.age +
           '</td>' +
-          '<td style="color:' +
+          '<td' +
+          byPos +
+          ' style="color:' +
           ovrColor(ovr) +
-          ';font-weight:600">' +
+          ';font-weight:600"><span class="ovr-num">' +
           ovr +
+          '</span>' +
           dHtml +
           '</td>' +
           '<td style="color:' +
