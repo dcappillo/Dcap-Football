@@ -53,6 +53,7 @@ function processContractExpirations() {
         team.capUsed -= player.contract.capHitPerYear || 0;
         // Tag with previous team before releasing so re-signings screen can find them
         player.previousTeamId = team.id;
+        player.expiredYear = window.simYear || 1;
         player.isFreeAgent = true;
         freeAgents.push(player);
       } else {
@@ -212,6 +213,8 @@ function runPreseasonCuts() {
   const teams = listAllTeams(league);
 
   teams.forEach((team) => {
+    // The user picks their own cuts: the pre-sim roster check blocks the season until they are at 55
+    if (team.id === userTeamId) return;
     const count = (pos) => team.roster.filter((p) => p.positions[0] === pos).length;
     // Never cut a position below its starting lineup (low-OVR kickers and punters were being cut)
     const cuttable = (p) => count(p.positions[0]) > (STARTER_SLOTS[p.positions[0]] || 0);
