@@ -281,6 +281,16 @@
       K: depth(team, 'K', 1, used),
       P: depth(team, 'P', 1, used),
     };
+    /* Next men up, for blowouts: the backups not already listed above */
+    s.bench = {};
+    ['QB', 'RB', 'WR', 'T', 'G', 'C', 'EDGE', 'DT', 'LB', 'CB'].forEach(function (g) {
+      s.bench[g] = depth(team, g, 1, used);
+    });
+    return rateSide(s);
+  }
+
+  /* Unit ratings from whoever is on the field in each slot */
+  function rateSide(s) {
     function r(group, i, missing) {
       return s[group][i] ? ovr(s[group][i]) : missing || 50;
     }
@@ -318,6 +328,71 @@
     s.qbMobility = s.QB[0] ? (attr(s.QB[0], 'speed', 60) + attr(s.QB[0], 'elusiveness', 60)) / 2 : 55;
     s.qbArm = s.QB[0] ? attr(s.QB[0], 'throwPower') : 55;
     return s;
+  }
+
+  /* ── Rotation ───────────────────────────────────────────────
+     Blowouts: once a fourth-quarter margin reaches BLOWOUT_MARGIN, both
+     teams send in their backups. The unit ratings are recomputed for the
+     backups, so the second unit plays like a second unit.
+     Fatigue: each snap, a starting DT, EDGE or RB may take a breather and
+     the next man up plays that snap. Lower stamina means more breathers. */
+  var BLOWOUT_MARGIN = 21;
+  function backupsFirst(starters, n, bench) {
+    var a = starters || [];
+    return a.slice(n).concat(bench || [], a.slice(0, n));
+  }
+  function blowoutSide(s) {
+    var b = s.bench || {};
+    function swapIn(group) {
+      return (b[group] || []).concat(s[group]).slice(0, Math.max(s[group].length, 1));
+    }
+    var v = {};
+    Object.keys(s).forEach(function (k) {
+      v[k] = s[k];
+    });
+    v.QB = b.QB && b.QB.length ? b.QB : s.QB;
+    v.RB = backupsFirst(s.RB, 1, b.RB);
+    v.WR = backupsFirst(s.WR, 2, b.WR);
+    v.TE = backupsFirst(s.TE, 1);
+    v.T = swapIn('T');
+    v.G = swapIn('G');
+    v.C = swapIn('C');
+    v.EDGE = backupsFirst(s.EDGE, 2, b.EDGE);
+    v.DT = backupsFirst(s.DT, 2, b.DT);
+    v.LB = backupsFirst(s.LB, 3, b.LB);
+    v.CB = backupsFirst(s.CB, 3, b.CB);
+    v.FS = backupsFirst(s.FS, 1);
+    v.SS = backupsFirst(s.SS, 1);
+    v.blowout = true;
+    return rateSide(v);
+  }
+  /* Chance a starter sits out one snap: base share, more when stamina is low */
+  var BREATHER = { DT: 0.22, EDGE: 0.16, RB: 0.1 };
+  function breatherChance(p, group) {
+    var stamina = attr(p, 'stamina', 70);
+    return clamp(BREATHER[group] * (1 + (75 - stamina) / 25), 0.03, 0.45);
+  }
+  function rotateSnap(s, groups, starters) {
+    var v = null;
+    groups.forEach(function (g) {
+      var list = s[g] || [];
+      var n = starters[g];
+      var next = n;
+      for (var i = 0; i < n && next < list.length; i++) {
+        if (!list[i] || rnd() >= breatherChance(list[i], g)) continue;
+        if (!v) {
+          v = {};
+          Object.keys(s).forEach(function (k) {
+            v[k] = s[k];
+          });
+        }
+        if (v[g] === list) v[g] = list.slice();
+        v[g][i] = list[next];
+        v[g][next] = list[i];
+        next++;
+      }
+    });
+    return v || s;
   }
 
   /* ── Coaching and strategy, in rating points ─────────────── */
@@ -500,11 +575,16 @@
   /* ── The game ────────────────────────────────────────────── */
   function* playGame(home, away, homeStrat, awayStrat, opts) {
     var control = opts.control === 0 || opts.control === 1 ? opts.control : -1;
-    var sides = [buildSide(home), buildSide(away)];
+    var base = [buildSide(home), buildSide(away)];
     var strats = [homeStrat || {}, awayStrat || {}];
-    sides[0].edge = coachingEdges(sides[0], sides[1], strats[0], strats[1], true);
-    sides[1].edge = coachingEdges(sides[1], sides[0], strats[1], strats[0], false);
-    var mu = [matchup(sides[0], sides[1]), matchup(sides[1], sides[0])];
+    base[0].edge = coachingEdges(base[0], base[1], strats[0], strats[1], true);
+    base[1].edge = coachingEdges(base[1], base[0], strats[1], strats[0], false);
+    var baseMu = [matchup(base[0], base[1]), matchup(base[1], base[0])];
+    /* sides and mu are who is on the field for the current snap (see setLineups) */
+    var sides = base.slice();
+    var mu = baseMu.slice();
+    var blow = null; /* both teams' second units, built the first time a game gets out of hand */
+    var blowMu = null;
     var tot = [newTotals(), newTotals()];
     var score = [0, 0];
     var quarters = [[], []];
@@ -527,7 +607,7 @@
     }
 
     /* Everyone who suits up and gets snaps */
-    sides.forEach(function (s) {
+    base.forEach(function (s) {
       ['QB', 'T', 'G', 'C', 'K', 'P'].forEach(function (g) {
         s[g].forEach(function (p) {
           played[p.id] = true;
@@ -1390,9 +1470,40 @@
       };
     }
 
+    /* Before each snap: second units in a fourth-quarter blowout, then a
+       breather or two for tired DL, EDGE and RB starters */
+    function setLineups() {
+      var garbage = st.q === 4 && !st.ot && Math.abs(score[0] - score[1]) >= BLOWOUT_MARGIN;
+      var lineup = base,
+        m = baseMu;
+      if (garbage) {
+        if (!blow) {
+          blow = [blowoutSide(base[0]), blowoutSide(base[1])];
+          blowMu = [matchup(blow[0], blow[1]), matchup(blow[1], blow[0])];
+        }
+        lineup = blow;
+        m = blowMu;
+        [0, 1].forEach(function (k) {
+          var v = blow[k];
+          v.QB.slice(0, 1)
+            .concat(v.RB.slice(0, 2), v.WR.slice(0, 3), v.TE.slice(0, 1), v.T.slice(0, 2), v.G.slice(0, 2), v.C.slice(0, 1))
+            .concat(v.EDGE.slice(0, 2), v.DT.slice(0, 2), v.LB.slice(0, 3), v.CB.slice(0, 3), v.FS.slice(0, 1), v.SS.slice(0, 1))
+            .forEach(function (p) {
+              played[p.id] = true;
+            });
+        });
+      }
+      var o = st.poss;
+      sides[o] = rotateSnap(lineup[o], ['RB'], { RB: 1 });
+      sides[1 - o] = rotateSnap(lineup[1 - o], ['DT', 'EDGE'], { DT: 2, EDGE: 2 });
+      mu[0] = m[0];
+      mu[1] = m[1];
+    }
+
     function* playPeriod() {
       while (st.clock > 0 && !st.over) {
         stamp();
+        setLineups();
         var o = st.poss;
         var userOff = control === o,
           userDef = control === 1 - o;
@@ -1499,8 +1610,8 @@
       t.points = score[o];
       t.oppPoints = score[1 - o];
       t.quarters = quarters[o].slice();
-      t.offFit = Math.round(sides[o].offFit);
-      t.defFit = Math.round(sides[o].defFit);
+      t.offFit = Math.round(base[o].offFit);
+      t.defFit = Math.round(base[o].defFit);
       void opp;
     });
 
@@ -1512,9 +1623,10 @@
       overtime: overtime,
       playerStats: ps,
       played: played,
-      units: [sides[0].u, sides[1].u],
-      matchups: mu,
-      edges: [sides[0].edge, sides[1].edge],
+      units: [base[0].u, base[1].u],
+      matchups: baseMu,
+      edges: [base[0].edge, base[1].edge],
+      blowout: !!blow,
     };
   }
 
