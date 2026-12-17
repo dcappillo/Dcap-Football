@@ -343,7 +343,8 @@
   var running = null;
   window.capTitleLoopStart = function (root) {
     var cv = (root || document).querySelector('canvas[data-title-loop]');
-    if (!cv || !cv.getContext) return;
+    /* a browser without canvas drawing (or a test page) just leaves the space empty */
+    if (!cv || !cv.getContext || typeof window.CanvasRenderingContext2D !== 'function') return;
     if (running && running.cv === cv) return;
     var ctx = cv.getContext('2d');
     if (!ctx) return;
