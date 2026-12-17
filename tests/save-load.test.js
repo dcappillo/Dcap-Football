@@ -51,6 +51,8 @@ const toFreeAgency = (g) => {
   for (let round = 0; round < 3; round++) g.click('btnSimWeek');
   g.run('beginBlackMonday()');
   g.run('beginFreeAgencyPhase()');
+  // Free agency first shows the expiring contracts warning; open it the way the player would
+  g.run('window._openFreeAgencyNow()');
 };
 const toMidDraft = (g) => {
   toFreeAgency(g);

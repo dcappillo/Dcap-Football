@@ -116,7 +116,23 @@
 
     /* Who starts where: a flex player ranked high on two charts plays
        only the first one the game fills, as in the game engine. */
-    var STAT_SLOTS = { QB: 1, RB: 3, WR: 4, TE: 2, T: 2, G: 2, C: 1, EDGE: 3, DT: 4, LB: 5, CB: 5, FS: 2, SS: 2, K: 1, P: 1 };
+    var STAT_SLOTS = {
+      QB: 1,
+      RB: 3,
+      WR: 4,
+      TE: 2,
+      T: 2,
+      G: 2,
+      C: 1,
+      EDGE: 3,
+      DT: 4,
+      LB: 5,
+      CB: 5,
+      FS: 2,
+      SS: 2,
+      K: 1,
+      P: 1,
+    };
     var lineup = startingLineup(team, STAT_SLOTS, playerOut);
     var playsAt = {};
     Object.keys(lineup).forEach(function (pos) {

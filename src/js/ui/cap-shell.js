@@ -656,7 +656,7 @@
      The row belongs to every group those positions cover, primary first. */
   function groupsOf(cellText) {
     var out = [];
-    (cellText || '').split(/[\/,]/).forEach(function (part) {
+    (cellText || '').split(/[/,]/).forEach(function (part) {
       var g = groupOf(part);
       if (g && out.indexOf(g) === -1) out.push(g);
     });
