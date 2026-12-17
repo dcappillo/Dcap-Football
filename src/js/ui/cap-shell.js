@@ -652,6 +652,17 @@
     return null;
   }
 
+  /* A cell can list more than one position ("T/G", "EDGE / LB").
+     The row belongs to every group those positions cover, primary first. */
+  function groupsOf(cellText) {
+    var out = [];
+    (cellText || '').split(/[\/,]/).forEach(function (part) {
+      var g = groupOf(part);
+      if (g && out.indexOf(g) === -1) out.push(g);
+    });
+    return out;
+  }
+
   function tidyTables(root) {
     var tables = root.querySelectorAll('table:not([data-cap-filter])');
     for (var i = 0; i < tables.length; i++) {
@@ -672,9 +683,11 @@
       if (rows.length < 12) continue;
       var counts = {};
       rows.forEach(function (tr) {
-        var g = groupOf(tr.cells[posIdx].textContent);
-        tr.setAttribute('data-pg', g || '');
-        if (g) counts[g] = (counts[g] || 0) + 1;
+        var gs = groupsOf(tr.cells[posIdx].textContent);
+        tr.setAttribute('data-pg', gs.join(' '));
+        gs.forEach(function (g) {
+          counts[g] = (counts[g] || 0) + 1;
+        });
       });
       var groups = Object.keys(POS_GROUPS).filter(function (g) {
         return counts[g];
@@ -706,7 +719,7 @@
         var tbl = this._table;
         var all = tbl.querySelectorAll('tbody tr');
         for (var k = 0; k < all.length; k++) {
-          all[k].hidden = !!want && all[k].getAttribute('data-pg') !== want;
+          all[k].hidden = !!want && (all[k].getAttribute('data-pg') || '').split(' ').indexOf(want) === -1;
         }
         var chips = this.querySelectorAll('.chip');
         for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('active', chips[c] === chip);
