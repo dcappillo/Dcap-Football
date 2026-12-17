@@ -663,6 +663,45 @@
     return out;
   }
 
+  /* A flex player's OVR cell carries his rating at each position he lists
+     (data-ovr-by="WR:87 RB:71"). Under a position tab it shows the rating
+     for that tab; under All it shows his own position's. */
+  function ovrTint(v) {
+    return v >= 90
+      ? '#c084fc'
+      : v >= 85
+        ? '#60a5fa'
+        : v >= 80
+          ? '#4ade80'
+          : v >= 75
+            ? '#facc15'
+            : v >= 70
+              ? '#94a3b8'
+              : '#f87171';
+  }
+  function showOvrFor(tr, group) {
+    var td = tr.querySelector ? tr.querySelector('td[data-ovr-by]') : null;
+    var num = td && td.querySelector('.ovr-num');
+    if (!num) return;
+    var pairs = (td.getAttribute('data-ovr-by') || '').split(' ');
+    var pick = pairs[0];
+    if (group) {
+      for (var i = 0; i < pairs.length; i++) {
+        if (groupOf(pairs[i].split(':')[0]) === group) {
+          pick = pairs[i];
+          break;
+        }
+      }
+    }
+    var v = +(pick || '').split(':')[1];
+    if (!isFinite(v) || !pick) return;
+    num.textContent = String(v);
+    td.style.color = ovrTint(v);
+    /* the (+n) change since the season started is for his own position only */
+    var own = pick === pairs[0];
+    for (var c = 0; c < td.children.length; c++) if (td.children[c] !== num) td.children[c].hidden = !own;
+  }
+
   function tidyTables(root) {
     var tables = root.querySelectorAll('table:not([data-cap-filter])');
     for (var i = 0; i < tables.length; i++) {
@@ -720,6 +759,7 @@
         var all = tbl.querySelectorAll('tbody tr');
         for (var k = 0; k < all.length; k++) {
           all[k].hidden = !!want && (all[k].getAttribute('data-pg') || '').split(' ').indexOf(want) === -1;
+          showOvrFor(all[k], want);
         }
         var chips = this.querySelectorAll('.chip');
         for (var c = 0; c < chips.length; c++) chips[c].classList.toggle('active', chips[c] === chip);

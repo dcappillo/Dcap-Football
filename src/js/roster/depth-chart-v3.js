@@ -292,7 +292,7 @@
   }
 
   function _dcRow(p, label, isStarter, pos, startsAt) {
-    var ovr = p.attributes ? p.attributes.overall : 70;
+    var ovr = ovrAtPos(p, pos);
     var isFlex = p.positions[0] !== pos;
     var isSel =
       window._dcSelectedId &&
