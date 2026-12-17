@@ -39,21 +39,17 @@
         if (seen[p.id]) return;
         if ((p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0)) return;
         seen[p.id] = true;
-        players.push({ p: p, rank: depthRankAt(p, pos) });
+        players.push({ p: p, rank: depthRankAt(p, pos), ovr: ovrAtPos(p, pos) });
       });
     });
-    players = players
-      .sort(function (a, b) {
-        return a.rank !== b.rank ? a.rank - b.rank : b.p.attributes.overall - a.p.attributes.overall;
-      })
-      .map(function (e) {
-        return e.p;
-      });
+    players.sort(function (a, b) {
+      return a.rank !== b.rank ? a.rank - b.rank : b.ovr - a.ovr;
+    });
     var top = players.slice(0, n);
     if (!top.length) return 72;
     return (
-      top.reduce(function (s, p) {
-        return s + p.attributes.overall;
+      top.reduce(function (s, e) {
+        return s + e.ovr;
       }, 0) / top.length
     );
   }
@@ -116,7 +112,23 @@
 
     /* Who starts where: a flex player ranked high on two charts plays
        only the first one the game fills, as in the game engine. */
-    var STAT_SLOTS = { QB: 1, RB: 3, WR: 4, TE: 2, T: 2, G: 2, C: 1, EDGE: 3, DT: 4, LB: 5, CB: 5, FS: 2, SS: 2, K: 1, P: 1 };
+    var STAT_SLOTS = {
+      QB: 1,
+      RB: 3,
+      WR: 4,
+      TE: 2,
+      T: 2,
+      G: 2,
+      C: 1,
+      EDGE: 3,
+      DT: 4,
+      LB: 5,
+      CB: 5,
+      FS: 2,
+      SS: 2,
+      K: 1,
+      P: 1,
+    };
     var lineup = startingLineup(team, STAT_SLOTS, playerOut);
     var playsAt = {};
     Object.keys(lineup).forEach(function (pos) {

@@ -850,13 +850,49 @@
         out.name = pose.away ? 'runBack' : 'runFront';
         out.mirror = phase > 0;
       } else if (pose.backward) out.name = amp > 0.5 ? 'side' : 'ready';
-      else out.name = phase > 0 ? 'run' : 'stride';
+      else if (pose.gait != null && SPR && SPR.rects.sprint0) {
+        /* Derek's 12-frame sprint, stepped by how far he has run so his feet stay planted */
+        out.name = 'sprint' + (Math.floor(pose.gait / SPRINT_YD) % 12);
+        return out;
+      } else out.name = phase > 0 ? 'run' : 'stride';
       out.lift = bob;
       return out;
     }
     /* standing still: backs and defenders stay in a ready crouch */
     out.name = pose.role === 'ol' || pose.role === 'qb' ? 'side' : 'ready';
     return out;
+  }
+
+  /* Yards a runner covers per sprint frame: the planted foot slides back about a
+     third of a yard each frame at the size players are drawn, so the cycle moves on
+     with the ground under him. Movement and play speed don't change, only the legs.
+     A slow jog steps through the frames slowly; at full speed each frame is held
+     80 ms, the timing on Derek's sheet, so the legs never flicker. */
+  var SPRINT_YD = 0.3,
+    SPRINT_MS = 80;
+  /* Distance each player has run so far this play, from his path, built once per play
+     so a rewind or a skip lands on the same frame. */
+  function gaitDist(p, key, t) {
+    var list = key.charAt(0) === 'd' ? p.def : p.off,
+      i = key.charAt(0) === 'd' ? +key.slice(1) : +key,
+      f = list && list[i];
+    if (!f) return null;
+    p._gait = p._gait || {};
+    var tab = p._gait[key];
+    if (!tab) {
+      tab = [0];
+      var a = f(0),
+        cap = (SPRINT_YD / (SPRINT_MS / 1000)) * ((p.dur || 1) / 200);
+      for (var j = 1; j <= 200; j++) {
+        var b = f(j / 200);
+        tab.push(tab[j - 1] + Math.min(cap, Math.hypot(b.x - a.x, b.y - a.y)));
+        a = b;
+      }
+      p._gait[key] = tab;
+    }
+    var u = clamp(t, 0, 1) * 200,
+      j0 = Math.min(199, Math.floor(u));
+    return tab[j0] + (tab[j0 + 1] - tab[j0]) * (u - j0);
   }
 
   function spritePlayer(g, sheet, X, Y, r, pose) {
@@ -1406,6 +1442,7 @@
         var pose = {
           k: k,
           step: cadence + q.i * 1.7,
+          gait: p ? gaitDist(p, q.key, t) + q.i * 0.37 : null,
           amp: clamp(v / 5, 0, 1),
           num: q.num,
           role: role,
