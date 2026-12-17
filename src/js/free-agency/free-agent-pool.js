@@ -58,10 +58,16 @@ function generateFreeAgentPool() {
   for (let i = 0; i < 40; i++) add(generateMarketPlayer(generateRookiePosition()));
 
   // 3. Unsigned players retire: without this the pool (and save files) grew every year
-  freeAgents = freeAgents
-    .filter((p) => (p.age || 0) < FA_RETIREMENT_AGE)
+  // The user's own players whose contracts just expired always stay on the market
+  // for this free agency, whatever their age or rating, so the user can re-sign them.
+  const year = window.simYear || 1;
+  const justLeftUser = (p) => p.previousTeamId === userTeamId && p.expiredYear === year;
+  const kept = freeAgents.filter(justLeftUser);
+  const market = freeAgents
+    .filter((p) => !justLeftUser(p) && (p.age || 0) < FA_RETIREMENT_AGE)
     .sort((a, b) => b.attributes.overall - a.attributes.overall)
     .slice(0, FA_POOL_MAX);
+  freeAgents = kept.concat(market).sort((a, b) => b.attributes.overall - a.attributes.overall);
 }
 
 /* ------------------------------------------------------------

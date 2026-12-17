@@ -3,6 +3,7 @@
   "js/core/ui-helpers.js",
   "js/draft/draft-order.js",
   "js/core/league-engine.js",
+  "js/sim/game-engine.js",
   "js/stats/stats-and-leaders.js",
   "js/awards/awards-logic.js",
   "js/draft/rookie-generator.js",
@@ -52,6 +53,7 @@
   "js/roster/depth-chart-v3.js",
   "js/free-agency/in-season-signing.js",
   "js/players/progression-fix.js",
+  "js/players/attribute-growth.js",
   "js/coaching/coaching-fixes.js",
   "js/coaching/coaching-hub.js",
   "js/coaching/playbook-sync.js",
@@ -67,5 +69,8 @@
   "js/players/injury-report.js",
   "js/trades/trade-offers-modal.js",
   "js/sim/matchup-aware-stats.js",
-  "js/ui/cap-shell.js"
+  "js/ui/cap-shell.js",
+  "js/ui/player-sprites.js",
+  "js/ui/play-viewer.js",
+  "js/ui/coach-mode.js"
 ]

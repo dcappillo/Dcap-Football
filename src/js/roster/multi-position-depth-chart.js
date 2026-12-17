@@ -1,10 +1,12 @@
 /* ============================================================
    MULTI-POSITION DEPTH CHART
 
-   renderDepthChart updated so multi-position players appear in
-   EVERY group their positions list includes, marked with a gold
-   FLEX badge in secondary slots. They cannot occupy a starter
-   slot in their secondary group.
+   Multi-position players appear on EVERY chart their positions
+   list includes, marked FLEX on their secondary charts. They can
+   be moved up and down on each chart, starters included; one who
+   is a starter on two charts starts at the first the game fills.
+   The logic lives in depthOrderAt (league-engine.js) and
+   renderDepthChart (depth-chart-v3.js).
    ============================================================ */
 (function () {
   /* renderDepthChart with secondary position support */

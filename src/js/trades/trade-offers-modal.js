@@ -159,6 +159,9 @@ window.renderTradePickModal = function () {
     })();
   });
 
+  /* makeOffer returns null for packages outside the value range */
+  offers = offers.filter(Boolean);
+
   /* Deduplicate */
   var seen = {};
   offers = offers.filter(function (o) {

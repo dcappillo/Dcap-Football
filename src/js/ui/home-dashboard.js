@@ -53,19 +53,11 @@
 
   function unitRating(t, positions) {
     if (!t || !t.roster) return 70;
-    var byPos = {};
-    t.roster.forEach(function (p) {
-      var pos = p.positions[0];
-      if (!byPos[pos]) byPos[pos] = [];
-      byPos[pos].push(p);
+    var slots = {};
+    positions.forEach(function (spec) {
+      slots[spec[0]] = spec[1];
     });
-    Object.keys(byPos).forEach(function (pos) {
-      byPos[pos].sort(function (a, b) {
-        var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-        var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-        return ra !== rb ? ra - rb : b.attributes.overall - a.attributes.overall;
-      });
-    });
+    var byPos = startingLineup(t, slots);
     var ovrs = [];
     positions.forEach(function (spec) {
       var grp = byPos[spec[0]] || [];
@@ -244,6 +236,12 @@
       '<div class="hero-actions"><button class="btn-primary" onclick="capRunPrimary()">' +
       _esc(action.label) +
       '</button>';
+    /* Coach mode: call the plays yourself, or watch the game play out */
+    if (typeof window.coachModeAvailable === 'function' && window.coachModeAvailable()) {
+      actions +=
+        '<button class="cm-start" onclick="startCoachMode()">Coach the game</button>' +
+        '<button class="cm-start cm-watch-start" onclick="startWatchMode()">Watch the game</button>';
+    }
     if (phase === 'season' && nSched && wkIdx < nSched - 1 && typeof window.simEntireSeason === 'function') {
       actions += '<button onclick="simEntireSeason()">Sim to end of season</button>';
     }

@@ -6,28 +6,19 @@
 
 /* ── Ensure every player on a team has a depth-chart rank ── */
 function ensureDepthChart(team) {
-  var byPos = {};
-  POSITIONS.forEach(function (pos) {
-    byPos[pos] = [];
-  });
-
+  /* Drop flex ranks for positions a player no longer lists */
   team.roster.forEach(function (p) {
-    var pos = p.positions[0];
-    if (byPos[pos]) byPos[pos].push(p);
-  });
-
-  POSITIONS.forEach(function (pos) {
-    var group = byPos[pos];
-    /* Sort: existing ranks first, then by OVR for unranked players */
-    group.sort(function (a, b) {
-      var ra = a.depthChartRank != null ? a.depthChartRank : 999;
-      var rb = b.depthChartRank != null ? b.depthChartRank : 999;
-      if (ra !== rb) return ra - rb;
-      return b.attributes.overall - a.attributes.overall;
+    if (!p.flexRanks) return;
+    Object.keys(p.flexRanks).forEach(function (pos) {
+      if (p.positions.indexOf(pos) < 1) delete p.flexRanks[pos];
     });
-    /* Re-number sequentially to keep ranks tidy */
-    group.forEach(function (p, i) {
-      p.depthChartRank = i + 1;
+  });
+  /* Every position's chart holds its primary players and its flex players.
+     Keep the current order (unranked players go to the bottom) and
+     renumber 1, 2, 3... */
+  POSITIONS.forEach(function (pos) {
+    depthOrderAt(team, pos).forEach(function (p, i) {
+      setDepthRankAt(p, pos, i + 1);
     });
   });
 }
@@ -40,9 +31,13 @@ function ensureDepthChart(team) {
    Same player: deselect.
 ──────────────────────────────────────────────────────────── */
 window._dcSelectedId = null;
+window._dcSelectedPos = null;
 
-window.dcSelectPlayer = function (playerId) {
+/* pos is the chart that was tapped. A flex player sits on more than one
+   chart, so the swap happens on the chart both taps were on. */
+window.dcSelectPlayer = function (playerId, pos) {
   var sel = window._dcSelectedId;
+  var selPos = window._dcSelectedPos;
 
   /* Save scroll position so the page doesn't jump to top on re-render */
   function _rdcKeepScroll() {
@@ -51,52 +46,51 @@ window.dcSelectPlayer = function (playerId) {
     renderDepthChart();
     if (m) m.scrollTop = savedTop;
   }
-
-  /* Tapping the already-selected player = deselect */
-  if (sel && String(sel) === String(playerId)) {
-    window._dcSelectedId = null;
-    _rdcKeepScroll();
-    return;
+  function select(id, p) {
+    window._dcSelectedId = id;
+    window._dcSelectedPos = p;
   }
 
   var team = getTeamById(userTeamId);
   if (!team) return;
-
-  /* If nothing selected yet, just select this player */
-  if (!sel) {
-    window._dcSelectedId = playerId;
-    _rdcKeepScroll();
-    return;
-  }
-
-  /* A different player is already selected — attempt swap */
-  var pA = team.roster.find(function (p) {
-    return String(p.id) === String(sel);
-  });
   var pB = team.roster.find(function (p) {
     return String(p.id) === String(playerId);
   });
+  if (!pB) return;
+  if (!pos) pos = pB.positions[0];
 
-  if (!pA || !pB) {
-    window._dcSelectedId = null;
+  /* Tapping the already-selected player on the same chart = deselect */
+  if (sel && String(sel) === String(playerId) && selPos === pos) {
+    select(null, null);
     _rdcKeepScroll();
     return;
   }
 
-  /* Must be same position group */
-  if (pA.positions[0] !== pB.positions[0]) {
-    /* Different position — start a fresh selection */
-    window._dcSelectedId = playerId;
+  /* If nothing selected yet, just select this player */
+  if (!sel) {
+    select(playerId, pos);
     _rdcKeepScroll();
     return;
   }
 
-  /* Swap their depthChartRanks */
-  var tmp = pA.depthChartRank;
-  pA.depthChartRank = pB.depthChartRank;
-  pB.depthChartRank = tmp;
+  var pA = team.roster.find(function (p) {
+    return String(p.id) === String(sel);
+  });
 
-  window._dcSelectedId = null;
+  /* Must be on the same chart — otherwise start a fresh selection */
+  if (!pA || selPos !== pos || !playsPosition(pA, pos) || !playsPosition(pB, pos)) {
+    select(playerId, pos);
+    _rdcKeepScroll();
+    return;
+  }
+
+  /* Swap their ranks on this chart */
+  ensureDepthChart(team);
+  var tmp = depthRankAt(pA, pos);
+  setDepthRankAt(pA, pos, depthRankAt(pB, pos));
+  setDepthRankAt(pB, pos, tmp);
+
+  select(null, null);
   _rdcKeepScroll();
 };
 

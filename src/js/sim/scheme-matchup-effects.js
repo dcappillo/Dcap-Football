@@ -140,32 +140,16 @@
     return typeof _origASM === 'function' ? _origASM(base, strat, team) : base;
   };
 
-  /* ── Also patch the coachingPowerBoost call inside simulateGame
-     to pass the opponent object so the matchup can be calculated.
-     The existing patch already calls coachingPowerBoost(home/away)
-     without the opponent — patch it to pass both.               */
-  var _origCPBWrap = window.simulateGame;
-  window.simulateGame = function (game, teamMap, userStrategy, uid) {
-    /* Apply strategy modifiers to store playbook onto teams BEFORE sim */
-    if (game && teamMap) {
-      var h = teamMap[game.homeTeamId];
-      var a = teamMap[game.awayTeamId];
-      if (h && a) {
-        /* Temporarily boost with opponent-aware coaching modifier */
-        var hBoost = window.coachingPowerBoost(h, a);
-        var aBoost = window.coachingPowerBoost(a, h);
-        h.powerRating += hBoost;
-        a.powerRating += aBoost;
-        try {
-          /* Call the chain BELOW this wrapper (the original sim) */
-          if (typeof _origCPBWrap === 'function') _origCPBWrap(game, teamMap, userStrategy, uid);
-        } finally {
-          h.powerRating -= hBoost;
-          a.powerRating -= aBoost;
-        }
-        return;
-      }
-    }
-    if (typeof _origCPBWrap === 'function') _origCPBWrap(game, teamMap, userStrategy, uid);
+  /* ── Scheme matchups for the game engine (sim/game-engine.js) ──
+     The engine reads these directly; the old wrapper that added
+     coachingPowerBoost to the power rating was undone before every game
+     (simulateGame recomputes the rating), so it never had an effect. */
+  window.schemeMatchupEdge = function (offPlaybook, defPlaybook) {
+    var row = SCHEME_MATRIX[offPlaybook];
+    return row ? row[defPlaybook] || 0 : 0;
+  };
+  window.defStyleEdge = function (defStyle, oppOffPlaybook) {
+    var row = DEF_STYLE_VS_OFF[defStyle || 'Balanced'];
+    return row ? row[oppOffPlaybook] || 0 : 0;
   };
 })();

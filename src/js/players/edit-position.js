@@ -90,8 +90,22 @@
       return;
     }
 
-    /* Update primary position (keep secondary if it exists and differs) */
+    /* Update primary position. A flex player moved to their secondary
+       position swaps the two, so no position is listed twice. */
+    var oldRank = p.depthChartRank;
+    var newRank = p.flexRanks ? p.flexRanks[newPos] : null;
+    var at = p.positions.indexOf(newPos);
+    if (at > 0) p.positions[at] = oldPos;
     p.positions[0] = newPos;
+    if (p.flexRanks) delete p.flexRanks[newPos];
+    if (at > 0) {
+      if (!p.flexRanks) p.flexRanks = {};
+      p.flexRanks[oldPos] = oldRank;
+      p.depthChartRank = newRank;
+    } else {
+      /* New chart: start at the bottom until the user moves them */
+      p.depthChartRank = null;
+    }
 
     /* Recalculate OVR for the new position using the canonical code */
     var g = window.initGranularAttrs(p);

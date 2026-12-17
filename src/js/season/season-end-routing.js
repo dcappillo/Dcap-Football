@@ -38,7 +38,7 @@
 
     var missing = REQUIRED.filter(function (pos) {
       return !team.roster.some(function (p) {
-        return p.positions[0] === pos;
+        return playsPosition(p, pos);
       });
     });
     if (missing.length > 0) {
@@ -51,6 +51,7 @@
 
     return null;
   }
+  window.checkRosterBeforeSim = checkRosterBeforeSim;
 
   function syncBtn() {
     var btn = document.getElementById('btnSimWeek');

@@ -281,8 +281,6 @@
   var WR_LBLS = ['X', 'Y', 'Slot'];
 
   /* Positions that belong to Safety pools */
-  var SS_POS_SET = { SS: 1 };
-  var FS_POS_SET = { FS: 1 };
   var S_POS_SET = { S: 1 };
 
   function _tbadge(p) {
@@ -293,9 +291,13 @@
     return c ? '<span class="dc-badge ' + c + '">' + t + '</span>' : '';
   }
 
-  function _dcRow(p, label, isStarter, canUp, canDown) {
+  function _dcRow(p, label, isStarter, pos, startsAt) {
     var ovr = p.attributes ? p.attributes.overall : 70;
-    var isSel = window._dcSelectedId && String(window._dcSelectedId) === String(p.id);
+    var isFlex = p.positions[0] !== pos;
+    var isSel =
+      window._dcSelectedId &&
+      String(window._dcSelectedId) === String(p.id) &&
+      (window._dcSelectedPos || p.positions[0]) === pos;
     var hasSel = !!window._dcSelectedId && !isSel;
     var rc =
       isStarter && label && label !== '●'
@@ -312,6 +314,8 @@
       '" ' +
       'onclick="window.dcSelectPlayer(\'' +
       p.id +
+      "','" +
+      pos +
       '\')" style="' +
       selStyle +
       '">' +
@@ -324,7 +328,13 @@
       '</span>' +
       (isSel
         ? '<span class="dc-meta" style="color:var(--accent2);font-size:12px">✎ tap another to swap</span>'
-        : '<span class="dc-meta" style="color:' + ovrColor(ovr) + '">OVR ' + ovr + '</span>') +
+        : '<span class="dc-meta" style="color:' +
+          ovrColor(ovr) +
+          '">OVR ' +
+          ovr +
+          (isFlex ? ' <span style="color:var(--gold)">· FLEX from ' + p.positions[0] + '</span>' : '') +
+          (startsAt ? ' <span style="color:var(--gold)">· starts at ' + startsAt + '</span>' : '') +
+          '</span>') +
       '</div>' +
       _tbadge(p) +
       (isSel ? '<span style="color:var(--accent2);font-size:15px;padding:0 8px">✎</span>' : '') +
@@ -332,45 +342,18 @@
     );
   }
 
-  function _dcFlexRow(p, fromPos) {
-    var ovr = p.attributes ? p.attributes.overall : 70;
-    return (
-      '<div class="dc-row" style="border-left:2px solid var(--gold);opacity:.85">' +
-      '<div class="dc-rank"><span style="font-size:11px;color:var(--gold);font-weight:700">FLEX</span></div>' +
-      '<div class="dc-info">' +
-      '<span class="dc-name">' +
-      p.name +
-      '</span>' +
-      '<span class="dc-meta" style="color:' +
-      ovrColor(ovr) +
-      '">OVR ' +
-      ovr +
-      ' <span style="color:var(--gold)">· ' +
-      fromPos +
-      '</span></span>' +
-      '</div>' +
-      _tbadge(p) +
-      '<div class="dc-arrows"><span class="dc-arr-ph"></span><span class="dc-arr-ph"></span></div>' +
-      '</div>'
-    );
-  }
-
-  function _dcGrp(headerText, primaryPlayers, numStarters, labelArr, flexPlayers) {
-    if (!primaryPlayers.length && !(flexPlayers && flexPlayers.length)) return '';
-    var rows = primaryPlayers
+  /* players: the whole chart in depth order, flex players included.
+     startsAt: player id -> the position they start at instead, for a flex
+     player ranked as a starter on two charts. */
+  function _dcGrp(headerText, players, numStarters, labelArr, pos, startsAt) {
+    if (!players || !players.length) return '';
+    var rows = players
       .map(function (p, i) {
         var s = i < numStarters;
         var lbl = s && labelArr && labelArr[i] ? labelArr[i] : s ? '●' : String(i + 1);
-        return _dcRow(p, lbl, s, i > 0, i < primaryPlayers.length - 1);
+        return _dcRow(p, lbl, s, pos, s ? startsAt[p.id] : null);
       })
       .join('');
-    if (flexPlayers && flexPlayers.length) {
-      rows += flexPlayers
-        .map(function (e) {
-          return _dcFlexRow(e.p, e.fromPos);
-        })
-        .join('');
-    }
     return '<div class="dc-group"><div class="dc-pos-header">' + headerText + '</div>' + rows + '</div>';
   }
 
@@ -387,129 +370,59 @@
     if (!team) return;
     if (typeof ensureDepthChart === 'function') ensureDepthChart(team);
 
-    /* ── Pool buckets ── */
-    var pools = {
-      QB: [],
-      RB: [],
-      WR: [],
-      TE: [],
-      T: [],
-      G: [],
-      C: [],
-      DT: [],
-      EDGE: [],
-      LB: [],
-      CB: [],
-      SS: [],
-      FS: [],
-      K: [],
-      P: [],
-    };
-    var flex = {
-      QB: [],
-      RB: [],
-      WR: [],
-      TE: [],
-      T: [],
-      G: [],
-      C: [],
-      DT: [],
-      EDGE: [],
-      LB: [],
-      CB: [],
-      SS: [],
-      FS: [],
-      K: [],
-      P: [],
-    };
-
-    /* S-players: split by alternating depth rank into SS/FS buckets */
-    var sPlayers = [];
-    team.roster.forEach(function (p) {
-      var pos = p.positions[0];
-      if (S_POS_SET[pos]) sPlayers.push(p);
-    });
-    sPlayers.sort(function (a, b) {
-      return (a.depthChartRank || 999) - (b.depthChartRank || 999);
-    });
-    sPlayers.forEach(function (p, i) {
-      (i % 2 === 0 ? pools['SS'] : pools['FS']).push(p);
+    /* ── Charts: each position's primary and flex players, in depth order ── */
+    var DC_SLOTS = { QB: 1, RB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, EDGE: 2, DT: 2, LB: 3, CB: 3, SS: 1, FS: 1, K: 1, P: 1 };
+    var pools = {};
+    Object.keys(DC_SLOTS).forEach(function (pos) {
+      pools[pos] = depthOrderAt(team, pos);
     });
 
-    team.roster.forEach(function (p) {
-      var pos = p.positions[0];
+    /* Older saves can hold plain S players: split them between SS and FS */
+    team.roster
+      .filter(function (p) {
+        return S_POS_SET[p.positions[0]];
+      })
+      .forEach(function (p, i) {
+        (i % 2 === 0 ? pools['SS'] : pools['FS']).push(p);
+      });
 
-      /* Primary bucket — route T/G/C and DT to their own groups */
-      var primaryBucket =
-        pos === 'T'
-          ? 'T'
-          : pos === 'G'
-            ? 'G'
-            : pos === 'C'
-              ? 'C'
-              : pos === 'DT'
-                ? 'DT'
-                : SS_POS_SET[pos]
-                  ? 'SS'
-                  : FS_POS_SET[pos]
-                    ? 'FS'
-                    : pos;
-      if (pools[primaryBucket]) pools[primaryBucket].push(p);
-
-      /* Secondary (flex) positions */
-      for (var i = 1; i < p.positions.length; i++) {
-        var sp = p.positions[i];
-        var targetBucket =
-          sp === 'T'
-            ? 'T'
-            : sp === 'G'
-              ? 'G'
-              : sp === 'C'
-                ? 'C'
-                : sp === 'DT'
-                  ? 'DT'
-                  : SS_POS_SET[sp]
-                    ? 'SS'
-                    : FS_POS_SET[sp]
-                      ? 'FS'
-                      : S_POS_SET[sp]
-                        ? 'SS'
-                        : sp;
-        if (flex[targetBucket]) flex[targetBucket].push({ p: p, fromPos: pos });
-      }
-    });
-
-    /* Sort all pools by depth chart rank */
-    Object.keys(pools).forEach(function (k) {
-      pools[k].sort(function (a, b) {
-        return (a.depthChartRank || 999) - (b.depthChartRank || 999);
+    /* A flex player ranked as a starter on two charts starts at the first
+       one the game fills; the other chart shows where they went. */
+    var lineup = startingLineup(team, DC_SLOTS);
+    var startedAt = {};
+    Object.keys(lineup).forEach(function (pos) {
+      lineup[pos].forEach(function (p) {
+        startedAt[p.id] = pos;
       });
     });
+    function startsAtFor(pos) {
+      var m = {};
+      pools[pos].slice(0, DC_SLOTS[pos]).forEach(function (p) {
+        if (startedAt[p.id] && startedAt[p.id] !== pos) m[p.id] = startedAt[p.id];
+      });
+      return m;
+    }
+    function grp(header, pos, labels) {
+      return _dcGrp(header, pools[pos], DC_SLOTS[pos], labels, pos, startsAtFor(pos));
+    }
 
     /* ── OL: three separate tiles — T, G, C ─────────────────────── */
-    var olHtml =
-      _dcGrp('T — LT / RT', pools['T'] || [], 2, ['LT', 'RT'], flex['T'] || []) +
-      _dcGrp('G — LG / RG', pools['G'] || [], 2, ['LG', 'RG'], flex['G'] || []) +
-      _dcGrp('C', pools['C'] || [], 1, [], flex['C'] || []);
+    var olHtml = grp('T — LT / RT', 'T', ['LT', 'RT']) + grp('G — LG / RG', 'G', ['LG', 'RG']) + grp('C', 'C', []);
 
     var sn = team.dc && team.dc.scheme ? ' · Scheme: ' + team.dc.scheme : '';
 
     var offHtml =
-      _dcGrp('QB', pools['QB'], 1, [], flex['QB']) +
-      olHtml +
-      _dcGrp('RB', pools['RB'], 1, [], flex['RB']) +
-      _dcGrp('WR — X / Y / Slot', pools['WR'], 3, WR_LBLS, flex['WR']) +
-      _dcGrp('TE', pools['TE'], 1, [], flex['TE']);
+      grp('QB', 'QB', []) + olHtml + grp('RB', 'RB', []) + grp('WR — X / Y / Slot', 'WR', WR_LBLS) + grp('TE', 'TE', []);
 
     var defHtml =
-      _dcGrp('EDGE — LE / RE', pools['EDGE'], 2, EDGE_LBLS, flex['EDGE']) +
-      _dcGrp('DT — Defensive Tackle', pools['DT'] || [], 2, [], flex['DT'] || []) +
-      _dcGrp('LB — WILL / MIKE / SAM', pools['LB'], 3, LB_LBLS, flex['LB']) +
-      _dcGrp('CB — LC / RC / SlotC', pools['CB'], 3, CB_LBLS, flex['CB']) +
-      _dcGrp('SS — Strong Safety', pools['SS'], 1, ['SS'], flex['SS']) +
-      _dcGrp('FS — Free Safety', pools['FS'], 1, ['FS'], flex['FS']);
+      grp('EDGE — LE / RE', 'EDGE', EDGE_LBLS) +
+      grp('DT — Defensive Tackle', 'DT', []) +
+      grp('LB — WILL / MIKE / SAM', 'LB', LB_LBLS) +
+      grp('CB — LC / RC / SlotC', 'CB', CB_LBLS) +
+      grp('SS — Strong Safety', 'SS', ['SS']) +
+      grp('FS — Free Safety', 'FS', ['FS']);
 
-    var stHtml = _dcGrp('K', pools['K'], 1, [], flex['K']) + _dcGrp('P', pools['P'], 1, [], flex['P']);
+    var stHtml = grp('K', 'K', []) + grp('P', 'P', []);
 
     setMainContent(
       '<h2>' +
@@ -518,7 +431,7 @@
         team.nickname +
         ' — Depth Chart</h2>' +
         '<p class="small" style="margin-bottom:14px">' +
-        '● = starter &nbsp;|&nbsp; ▲▼ = reorder &nbsp;|&nbsp; ' +
+        '● = starter &nbsp;|&nbsp; tap two players on a chart to swap them &nbsp;|&nbsp; ' +
         '<span style="color:var(--gold)">FLEX</span> = secondary position' +
         sn +
         '</p>' +
