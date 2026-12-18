@@ -282,7 +282,7 @@
         var tdp = endXp * d >= goalX * d;
         if (tdp) endXp = goalX + d * 3;
         var endYp = catchPt.y + side * Math.min(4, Math.max(0, gain - air) * 0.2);
-        ball.push({ t0: tThrow, t1: tCatch, from: qbSpot, to: catchPt, arc: depth === 'deep' ? 1 : 0.5 });
+        ball.push({ t0: tThrow, t1: tCatch, from: qbSpot, to: catchPt, arc: depth === 'deep' ? 1 : 0.5, pass: 1 });
         ball.push({ t0: tCatch, t1: 1, holder: target });
         if (gain - air > 0.5) O(target, endT, endXp, endYp);
         else O(target, Math.min(endT, tCatch + 0.12), endXp, endYp);
@@ -293,7 +293,7 @@
         if (a.fumble) text = 'Fumble';
       } else if (type === 'incomplete') {
         var miss = { x: catchPt.x + d * 2.5, y: catchPt.y + side * 1.5 };
-        ball.push({ t0: tThrow, t1: tCatch + 0.04, from: qbSpot, to: miss, arc: depth === 'deep' ? 1 : 0.5 });
+        ball.push({ t0: tThrow, t1: tCatch + 0.04, from: qbSpot, to: miss, arc: depth === 'deep' ? 1 : 0.5, pass: 1 });
         ball.push({ t0: tCatch + 0.04, t1: 1, rest: miss, bounce: d });
         fade = tCatch + 0.1;
         decideT = 2; /* nobody chases */
@@ -307,7 +307,7 @@
           ? { x: ownGoalX - d * 3, y: catchPt.y }
           : { x: catchPt.x - d * (a.ret || 0), y: catchPt.y - side * 3 };
         retEnd.x = clamp(retEnd.x, -8, 108);
-        ball.push({ t0: tThrow, t1: tCatch, from: qbSpot, to: catchPt, arc: 0.6 });
+        ball.push({ t0: tThrow, t1: tCatch, from: qbSpot, to: catchPt, arc: 0.6, pass: 1 });
         ball.push({ t0: tCatch, t1: 1, holder: 'd' + picker });
         D(picker, endT, retEnd.x, retEnd.y);
         O(target, endT, lerp(catchPt.x, retEnd.x, 0.8), retEnd.y + side * 1.5);
@@ -629,17 +629,98 @@
     if (pose.ball) football(g, 0.52 * r * k, cy - 0.35 * r, 0.3 * r, 0);
     g.restore();
   }
-  function football(g, x, y, rx, spin) {
+  /* The ball, drawn in the same cel-shaded look as the players: a dark
+     outline, flat tones lit from the upper left, a shine and white laces.
+     It is all shapes, so it stays sharp at any zoom. a turns the long
+     axis. roll turns the ball about that axis, the way a spiral does.
+     squash shortens it when it points toward or away from the camera. */
+  var BALL = {
+    line: '#1c0c06',
+    dark: '#3d1d11',
+    base: '#6a3b2a',
+    lite: '#8f5644',
+    shine: 'rgba(240,206,186,0.9)',
+    lace: '#f4efe8',
+    stitch: 'rgba(28,12,6,0.55)',
+  };
+  function ballShape(g, rx, ry) {
+    g.beginPath();
+    g.moveTo(-rx, 0);
+    g.bezierCurveTo(-rx * 0.84, -ry * 1.32, rx * 0.84, -ry * 1.32, rx, 0);
+    g.bezierCurveTo(rx * 0.84, ry * 1.32, -rx * 0.84, ry * 1.32, -rx, 0);
+    g.closePath();
+  }
+  function football(g, x, y, rx, a, roll, squash) {
     rx = Math.max(3, rx);
+    a = a || 0;
+    var ry = rx * 0.6,
+      len = Math.max(ry * 1.05, rx * (squash || 1));
     g.save();
     g.translate(x, y);
-    g.rotate(spin || 0);
-    orb(g, 0, 0, rx, rx * 0.6, [139, 76, 32]);
-    g.strokeStyle = 'rgba(255,255,255,0.9)';
-    g.lineWidth = Math.max(0.8, rx * 0.12);
+    g.rotate(a);
+    ballShape(g, len, ry);
+    g.fillStyle = BALL.base;
+    g.fill();
+    /* the light stays up and to the left on screen however the ball turns */
+    var lx = -0.6 * Math.cos(a) - 0.8 * Math.sin(a),
+      ly = 0.6 * Math.sin(a) - 0.8 * Math.cos(a);
+    g.save();
+    g.scale(lx < 0 ? 1 : -1, ly < 0 ? 1 : -1);
+    g.fillStyle = BALL.dark;
     g.beginPath();
-    g.moveTo(-rx * 0.3, 0);
-    g.lineTo(rx * 0.3, 0);
+    g.moveTo(-len, 0);
+    g.bezierCurveTo(-len * 0.84, ry * 1.32, len * 0.84, ry * 1.32, len, 0);
+    g.bezierCurveTo(len * 0.58, ry * 0.72, -len * 0.58, ry * 0.72, -len, 0);
+    g.fill();
+    g.fillStyle = BALL.lite;
+    g.beginPath();
+    g.moveTo(-len * 0.86, -ry * 0.22);
+    g.bezierCurveTo(-len * 0.5, -ry * 1.08, len * 0.38, -ry * 1.1, len * 0.78, -ry * 0.34);
+    g.bezierCurveTo(len * 0.3, -ry * 0.66, -len * 0.42, -ry * 0.62, -len * 0.86, -ry * 0.22);
+    g.fill();
+    if (rx >= 4) {
+      g.fillStyle = BALL.shine;
+      g.beginPath();
+      g.ellipse(-len * 0.38, -ry * 0.6, len * 0.17, ry * 0.11, -0.12, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+    /* the laces ride around the ball as it spins; z is how much they face us */
+    var th = (roll || 0) + 0.5,
+      ly2 = -ry * 0.9 * Math.sin(th),
+      z = Math.cos(th);
+    if (z > 0.12) {
+      var half = len * 0.32 * Math.sqrt(Math.max(0, 1 - (ly2 / ry) * (ly2 / ry)));
+      g.globalAlpha *= Math.min(1, (z - 0.12) * 3);
+      g.strokeStyle = BALL.lace;
+      g.lineCap = 'round';
+      g.lineWidth = Math.max(0.8, ry * 0.15);
+      g.beginPath();
+      g.moveTo(-half, ly2);
+      g.lineTo(half, ly2);
+      g.stroke();
+      if (rx >= 4.5) {
+        var tall = ry * 0.24 * z;
+        g.lineWidth = Math.max(0.6, ry * 0.09);
+        g.beginPath();
+        for (var i = 0; i < 5; i++) {
+          var sx = -half * 0.8 + (half * 1.6 * i) / 4;
+          g.moveTo(sx, ly2 - tall);
+          g.lineTo(sx, ly2 + tall);
+        }
+        g.stroke();
+        g.strokeStyle = BALL.stitch;
+        g.lineWidth = Math.max(0.4, ry * 0.05);
+        g.beginPath();
+        g.moveTo(-half, ly2 + ry * 0.1);
+        g.lineTo(half, ly2 + ry * 0.1);
+        g.stroke();
+      }
+    }
+    ballShape(g, len, ry);
+    g.strokeStyle = BALL.line;
+    g.lineJoin = 'round';
+    g.lineWidth = Math.max(0.7, rx * 0.09);
     g.stroke();
     g.restore();
   }
@@ -909,6 +990,13 @@
     while (lv + 1 < mips.length && f * sprDpr * (1 << (lv + 1)) <= 1) lv++;
     var src = mips[lv],
       q = 1 / (1 << lv);
+    var loose = pose.ball && !SPR_BALL[name] && name !== 'dive';
+    if (loose && name === 'runBack') {
+      /* running away from the camera: the ball is tucked against his chest,
+         right behind his belly, so his back hides it */
+      football(g, X, Y - lift - 1.3 * r, 0.3 * r, -Math.PI / 2);
+      loose = false;
+    }
     g.save();
     g.imageSmoothingEnabled = true;
     g.imageSmoothingQuality = 'high';
@@ -917,7 +1005,7 @@
     if (o.mirror) g.scale(-1, 1);
     g.drawImage(src, rc[0] * q, rc[1] * q, rc[2] * q, rc[3] * q, (-rc[2] * f) / 2, -rc[3] * f, rc[2] * f, rc[3] * f);
     g.restore();
-    if (pose.ball && !SPR_BALL[name] && name !== 'dive') {
+    if (loose) {
       var down = pose.fall || 0;
       football(
         g,
@@ -1141,6 +1229,29 @@
     if (this.onZoom) window.visualViewport.removeEventListener('resize', this.onZoom);
   };
 
+  /* A thrown ball points along its flight on screen, nose up as it climbs
+     and nose down as it drops, and spins about that line. It looks shorter
+     when it flies toward or away from the camera. */
+  Viewer.prototype.spiral = function (p, ball, X, Y) {
+    var e = 0.01;
+    var q = this.proj(ball.x + ball.vx * e, ball.y + ball.vy * e);
+    var h1 = ball.h + ball.vh * e;
+    var X1 = q.X,
+      Y1 = q.Y - (h1 * 3.5 + 1) * q.s - q.s * 0.12;
+    var dX = X1 - X,
+      dY = Y1 - Y,
+      s = this.proj(ball.x, ball.y).s;
+    var seen = Math.sqrt(dX * dX + dY * dY),
+      real = s * e * Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy + 12.25 * ball.vh * ball.vh);
+    return {
+      a: seen > 1e-6 ? Math.atan2(dY, dX) : 0,
+      /* about five turns a second: fast enough to read as a spiral, slow
+         enough that the frames don't blur it into a wobble */
+      roll: ball.tAir * (p ? p.dur : 1) * Math.PI * 2 * 5,
+      squash: real > 1e-6 ? clamp(seen / real, 0.62, 1) : 1,
+    };
+  };
+
   /* Where the ball is: h is its height (0 on the ground), holder is who
      carries it (an offense index, or 'd' and a defense index) */
   Viewer.prototype.ballAt = function (p, t, offPos, defPos) {
@@ -1173,6 +1284,12 @@
         h: Math.sin(Math.PI * u) * (s.arc || 0),
         air: true,
         spin: u * 9,
+        /* a pass flies nose first: how fast it moves per unit of t */
+        pass: !!s.pass,
+        vx: (s.to.x - s.from.x) / (s.t1 - s.t0 || 1),
+        vy: (s.to.y - s.from.y) / (s.t1 - s.t0 || 1),
+        vh: (Math.cos(Math.PI * u) * Math.PI * (s.arc || 0)) / (s.t1 - s.t0 || 1),
+        tAir: t - s.t0,
       };
     }
     return { x: p.x0, y: C, h: 0 };
@@ -1513,7 +1630,12 @@
         g.ellipse(bp.X + bp.s * 0.2, bp.Y, Math.max(2, bp.s * 0.35), Math.max(1, bp.s * 0.14), 0, 0, Math.PI * 2);
         g.fill();
         g.globalAlpha = fadeOut;
-        football(g, bp.X, bp.Y - up - bp.s * 0.12, bp.s * 0.32, (ball.spin || 0) * 0.35 - 0.3);
+        var bx = bp.X,
+          by = bp.Y - up - bp.s * 0.12;
+        if (ball.pass) {
+          var pose = self.spiral(p, ball, bx, by);
+          football(g, bx, by, bp.s * 0.32, pose.a, pose.roll, pose.squash);
+        } else football(g, bx, by, bp.s * 0.32, (ball.spin || 0) * 0.35 - 0.3);
         g.globalAlpha = 1;
       };
       if (ball && !ball.air) drawBall();
