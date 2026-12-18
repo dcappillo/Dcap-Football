@@ -236,8 +236,10 @@
     return list[list.length - 1];
   }
   /* Star players get the ball more: 70 OVR = 1.0, 80 = 1.5, 90 = 2.1 */
-  function talent(p, power) {
-    return Math.pow(Math.max(0.3, (ovr(p) - 40) / 30), power || 1.4);
+  function talent(p, power, pos) {
+    /* a flex player is worth what he rates at the spot he is playing */
+    var o = pos && typeof ovrAtPos === 'function' ? ovrAtPos(p, pos) : ovr(p);
+    return Math.pow(Math.max(0.3, (o - 40) / 30), power || 1.4);
   }
   function attr(p, key, fallback) {
     var g = p && p.granularAttrs;
@@ -247,7 +249,7 @@
 
   /* Healthy players at a position, in depth-chart order. Flex players
      (listed at the position as a secondary role) sit wherever the depth
-     chart ranks them there; a player starts at only one position. */
+     chart ranks them there. */
   function depth(team, pos, n, used) {
     var out = depthOrderAt(team, pos)
       .filter(function (p) {
@@ -261,30 +263,75 @@
   }
 
   /* ── Units: what each side brings to the matchup ─────────── */
+  /* How many players each group carries: starters, then backups */
+  var GROUP_SIZE = {
+    QB: 1,
+    RB: 3,
+    WR: 4,
+    TE: 2,
+    T: 2,
+    G: 2,
+    C: 1,
+    EDGE: 3,
+    DT: 4,
+    LB: 4,
+    CB: 4,
+    FS: 2,
+    SS: 2,
+    K: 1,
+    P: 1,
+  };
+  var GROUP_STARTERS = {
+    QB: 1,
+    RB: 1,
+    WR: 3,
+    TE: 1,
+    T: 2,
+    G: 2,
+    C: 1,
+    EDGE: 2,
+    DT: 2,
+    LB: 3,
+    CB: 3,
+    FS: 1,
+    SS: 1,
+    K: 1,
+    P: 1,
+  };
   function buildSide(team) {
-    var used = {};
-    var s = {
-      team: team,
-      QB: depth(team, 'QB', 1, used),
-      RB: depth(team, 'RB', 3, used),
-      WR: depth(team, 'WR', 4, used),
-      TE: depth(team, 'TE', 2, used),
-      T: depth(team, 'T', 2, used),
-      G: depth(team, 'G', 2, used),
-      C: depth(team, 'C', 1, used),
-      EDGE: depth(team, 'EDGE', 3, used),
-      DT: depth(team, 'DT', 4, used),
-      LB: depth(team, 'LB', 4, used),
-      CB: depth(team, 'CB', 4, used),
-      FS: depth(team, 'FS', 2, used),
-      SS: depth(team, 'SS', 2, used),
-      K: depth(team, 'K', 1, used),
-      P: depth(team, 'P', 1, used),
-    };
+    /* Starters exactly as the depth chart page shows them: a flex player
+       starts at only one position (the first one filled). */
+    var lineup = startingLineup(team, GROUP_STARTERS, isOut);
+    var startsAt = {};
+    Object.keys(lineup).forEach(function (g) {
+      lineup[g].forEach(function (p) {
+        startsAt[p.id] = g;
+      });
+    });
+    var s = { team: team, startsAt: startsAt };
+    var listed = {};
+    Object.keys(GROUP_SIZE).forEach(function (g) {
+      var list = (lineup[g] || []).slice();
+      var inList = {};
+      list.forEach(function (p) {
+        inList[p.id] = true;
+      });
+      /* Backups in depth-chart order. A flex player who starts somewhere else
+         still backs up here, so a slot receiver listed RB2 spells the RB. */
+      depthOrderAt(team, g).forEach(function (p) {
+        if (list.length >= GROUP_SIZE[g] || inList[p.id] || isOut(p)) return;
+        list.push(p);
+        inList[p.id] = true;
+      });
+      list.forEach(function (p) {
+        listed[p.id] = true;
+      });
+      s[g] = list;
+    });
     /* Next men up, for blowouts: the backups not already listed above */
     s.bench = {};
     ['QB', 'RB', 'WR', 'T', 'G', 'C', 'EDGE', 'DT', 'LB', 'CB'].forEach(function (g) {
-      s.bench[g] = depth(team, g, 1, used);
+      s.bench[g] = depth(team, g, 1, listed);
     });
     return rateSide(s);
   }
@@ -340,11 +387,17 @@
      Fatigue: each snap, a starting DT, EDGE or RB may take a breather and
      the next man up plays that snap. Lower stamina means more breathers. */
   var BLOWOUT_MARGIN = 21;
-  function backupsFirst(starters, n, bench) {
-    var a = starters || [];
-    return a.slice(n).concat(bench || [], a.slice(0, n));
-  }
   function blowoutSide(s) {
+    /* Garbage time rests the starters, so a flex player who starts at
+       another position does not lead the second unit here either. */
+    var startsAt = s.startsAt || {};
+    function backupsFirst(starters, n, bench, g) {
+      var a = starters || [];
+      var subs = a.slice(n).filter(function (p) {
+        return !startsAt[p.id] || startsAt[p.id] === g;
+      });
+      return subs.concat(bench || [], a.slice(0, n));
+    }
     var b = s.bench || {};
     function swapIn(group) {
       return (b[group] || []).concat(s[group]).slice(0, Math.max(s[group].length, 1));
@@ -354,18 +407,18 @@
       v[k] = s[k];
     });
     v.QB = b.QB && b.QB.length ? b.QB : s.QB;
-    v.RB = backupsFirst(s.RB, 1, b.RB);
-    v.WR = backupsFirst(s.WR, 2, b.WR);
-    v.TE = backupsFirst(s.TE, 1);
+    v.RB = backupsFirst(s.RB, 1, b.RB, 'RB');
+    v.WR = backupsFirst(s.WR, 2, b.WR, 'WR');
+    v.TE = backupsFirst(s.TE, 1, null, 'TE');
     v.T = swapIn('T');
     v.G = swapIn('G');
     v.C = swapIn('C');
-    v.EDGE = backupsFirst(s.EDGE, 2, b.EDGE);
-    v.DT = backupsFirst(s.DT, 2, b.DT);
-    v.LB = backupsFirst(s.LB, 3, b.LB);
-    v.CB = backupsFirst(s.CB, 3, b.CB);
-    v.FS = backupsFirst(s.FS, 1);
-    v.SS = backupsFirst(s.SS, 1);
+    v.EDGE = backupsFirst(s.EDGE, 2, b.EDGE, 'EDGE');
+    v.DT = backupsFirst(s.DT, 2, b.DT, 'DT');
+    v.LB = backupsFirst(s.LB, 3, b.LB, 'LB');
+    v.CB = backupsFirst(s.CB, 3, b.CB, 'CB');
+    v.FS = backupsFirst(s.FS, 1, null, 'FS');
+    v.SS = backupsFirst(s.SS, 1, null, 'SS');
     v.blowout = true;
     return rateSide(v);
   }
@@ -627,12 +680,19 @@
     function chooseTarget(s) {
       var list = [],
         w = [];
-      var slotW = { WR: [0.9, 0.75, 0.55, 0.2], TE: [0.6, 0.15], RB: [0.38, 0.12] };
+      var slotW = { WR: [0.9, 0.75, 0.55, 0.32], TE: [0.6, 0.15], RB: [0.38, 0.12] };
       Object.keys(slotW).forEach(function (g) {
         s[g].forEach(function (p, i) {
           if (slotW[g][i] == null) return;
+          /* a flex player listed in two groups is one target, at his bigger role */
+          var at = list.indexOf(p);
+          var wt = slotW[g][i] * talent(p, 1.3, g);
+          if (at >= 0) {
+            w[at] = Math.max(w[at], wt);
+            return;
+          }
           list.push(p);
-          w.push(slotW[g][i] * talent(p, 1.3));
+          w.push(wt);
         });
       });
       return list.length ? pick(list, w) : null;
@@ -643,7 +703,9 @@
       var rbW = [0.62, 0.3, 0.05];
       s.RB.forEach(function (p, i) {
         list.push(p);
-        w.push(rbW[i] * talent(p, 1.2));
+        /* a backup who starts somewhere else only spells the RB now and then */
+        var elsewhere = i > 0 && s.startsAt && s.startsAt[p.id] && s.startsAt[p.id] !== 'RB';
+        w.push(rbW[i] * talent(p, 1.2, 'RB') * (elsewhere ? 0.8 : 1));
       });
       if (s.QB[0]) {
         list.push(s.QB[0]);
@@ -662,7 +724,7 @@
         def[group].forEach(function (p, i) {
           if (weights[i] == null) return;
           list.push(p);
-          w.push(weights[i] * talent(p, 0.8));
+          w.push(weights[i] * talent(p, 0.8, group));
         });
       }
       if (onPass) {
@@ -703,7 +765,7 @@
         def[group].forEach(function (p, i) {
           if (weights[i] == null) return;
           list.push(p);
-          w.push(weights[i] * talent(p, 1.0));
+          w.push(weights[i] * talent(p, 1.0, group));
         });
       }
       push('EDGE', [1.3, 1.1, 0.45]);
@@ -720,7 +782,7 @@
         def[group].forEach(function (p, i) {
           if (weights[i] == null) return;
           list.push(p);
-          w.push(weights[i] * talent(p, 1.0));
+          w.push(weights[i] * talent(p, 1.0, group));
         });
       }
       push('CB', [1.2, 1.1, 0.7, 0.15]);
