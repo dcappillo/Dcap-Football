@@ -773,6 +773,18 @@
   /* ── 5. Position-Specific OVR ────────────────────────────── */
 
   function calcPosOVR(g, pos) {
+    var formula = formulaFor(pos);
+    var total = 0,
+      wsum = 0;
+    Object.keys(formula).forEach(function (k) {
+      total += (g[k] || 60) * formula[k];
+      wsum += formula[k];
+    });
+    return Math.round(total / wsum);
+  }
+
+  /** The POS_OVR weights for any roster slot name. */
+  function formulaFor(pos) {
     /* Normalise all roster slot variants → canonical POS_OVR key */
     if (pos === 'LT' || pos === 'RT') pos = 'T';
     if (pos === 'LG' || pos === 'RG') pos = 'G';
@@ -784,14 +796,77 @@
     if (pos === 'FB') pos = 'RB';
     /* T, G, C fall back to generic OL if no specific formula exists */
     if ((pos === 'T' || pos === 'G' || pos === 'C') && !POS_OVR[pos]) pos = 'OL';
-    var formula = POS_OVR[pos] || POS_OVR.LB;
-    var total = 0,
-      wsum = 0;
-    Object.keys(formula).forEach(function (k) {
-      total += (g[k] || 60) * formula[k];
-      wsum += formula[k];
+    return POS_OVR[pos] || POS_OVR.LB;
+  }
+
+  /* ── 5b. Flex players are real hybrids ──────────────────────
+     A flex player's rating at each secondary position sits 1 to 4
+     below his primary overall (never above it). Only the skills that
+     count at the secondary position and not at his primary one move,
+     so his primary overall stays exactly where it was. The gap is
+     fixed per player, so running this again (each load, each
+     offseason) just keeps him a hybrid as he grows or declines.   */
+  function fitFlexPlayer(p) {
+    if (!p || !p.positions || p.positions.length < 2 || !p.attributes) return false;
+    var g = window.initGranularAttrs(p);
+    var prim = p.positions[0];
+    var primF = formulaFor(prim);
+    var base = calcPosOVR(g, prim);
+    var seed = 0;
+    String(p.id)
+      .split('')
+      .forEach(function (ch) {
+        seed = (seed * 31 + ch.charCodeAt(0)) % 9973;
+      });
+    var changed = false;
+    p.positions.slice(1).forEach(function (pos, i) {
+      var f = formulaFor(pos);
+      var keys = Object.keys(f).filter(function (k) {
+        return !primF[k];
+      });
+      if (!keys.length) return;
+      var want = base - (1 + ((seed + i) % 4));
+      var hi = Math.min(99, base + 3);
+      for (var guard = 0; guard < 400; guard++) {
+        var cur = calcPosOVR(g, pos);
+        var dir = cur < want ? 1 : cur > base ? -1 : 0;
+        if (!dir) break;
+        /* Raise the weakest skill first, or lower the strongest */
+        var pick = null;
+        keys.forEach(function (k) {
+          var v = g[k] || 60;
+          if (dir > 0 ? v >= hi : v <= 40) return;
+          if (!pick || (dir > 0 ? v < (g[pick] || 60) : v > (g[pick] || 60))) pick = k;
+        });
+        if (!pick) break;
+        g[pick] = (g[pick] || 60) + dir;
+        changed = true;
+      }
     });
-    return Math.round(total / wsum);
+    if (changed) {
+      var comp = deriveComposites(g);
+      p.attributes.athleticism = comp.athleticism;
+      p.attributes.intelligence = comp.intelligence;
+      p.attributes.toughness = comp.toughness;
+      p.attributes.discipline = comp.discipline;
+    }
+    return changed;
+  }
+
+  /** Fit every flex player in the league and free agency. */
+  function fitAllFlexPlayers() {
+    if (typeof league === 'undefined' || !league) return 0;
+    var n = 0;
+    listAllTeams(league).forEach(function (t) {
+      (t.roster || []).forEach(function (p) {
+        if (fitFlexPlayer(p)) n++;
+      });
+    });
+    if (typeof freeAgents !== 'undefined' && Array.isArray(freeAgents))
+      freeAgents.forEach(function (p) {
+        if (fitFlexPlayer(p)) n++;
+      });
+    return n;
   }
 
   /* ── 6. Granular Attribute Generation (lazy, cached) ─────── */
@@ -1136,6 +1211,8 @@
   window.POS_BIAS = POS_BIAS;
   window.ATTR_LABELS = ATTR_LABELS;
   window.deriveComposites = deriveComposites;
+  window.fitFlexPlayer = fitFlexPlayer;
+  window.fitAllFlexPlayers = fitAllFlexPlayers;
   window.POS_OVR = POS_OVR;
 
   /* ── 10. Init all players at startup ─────────────────────── */

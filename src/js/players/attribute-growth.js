@@ -208,6 +208,7 @@
     if (typeof window.calcPosOVR === 'function' && player.granularAttrs) {
       player.attributes.overall = window.calcPosOVR(player.granularAttrs, pos);
     }
+    if (typeof window.fitFlexPlayer === 'function') window.fitFlexPlayer(player);
     if (typeof refreshComposites === 'function') refreshComposites(player);
   }
 
