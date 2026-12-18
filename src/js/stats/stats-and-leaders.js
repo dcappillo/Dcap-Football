@@ -1,3 +1,23 @@
+/* NFL passer rating from completions, attempts, yards, TDs and interceptions.
+   Each of the four parts is held between 0 and 2.375; a perfect game is 158.3. */
+window.passerRating = function (s) {
+  var att = (s && s.passAttempts) || 0;
+  if (!att) return null;
+  function part(v) {
+    return Math.max(0, Math.min(2.375, v));
+  }
+  var a = part(((s.passCompletions || 0) / att - 0.3) * 5);
+  var b = part(((s.passingYards || 0) / att - 3) * 0.25);
+  var c = part(((s.passingTD || 0) / att) * 20);
+  var d = part(2.375 - ((s.interceptionsThrown || 0) / att) * 25);
+  return (Math.round(((a + b + c + d) / 6) * 1000) / 10).toFixed(1);
+};
+/* Yards per carry to one decimal, or null with no carries */
+window.yardsPerCarry = function (s) {
+  var att = (s && s.rushAttempts) || 0;
+  return att ? (Math.round(((s.rushingYards || 0) / att) * 10) / 10).toFixed(1) : null;
+};
+
 /* ============================================================
    STATS + LEADERS (from Phase 3)
    ============================================================ */
@@ -334,12 +354,14 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
     /* Offense */
     var qbs = players.filter(function (p) {
       var s = gs(p);
-      return p.positions[0] === 'QB' && ((s.passingYards || 0) > 0 || (s.passingTD || 0) > 0);
+      return (
+        p.positions[0] === 'QB' && ((s.passAttempts || 0) > 0 || (s.passingYards || 0) > 0 || (s.passingTD || 0) > 0)
+      );
     });
     var rushers = players
       .filter(function (p) {
         var s = gs(p);
-        return (s.rushingYards || 0) > 0 || (s.rushingTD || 0) > 0;
+        return (s.rushAttempts || 0) > 0 || (s.rushingYards || 0) > 0 || (s.rushingTD || 0) > 0;
       })
       .sort(function (a, b) {
         return (gs(b).rushingYards || 0) - (gs(a).rushingYards || 0);
@@ -348,7 +370,7 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
     var receivers = players
       .filter(function (p) {
         var s = gs(p);
-        return (s.receivingYards || 0) > 0 || (s.receivingTD || 0) > 0;
+        return (s.receptions || 0) > 0 || (s.receivingYards || 0) > 0 || (s.receivingTD || 0) > 0;
       })
       .sort(function (a, b) {
         return (gs(b).receivingYards || 0) - (gs(a).receivingYards || 0);
@@ -393,7 +415,9 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
         '</span></td>' +
         cols
           .map(function (c) {
-            return '<td style="text-align:right;font-size:14px">' + (s[c.key] || 0) + '</td>';
+            /* a column can work its number out (rating, yards per carry) */
+            var v = c.calc ? c.calc(s) : s[c.key] || 0;
+            return '<td style="text-align:right;font-size:14px">' + (v == null ? '—' : v) + '</td>';
           })
           .join('') +
         '</tr>'
@@ -430,15 +454,21 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
 
     var inner =
       sect('Passing', qbs, [
+        { key: 'passCompletions', label: 'C' },
+        { key: 'passAttempts', label: 'A' },
         { key: 'passingYards', label: 'YDS' },
         { key: 'passingTD', label: 'TD' },
         { key: 'interceptionsThrown', label: 'INT' },
+        { label: 'RTG', calc: window.passerRating },
       ]) +
       sect('Rushing', rushers, [
+        { key: 'rushAttempts', label: 'ATT' },
         { key: 'rushingYards', label: 'YDS' },
+        { label: 'YPC', calc: window.yardsPerCarry },
         { key: 'rushingTD', label: 'TD' },
       ]) +
       sect('Receiving', receivers, [
+        { key: 'receptions', label: 'REC' },
         { key: 'receivingYards', label: 'YDS' },
         { key: 'receivingTD', label: 'TD' },
       ]) +

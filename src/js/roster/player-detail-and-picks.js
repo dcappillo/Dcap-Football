@@ -19,6 +19,10 @@
     var team = activeTeam();
     if (!team) return;
 
+    function dash(v) {
+      return v == null ? '—' : v;
+    }
+
     /* ── Non-kicker rows ── */
     var rows = team.roster
       .filter(function (p) {
@@ -40,6 +44,12 @@
           (s.gamesPlayed || 0) +
           '</td>' +
           '<td>' +
+          (s.passCompletions || 0) +
+          '</td>' +
+          '<td>' +
+          (s.passAttempts || 0) +
+          '</td>' +
+          '<td>' +
           (s.passingYards || 0) +
           '</td>' +
           '<td>' +
@@ -49,10 +59,22 @@
           (s.interceptionsThrown || 0) +
           '</td>' +
           '<td>' +
+          dash(window.passerRating ? window.passerRating(s) : null) +
+          '</td>' +
+          '<td>' +
+          (s.rushAttempts || 0) +
+          '</td>' +
+          '<td>' +
           (s.rushingYards || 0) +
           '</td>' +
           '<td>' +
+          dash(window.yardsPerCarry ? window.yardsPerCarry(s) : null) +
+          '</td>' +
+          '<td>' +
           (s.rushingTD || 0) +
+          '</td>' +
+          '<td>' +
+          (s.receptions || 0) +
           '</td>' +
           '<td>' +
           (s.receivingYards || 0) +
@@ -163,9 +185,9 @@
         ' — Player Stats</h2>' +
         '<p class="small">Season totals. Tap any row for full profile.</p>' +
         '<table><thead><tr><th>Name</th><th>Pos</th><th>G</th>' +
-        '<th>Pass Yds</th><th>Pass TD</th><th>INT</th>' +
-        '<th>Rush Yds</th><th>Rush TD</th>' +
-        '<th>Rec Yds</th><th>Rec TD</th>' +
+        '<th>C</th><th>A</th><th>Pass Yds</th><th>Pass TD</th><th>INT</th><th>RTG</th>' +
+        '<th>Rush Att</th><th>Rush Yds</th><th>YPC</th><th>Rush TD</th>' +
+        '<th>REC</th><th>Rec Yds</th><th>Rec TD</th>' +
         '<th>Tackles</th><th>Sacks</th><th>INT(D)</th>' +
         '</tr></thead><tbody>' +
         rows +
