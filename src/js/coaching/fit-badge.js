@@ -14,7 +14,7 @@ window.fitBadge = function (p, team) {
     label +
     ': ' +
     score +
-    '" style="font-size:11px;' +
+    '" style="font-size:13px;' +
     'font-weight:700;color:' +
     color +
     ';margin-left:4px;cursor:default">✦</span>'

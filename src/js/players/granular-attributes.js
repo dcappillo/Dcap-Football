@@ -931,13 +931,13 @@
       if (attrKey && gStart && gStart[attrKey] !== undefined) {
         var d = val - gStart[attrKey];
         if (d > 0)
-          deltaHtml = '<span style="font-size:9px;color:#4ade80;margin-left:3px;font-weight:700">+' + d + '</span>';
+          deltaHtml = '<span style="font-size:11px;color:#4ade80;margin-left:3px;font-weight:700">+' + d + '</span>';
         else if (d < 0)
-          deltaHtml = '<span style="font-size:9px;color:#f87171;margin-left:3px;font-weight:700">' + d + '</span>';
+          deltaHtml = '<span style="font-size:11px;color:#f87171;margin-left:3px;font-weight:700">' + d + '</span>';
       }
       return (
         '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
-        '<div style="width:118px;font-size:11px;color:var(--muted2);white-space:nowrap;flex-shrink:0">' +
+        '<div style="width:118px;font-size:13px;color:var(--muted2);white-space:nowrap;flex-shrink:0">' +
         label +
         '</div>' +
         '<div style="flex:1;height:5px;background:var(--surface3);border-radius:3px">' +
@@ -948,7 +948,7 @@
         ';border-radius:3px"></div>' +
         '</div>' +
         '<div style="display:flex;align-items:center;justify-content:flex-end;width:52px;flex-shrink:0">' +
-        '<span style="font-size:12px;font-weight:700;color:' +
+        '<span style="font-size:14px;font-weight:700;color:' +
         c +
         '">' +
         val +
@@ -962,7 +962,7 @@
     function groupCard(title, keys) {
       return (
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px">' +
-        '<div style="font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px">' +
+        '<div style="font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px">' +
         title +
         '</div>' +
         keys
@@ -977,7 +977,7 @@
     /* Composite ratings card */
     var compCard =
       '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px">' +
-      '<div style="font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px">Composite Ratings</div>' +
+      '<div style="font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin-bottom:10px">Composite Ratings</div>' +
       bar('Athleticism', comp.athleticism) +
       bar('Intelligence', comp.intelligence) +
       bar('Toughness', comp.toughness) +
@@ -995,15 +995,15 @@
           'background:' +
           (isPrim ? 'rgba(255,90,54,.12)' : 'transparent') +
           '">' +
-          '<span style="font-size:12px;color:' +
+          '<span style="font-size:14px;color:' +
           (isPrim ? 'var(--accent2)' : 'var(--muted2)') +
           ';font-weight:' +
           (isPrim ? '600' : '400') +
           '">' +
           pp +
-          (isPrim ? ' <span style="color:var(--gold);font-size:10px">★ primary</span>' : '') +
+          (isPrim ? ' <span style="color:var(--gold);font-size:12px">★ primary</span>' : '') +
           '</span>' +
-          '<span style="font-size:14px;font-weight:700;color:' +
+          '<span style="font-size:16px;font-weight:700;color:' +
           ovrColor(pOVR) +
           '">' +
           pOVR +
@@ -1015,8 +1015,8 @@
 
     var posCard =
       '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:10px">' +
-      '<div style="font-size:10px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin-bottom:6px">Overall by Position</div>' +
-      '<div style="font-size:11px;color:var(--muted);margin-bottom:10px">Converting a player changes which attrs count toward their OVR.</div>' +
+      '<div style="font-size:12px;font-weight:600;letter-spacing:1.2px;text-transform:uppercase;color:var(--accent2);margin-bottom:6px">Overall by Position</div>' +
+      '<div style="font-size:13px;color:var(--muted);margin-bottom:10px">Converting a player changes which attrs count toward their OVR.</div>' +
       posRows +
       '</div>';
 
@@ -1024,12 +1024,12 @@
       /* Back button */
       '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:12px">← Player Profile</button>' +
+        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Player Profile</button>' +
         /* Header */
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:22px;font-weight:700;color:var(--accent2);margin-bottom:2px">' +
         p.name +
         '</div>' +
-        '<div style="font-size:12px;color:var(--muted2);margin-bottom:16px">' +
+        '<div style="font-size:14px;color:var(--muted2);margin-bottom:16px">' +
         p.positions.join(' / ') +
         ' · Age ' +
         p.age +
@@ -1097,7 +1097,7 @@
       btn.onclick = function () {
         window.renderAttributesScreen(playerId);
       };
-      btn.style.cssText = 'flex:1;background:rgba(168,85,247,.15);border-color:#a855f7;color:#c084fc;font-size:12px';
+      btn.style.cssText = 'flex:1;background:rgba(168,85,247,.15);border-color:#a855f7;color:#c084fc;font-size:14px';
       btn.textContent = '📊 Attributes';
 
       /* Find the Cut/Trade actions flex row */

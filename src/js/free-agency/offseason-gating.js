@@ -73,7 +73,7 @@
       setMainContent(
         '<div class="welcome-hero">' +
           '<h2 style="color:#f87171">🚫 Signing Unavailable</h2>' +
-          '<p style="color:var(--muted2);font-size:13px">Player signings are only allowed during the offseason free agency period. Finish the regular season first.</p>' +
+          '<p style="color:var(--muted2);font-size:15px">Player signings are only allowed during the offseason free agency period. Finish the regular season first.</p>' +
           '<button onclick="renderFreeAgencyScreen()" style="margin-top:10px">← Back to Scouting</button>' +
           '</div>',
       );

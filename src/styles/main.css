@@ -64,7 +64,7 @@ html {
 body {
   margin: 0;
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 16px;
   background: var(--bg);
   color: var(--text);
   overflow: hidden;
@@ -148,7 +148,7 @@ header .header-brand:hover {
   color: var(--coral);
 }
 #seasonInfo {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted2);
   white-space: nowrap;
   overflow: hidden;
@@ -219,7 +219,7 @@ header .header-brand:hover {
   border: none;
   border-radius: 0;
   color: var(--muted2);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.2px;
   text-align: center;
@@ -282,7 +282,7 @@ header .header-brand:hover {
     flex: 0 0 auto;
     padding: 10px 4px;
     border-radius: var(--radius);
-    font-size: 12px;
+    font-size: 14px;
   }
   #capNav .tab:hover {
     background: var(--surface);
@@ -321,7 +321,7 @@ header .header-brand:hover {
 }
 #main h4 {
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -331,24 +331,24 @@ header .header-brand:hover {
 #main p {
   margin: 0 0 10px 0;
   line-height: 1.55;
-  font-size: 14px;
+  font-size: 16px;
 }
 #main ul {
   padding-left: 20px;
   color: var(--muted2);
-  font-size: 14px;
+  font-size: 16px;
 }
 #main li {
   margin-bottom: 4px;
 }
 .small {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted2);
 }
 
 /* ── FORM ELEMENTS ── */
 label {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted2);
   display: block;
   margin-bottom: 4px;
@@ -367,7 +367,7 @@ input:not([type]) {
   background-color: var(--surface2);
   color: var(--text);
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16px;
 }
 select {
   appearance: none;
@@ -398,7 +398,7 @@ button {
   background: var(--surface2);
   color: var(--text);
   font-family: var(--font);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   cursor: pointer;
   text-align: center;
@@ -458,7 +458,7 @@ td button,
   width: auto;
   min-height: 30px;
   padding: 4px 10px;
-  font-size: 12px;
+  font-size: 14px;
   margin-bottom: 0;
 }
 
@@ -499,7 +499,7 @@ td button,
   border: 1px solid var(--border-strong);
   background: var(--surface);
   color: var(--muted2);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -514,7 +514,7 @@ td button,
   color: var(--ink);
 }
 .chip .count {
-  font-size: 11px;
+  font-size: 13px;
   opacity: 0.7;
 }
 
@@ -533,14 +533,14 @@ td button,
 .cap-filter .chip {
   min-height: 32px;
   padding: 5px 12px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .ovr-legend {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: 0 0 12px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted2);
 }
 .ovr-legend span::before {
@@ -566,7 +566,7 @@ td button,
   background: var(--tc, var(--surface3));
   color: var(--tct, #fff);
   font-family: var(--font-cond);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 800;
   letter-spacing: 0.2px;
   line-height: 1;
@@ -575,13 +575,13 @@ td button,
 .tbadge.md {
   width: 36px;
   height: 36px;
-  font-size: 12px;
+  font-size: 14px;
   margin-right: 0;
 }
 .tbadge.lg {
   width: 52px;
   height: 52px;
-  font-size: 17px;
+  font-size: 18px;
   margin-right: 0;
 }
 
@@ -598,7 +598,7 @@ td button,
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 th {
@@ -606,7 +606,7 @@ th {
   padding: 10px 10px;
   text-align: left;
   font-family: var(--font);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
@@ -640,7 +640,7 @@ tr[onclick]:focus-visible {
   display: inline-block;
   padding: 2px 9px;
   border-radius: 99px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   background: var(--surface3);
   color: var(--muted2);
@@ -666,7 +666,7 @@ tr[onclick]:focus-visible {
   margin: 0 0 6px 0;
 }
 .welcome-hero p {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--muted2);
   margin: 0;
 }
@@ -731,7 +731,7 @@ tr[onclick]:focus-visible {
   min-width: 0;
 }
 .hero-eyebrow {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -757,7 +757,7 @@ tr[onclick]:focus-visible {
   line-height: 1;
 }
 .hero-record span {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted2);
 }
 
@@ -772,7 +772,7 @@ tr[onclick]:focus-visible {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -796,7 +796,7 @@ tr[onclick]:focus-visible {
 }
 .matchup-side .nm {
   font-family: var(--font-cond);
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -808,7 +808,7 @@ tr[onclick]:focus-visible {
 }
 .matchup-vs {
   font-family: var(--font-brand);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--muted);
 }
 .cmp {
@@ -817,13 +817,13 @@ tr[onclick]:focus-visible {
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
 }
 .cmp .lbl {
   grid-column: 1 / -1;
   text-align: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -859,7 +859,7 @@ tr[onclick]:focus-visible {
 }
 .odds {
   text-align: center;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   margin-top: 10px;
   color: var(--muted2);
@@ -875,7 +875,7 @@ tr[onclick]:focus-visible {
 .hero-actions button {
   margin: 0;
   min-height: 50px;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
 }
 .hero-actions .btn-primary {
@@ -885,7 +885,7 @@ tr[onclick]:focus-visible {
 }
 .hero-note {
   text-align: center;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted2);
   margin-top: 10px;
 }
@@ -911,7 +911,7 @@ tr[onclick]:focus-visible {
   background: none;
   border: none;
   color: var(--muted2);
-  font-size: 13px;
+  font-size: 15px;
 }
 #main .see-all:hover {
   color: var(--cream);
@@ -955,7 +955,7 @@ tr[onclick]:focus-visible {
   background: var(--surface2);
 }
 .tile .tile-k {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.8px;
   text-transform: uppercase;
@@ -968,7 +968,7 @@ tr[onclick]:focus-visible {
   line-height: 1;
 }
 .tile .tile-s {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted2);
   font-weight: 500;
 }
@@ -988,7 +988,7 @@ tr[onclick]:focus-visible {
   gap: 10px;
   padding: 11px 14px;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: 16px;
 }
 .list-row:last-child {
   border-bottom: none;
@@ -1021,7 +1021,7 @@ tr[onclick]:focus-visible {
   border-radius: 8px;
   font-family: var(--font-cond);
   font-weight: 800;
-  font-size: 15px;
+  font-size: 16px;
   flex-shrink: 0;
 }
 .result-pill.w {
@@ -1039,7 +1039,7 @@ tr[onclick]:focus-visible {
 
 /* ── GAME RESULTS ── */
 .results-label {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -1074,7 +1074,7 @@ tr[onclick]:focus-visible {
   display: flex;
   align-items: center;
   min-width: 0;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
 }
 .game-team .nm {
@@ -1112,7 +1112,7 @@ tr[onclick]:focus-visible {
   color: var(--muted);
 }
 .game-pts .sep {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--muted);
 }
 .game-more {
@@ -1123,7 +1123,7 @@ tr[onclick]:focus-visible {
 }
 .game-toggle {
   display: block;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   text-align: center;
   padding: 0 0 8px;
@@ -1137,7 +1137,7 @@ tr[onclick]:focus-visible {
   align-items: center;
   padding: 6px 14px;
   border-bottom: 1px solid var(--border);
-  font-size: 14px;
+  font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 .stat-line .a,
@@ -1155,7 +1155,7 @@ tr[onclick]:focus-visible {
 .stat-line .k {
   width: 120px;
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   letter-spacing: 0.6px;
   text-transform: uppercase;
   color: var(--muted);
@@ -1163,7 +1163,7 @@ tr[onclick]:focus-visible {
 
 /* ── FRANCHISE PICKER ── */
 .picker-div {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
@@ -1205,11 +1205,11 @@ tr[onclick]:focus-visible {
   margin-top: 4px;
 }
 .team-tile .nick {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted2);
 }
 .team-tile .pwr {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
 }
 
@@ -1239,7 +1239,7 @@ tr[onclick]:focus-visible {
   border-left: 4px solid var(--coral);
   padding: 12px 18px;
   border-radius: 10px;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   z-index: 99999;
   pointer-events: none;
@@ -1440,7 +1440,7 @@ tr[onclick]:focus-visible {
   background: var(--surface2);
   padding: 6px 10px;
   font-family: 'Barlow Condensed', sans-serif;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   letter-spacing: 1.5px;
   text-transform: uppercase;
@@ -1465,7 +1465,7 @@ tr[onclick]:focus-visible {
 .dc-rank {
   width: 18px;
   text-align: center;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   flex-shrink: 0;
 }
@@ -1475,7 +1475,7 @@ tr[onclick]:focus-visible {
 }
 .dc-name {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 500;
   white-space: nowrap;
   overflow: hidden;
@@ -1483,12 +1483,12 @@ tr[onclick]:focus-visible {
 }
 .dc-meta {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--muted2);
   margin-top: 1px;
 }
 .dc-badge {
-  font-size: 9px;
+  font-size: 11px;
   padding: 1px 5px;
   border-radius: 99px;
   font-weight: 600;
@@ -1519,7 +1519,7 @@ tr[onclick]:focus-visible {
   height: 18px;
   padding: 0;
   margin: 0;
-  font-size: 9px;
+  font-size: 11px;
   line-height: 18px;
   text-align: center;
   border-radius: 3px;
@@ -1541,7 +1541,7 @@ tr[onclick]:focus-visible {
 }
 .dc-section-label {
   font-family: 'Barlow Condensed', sans-serif;
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--muted2);
   letter-spacing: 1px;
@@ -1562,7 +1562,7 @@ tr[onclick]:focus-visible {
 }
 .sort-icon {
   margin-left: 4px;
-  font-size: 9px;
+  font-size: 11px;
   opacity: 0.35;
   font-style: normal;
 }
@@ -1610,7 +1610,7 @@ body.coach-open {
   color: var(--accent);
 }
 .cm-tagline {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--gold);
   border: 1px solid var(--gold);
   border-radius: 999px;
@@ -1637,7 +1637,7 @@ body.coach-open {
 .cm-badge {
   font-family: var(--font-cond);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 16px;
   border-radius: 6px;
   padding: 4px 7px;
   min-width: 44px;
@@ -1667,7 +1667,7 @@ body.coach-open {
   padding: 0 10px;
 }
 .cm-clock b {
-  font-size: 17px;
+  font-size: 18px;
 }
 .cm-clock span {
   font-size: 22px;
@@ -1677,7 +1677,7 @@ body.coach-open {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 17px;
+  font-size: 18px;
   color: var(--muted2);
 }
 .cm-sit b {
@@ -1687,7 +1687,7 @@ body.coach-open {
 }
 .cm-who {
   margin-left: auto;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 700;
   border-radius: 999px;
   padding: 2px 10px;
@@ -1717,7 +1717,7 @@ body.coach-open {
   justify-content: center;
   font-family: var(--font-cond);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 15px;
   writing-mode: vertical-rl;
   letter-spacing: 1px;
 }
@@ -1740,7 +1740,7 @@ body.coach-open {
   bottom: 2px;
   left: 3px;
   font-style: normal;
-  font-size: 11px;
+  font-size: 13px;
   color: rgba(255, 255, 255, 0.6);
 }
 .cm-los,
@@ -1801,7 +1801,7 @@ body.coach-open {
 .cm-play {
   display: flex;
   flex-direction: column;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--muted2);
   padding: 3px 0;
   border-bottom: 1px solid var(--border);
@@ -1811,7 +1811,7 @@ body.coach-open {
 }
 .cm-play.latest {
   color: var(--text);
-  font-size: 17px;
+  font-size: 18px;
 }
 .cm-play.big .cm-txt {
   color: var(--gold);
@@ -1825,11 +1825,11 @@ body.coach-open {
   font-style: italic;
 }
 .cm-pre {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .cm-tag {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--accent2);
 }
 .cm-head {
@@ -1866,10 +1866,10 @@ body.coach-open {
   cursor: pointer;
 }
 #coachMode .cm-card b {
-  font-size: 17px;
+  font-size: 18px;
 }
 #coachMode .cm-card span {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted2);
   line-height: 1.25;
 }
@@ -1887,7 +1887,7 @@ body.coach-open {
   margin-top: 10px;
 }
 #coachMode .cm-actions button {
-  font-size: 14px;
+  font-size: 16px;
   padding: 10px 4px;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -1898,7 +1898,7 @@ body.coach-open {
   width: 100%;
   border-collapse: collapse;
   margin: 6px 0 14px;
-  font-size: 16px;
+  font-size: 17px;
 }
 .cm-totals td,
 .cm-totals th {
@@ -1931,7 +1931,7 @@ body.coach-open {
   min-height: 0;
   margin: 0 0 0 auto;
   padding: 4px 10px;
-  font-size: 13px;
+  font-size: 15px;
   background: transparent;
   color: var(--muted2);
 }
@@ -1952,7 +1952,7 @@ body.coach-open {
   flex: 1 1 30%;
   width: auto;
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   padding: 10px 6px;
 }
 #coachMode .cm-watchbar .cm-wb-main {

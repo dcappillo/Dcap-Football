@@ -81,8 +81,8 @@
         var delta =
           p.seasonStartOVR !== undefined && ovr !== p.seasonStartOVR
             ? ovr > p.seasonStartOVR
-              ? ' <span style="color:#4ade80;font-size:9px">▲</span>'
-              : ' <span style="color:#f87171;font-size:9px">▼</span>'
+              ? ' <span style="color:#4ade80;font-size:11px">▲</span>'
+              : ' <span style="color:#f87171;font-size:11px">▼</span>'
             : '';
         var elId = 'tcp-' + side + '-' + p.id;
         return (
@@ -97,20 +97,20 @@
           'style="display:flex;align-items:center;gap:8px;padding:6px 10px;' +
           'cursor:pointer;border:1px solid transparent;border-radius:6px;' +
           'transition:background .12s,border-color .12s;margin-bottom:2px">' +
-          '<span class="tc-chk" style="font-size:13px;color:var(--accent2);' +
+          '<span class="tc-chk" style="font-size:15px;color:var(--accent2);' +
           'width:16px;flex-shrink:0">○</span>' +
           '<div style="flex:1;min-width:0">' +
-          '<div style="font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
+          '<div style="font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
           p.name +
           delta +
           '</div>' +
-          '<div style="font-size:10px;color:var(--muted2)">' +
+          '<div style="font-size:12px;color:var(--muted2)">' +
           p.positions[0] +
           ' · Age ' +
           p.age +
           '</div>' +
           '</div>' +
-          '<span style="font-size:12px;font-weight:700;color:' +
+          '<span style="font-size:14px;font-weight:700;color:' +
           ovrColor(ovr) +
           '">' +
           ovr +
@@ -127,7 +127,7 @@
         .map(function (pk) {
           var via =
             pk.origOwner !== teamId
-              ? ' <span style="color:var(--gold);font-size:9px">via ' +
+              ? ' <span style="color:var(--gold);font-size:11px">via ' +
                 ((getTeamById(pk.origOwner) || {}).nickname || '?') +
                 '</span>'
               : '';
@@ -146,26 +146,26 @@
             'style="display:flex;align-items:center;gap:8px;padding:6px 10px;' +
             'cursor:pointer;border:1px solid transparent;border-radius:6px;' +
             'transition:background .12s,border-color .12s;margin-bottom:2px">' +
-            '<span class="tc-chk" style="font-size:13px;color:var(--accent2);' +
+            '<span class="tc-chk" style="font-size:15px;color:var(--accent2);' +
             'width:16px;flex-shrink:0">○</span>' +
             '<div style="flex:1">' +
-            '<div style="font-size:12px;font-weight:500">Yr ' +
+            '<div style="font-size:14px;font-weight:500">Yr ' +
             pk.year +
             ' Rd ' +
             pk.round +
             via +
             '</div>' +
             (val
-              ? '<div style="font-size:10px;color:var(--muted2)">Trade value: ' + val.toLocaleString() + ' pts</div>'
+              ? '<div style="font-size:12px;color:var(--muted2)">Trade value: ' + val.toLocaleString() + ' pts</div>'
               : '') +
             '</div>' +
             '</div>'
           );
         })
-        .join('') || '<div style="font-size:11px;color:var(--muted);padding:6px 10px">No picks owned</div>';
+        .join('') || '<div style="font-size:13px;color:var(--muted);padding:6px 10px">No picks owned</div>';
 
     c.innerHTML =
-      '<div style="font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;' +
+      '<div style="font-size:13px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;' +
       'color:var(--accent2);margin:10px 0 4px">' +
       team.city +
       ' Players' +
@@ -177,7 +177,7 @@
       'border-radius:8px;padding:4px;background:var(--surface2)">' +
       playerRows +
       '</div>' +
-      '<div style="font-size:11px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;' +
+      '<div style="font-size:13px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;' +
       'color:var(--accent2);margin:10px 0 4px">' +
       team.city +
       ' Draft Picks' +

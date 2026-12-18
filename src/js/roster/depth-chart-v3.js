@@ -193,19 +193,19 @@
             ';line-height:1">' +
             def.pos +
             '</div>' +
-            '<div style="font-size:9px;color:var(--muted2);text-align:center;line-height:1.2">' +
+            '<div style="font-size:11px;color:var(--muted2);text-align:center;line-height:1.2">' +
             def.label +
             '</div>' +
-            '<div style="font-size:14px;font-weight:700;color:' +
+            '<div style="font-size:16px;font-weight:700;color:' +
             ovrColor(projOVR) +
             ';margin-top:3px">' +
             projOVR +
             '</div>' +
-            '<div style="font-size:9px;color:var(--muted)">' +
+            '<div style="font-size:11px;color:var(--muted)">' +
             projLabel +
             '</div>' +
             (isCurrent
-              ? '<div style="font-size:8px;font-weight:700;color:' + clr.text + ';letter-spacing:.5px">CURRENT</div>'
+              ? '<div style="font-size:11px;font-weight:700;color:' + clr.text + ';letter-spacing:.5px">CURRENT</div>'
               : '') +
             '</button>'
           );
@@ -215,7 +215,7 @@
 
     function sect(icon, label, color, borderColor, defs, cols) {
       return (
-        "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:10px;font-weight:600;" +
+        "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:12px;font-weight:600;" +
         'letter-spacing:1.5px;text-transform:uppercase;color:' +
         color +
         ';margin-bottom:8px;' +
@@ -254,18 +254,18 @@
     setMainContent(
       '<button onclick="renderPlayerDetail(\'' +
         playerId +
-        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:12px">← Player Profile</button>' +
+        '\')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Player Profile</button>' +
         '<div style="font-family:\'Barlow Condensed\',sans-serif;font-size:22px;font-weight:700;color:var(--accent2);margin-bottom:2px">Edit Position — ' +
         p.name +
         '</div>' +
-        '<div style="font-size:12px;color:var(--muted2);margin-bottom:4px">Current: <strong style="color:var(--text)">' +
+        '<div style="font-size:14px;color:var(--muted2);margin-bottom:4px">Current: <strong style="color:var(--text)">' +
         curPos +
         '</strong> · Age ' +
         p.age +
         ' · OVR <strong>' +
         p.attributes.overall +
         '</strong></div>' +
-        '<p style="font-size:12px;color:var(--muted);margin-bottom:18px">Each tile shows this player\'s projected OVR using only the attributes that matter at that position.</p>' +
+        '<p style="font-size:14px;color:var(--muted);margin-bottom:18px">Each tile shows this player\'s projected OVR using only the attributes that matter at that position.</p>' +
         sect('⚔', 'Offensive Line', '#4ade80', 'rgba(255,90,54,.3)', olDefs, 5) +
         sect('⚔', 'Other Offense', '#4ade80', 'rgba(255,90,54,.3)', offOther, 4) +
         sect('🛡', 'Defense', '#60a5fa', 'rgba(59,130,246,.3)', defDefs, 6) +
@@ -301,10 +301,10 @@
     var hasSel = !!window._dcSelectedId && !isSel;
     var rc =
       isStarter && label && label !== '●'
-        ? '<span style="color:var(--accent2);font-size:9px;font-weight:700">' + label + '</span>'
+        ? '<span style="color:var(--accent2);font-size:11px;font-weight:700">' + label + '</span>'
         : isStarter
           ? '<span style="color:var(--accent2)">●</span>'
-          : '<span style="color:var(--muted);font-size:11px">' + label + '</span>';
+          : '<span style="color:var(--muted);font-size:13px">' + label + '</span>';
     var selStyle = isSel
       ? 'background:var(--accent-dim);border-left:3px solid var(--accent);cursor:pointer'
       : 'cursor:pointer' + (hasSel ? ';opacity:.80' : '');
@@ -327,7 +327,7 @@
       p.name +
       '</span>' +
       (isSel
-        ? '<span class="dc-meta" style="color:var(--accent2);font-size:10px">✎ tap another to swap</span>'
+        ? '<span class="dc-meta" style="color:var(--accent2);font-size:12px">✎ tap another to swap</span>'
         : '<span class="dc-meta" style="color:' +
           ovrColor(ovr) +
           '">OVR ' +
@@ -337,7 +337,7 @@
           '</span>') +
       '</div>' +
       _tbadge(p) +
-      (isSel ? '<span style="color:var(--accent2);font-size:13px;padding:0 8px">✎</span>' : '') +
+      (isSel ? '<span style="color:var(--accent2);font-size:15px;padding:0 8px">✎</span>' : '') +
       '</div>'
     );
   }

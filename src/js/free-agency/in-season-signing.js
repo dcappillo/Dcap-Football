@@ -37,14 +37,14 @@
       'border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px">' +
       '<span style="font-size:20px;line-height:1.4">🏈</span>' +
       '<div style="flex:1">' +
-      '<div style="font-weight:600;color:#4ade80;font-size:13px">Mid-Season Free Agency</div>' +
-      '<div style="font-size:11px;color:var(--muted2);margin-top:3px;line-height:1.5">' +
+      '<div style="font-weight:600;color:#4ade80;font-size:15px">Mid-Season Free Agency</div>' +
+      '<div style="font-size:13px;color:var(--muted2);margin-top:3px;line-height:1.5">' +
       'Sign available free agents now — no CPU teams are competing for mid-season pickups. ' +
       "Cap space and the player's market value still apply. " +
       (wkStr ? '<br>' + wkStr + ' New free agents (expiring contracts) join the pool at season end.' : '') +
       '</div>' +
       '<button onclick="window.renderQuickRoster()" ' +
-      'style="margin-top:10px;width:auto;padding:5px 12px;font-size:11px;' +
+      'style="margin-top:10px;width:auto;padding:5px 12px;font-size:13px;' +
       'background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa">' +
       '👥 My Roster</button>' +
       '</div>' +
@@ -60,18 +60,18 @@
       'border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:flex-start;gap:12px">' +
       '<span style="font-size:20px;line-height:1.4">🏆</span>' +
       '<div>' +
-      '<div style="font-weight:600;color:#fbbf24;font-size:13px">Offseason Free Agency</div>' +
-      '<div style="font-size:11px;color:var(--muted2);margin-top:3px;line-height:1.5">' +
+      '<div style="font-weight:600;color:#fbbf24;font-size:15px">Offseason Free Agency</div>' +
+      '<div style="font-size:13px;color:var(--muted2);margin-top:3px;line-height:1.5">' +
       'You get the first look at this market. CPU teams sign players when you close free agency, ' +
       'so lock up the players you want now. If you offer less than a player asks, ' +
       'interested CPU teams can still outbid you.' +
       '</div>' +
       '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">' +
       '<button onclick="beginDraftPhase()" style="background:var(--accent-dim);' +
-      'border-color:var(--accent);color:var(--accent2);font-weight:600;width:auto;padding:6px 14px;font-size:12px">' +
+      'border-color:var(--accent);color:var(--accent2);font-weight:600;width:auto;padding:6px 14px;font-size:14px">' +
       '🎯 Close Free Agency &amp; Begin Draft →</button>' +
       '<button onclick="window.renderQuickRoster()" ' +
-      'style="width:auto;padding:6px 14px;font-size:12px;' +
+      'style="width:auto;padding:6px 14px;font-size:14px;' +
       'background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa">' +
       '👥 My Roster</button>' +
       '</div>' +
@@ -99,12 +99,12 @@
         var ovr = p.attributes ? p.attributes.overall : 70;
         var dev =
           p.devTrait && p.devTrait !== 'Normal'
-            ? ' <span style="font-size:9px;color:#facc15">' + p.devTrait + '</span>'
+            ? ' <span style="font-size:11px;color:#facc15">' + p.devTrait + '</span>'
             : '';
         var age = p.age || '—';
         var former =
           p.previousTeamId === userTeamId
-            ? ' <span style="font-size:9px;color:#60a5fa;border:1px solid #60a5fa;border-radius:4px;padding:0 4px">Your FA</span>'
+            ? ' <span style="font-size:11px;color:#60a5fa;border:1px solid #60a5fa;border-radius:4px;padding:0 4px">Your FA</span>'
             : '';
         var capHit = mv.capHitPerYear ? '$' + mv.capHitPerYear.toLocaleString() + '/yr' : '—';
 
@@ -113,7 +113,7 @@
           '<button onclick="renderNegotiationScreen(\'' +
           p.id +
           '\')" ' +
-          'style="font-size:11px;padding:4px 10px;background:rgba(34,197,94,.15);' +
+          'style="font-size:13px;padding:4px 10px;background:rgba(34,197,94,.15);' +
           'border-color:var(--accent);color:var(--accent2)">Sign</button>';
 
         return (
@@ -151,7 +151,7 @@
     }).length;
     var formerBanner =
       isOffseason && formerCount
-        ? '<div style="background:rgba(96,165,250,.08);border:1px solid #60a5fa;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:13px">' +
+        ? '<div style="background:rgba(96,165,250,.08);border:1px solid #60a5fa;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:15px">' +
           '<strong>' +
           formerCount +
           ' of your players</strong> hit free agency when their contracts expired. They are marked ' +
@@ -159,7 +159,7 @@
           'You need at least 37 players and every position filled to start the season.</div>'
         : '';
 
-    var emptyMsg = '<p style="color:var(--muted2);font-size:13px">No free agents currently available.</p>';
+    var emptyMsg = '<p style="color:var(--muted2);font-size:15px">No free agents currently available.</p>';
 
     setMainContent(
       '<h2>Free Agents</h2>' +
@@ -204,8 +204,8 @@
 
     var isOffseason = window.gmPhase === 'offseason';
     var competitionNote = isOffseason
-      ? '<div style="font-size:11px;color:#fbbf24;margin-bottom:10px">⚠️ CPU teams are also interested — offer above market value to win.</div>'
-      : '<div style="font-size:11px;color:#4ade80;margin-bottom:10px">✅ No competing offers mid-season — player evaluates your offer alone.</div>';
+      ? '<div style="font-size:13px;color:#fbbf24;margin-bottom:10px">⚠️ CPU teams are also interested — offer above market value to win.</div>'
+      : '<div style="font-size:13px;color:#4ade80;margin-bottom:10px">✅ No competing offers mid-season — player evaluates your offer alone.</div>';
 
     /* Set negotiation state for round-2 logic */
     if (typeof negotiationState !== 'undefined') {

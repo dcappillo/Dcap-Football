@@ -348,7 +348,7 @@
         '</span><span class="tile-s">Ending this year</span></button>',
     );
     tiles.push(
-      '<button class="tile" onclick="window.capGo&&capGo(\'team\',\'gameplan\')"><span class="tile-k">Gameplan</span><span class="tile-v" style="font-size:17px">' +
+      '<button class="tile" onclick="window.capGo&&capGo(\'team\',\'gameplan\')"><span class="tile-k">Gameplan</span><span class="tile-v" style="font-size:18px">' +
         _esc((document.getElementById('offPlaybook') || {}).value || 'Set it') +
         '</span><span class="tile-s">Offense</span></button>',
     );

@@ -48,7 +48,7 @@ window.startNewGame = function () {
     '<div style="max-width:400px;margin:60px auto;text-align:center;padding:24px">' +
       '<div style="font-size:44px;margin-bottom:12px">🏈</div>' +
       '<h2 style="margin-bottom:8px">Start New Game?</h2>' +
-      '<p style="color:var(--muted2);font-size:13px;margin-bottom:24px">' +
+      '<p style="color:var(--muted2);font-size:15px;margin-bottom:24px">' +
       'This resets your current franchise. Export your save first if you want to keep it.' +
       '</p>' +
       '<div style="display:flex;gap:10px;justify-content:center">' +
@@ -225,10 +225,10 @@ window.renderCoachCreation = function (teamId) {
       '<div style="font-size:26px;margin-bottom:6px">' +
       s.icon +
       '</div>' +
-      '<div style="font-weight:700;font-size:13px;color:var(--accent2);margin-bottom:4px">' +
+      '<div style="font-weight:700;font-size:15px;color:var(--accent2);margin-bottom:4px">' +
       s.label +
       '</div>' +
-      '<div style="font-size:11px;color:var(--muted2);line-height:1.5">' +
+      '<div style="font-size:13px;color:var(--muted2);line-height:1.5">' +
       s.desc +
       '</div>' +
       '</div>'
@@ -239,10 +239,10 @@ window.renderCoachCreation = function (teamId) {
     '<div style="max-width:540px;margin:0 auto">' +
       /* Back button */
       '<div style="display:flex;align-items:center;gap:10px;margin-bottom:20px">' +
-      '<button onclick="renderFranchisePicker()" style="width:auto;padding:5px 12px;font-size:12px">← Back</button>' +
+      '<button onclick="renderFranchisePicker()" style="width:auto;padding:5px 12px;font-size:14px">← Back</button>' +
       '<div>' +
       '<h2 style="margin:0">Head Coach Creation</h2>' +
-      '<div style="font-size:12px;color:var(--muted2)">' +
+      '<div style="font-size:14px;color:var(--muted2)">' +
       team.city +
       ' ' +
       team.nickname +
@@ -251,37 +251,37 @@ window.renderCoachCreation = function (teamId) {
       '</div>' +
       /* Name input */
       '<div style="margin-bottom:20px">' +
-      '<label style="display:block;font-size:12px;font-weight:600;color:var(--muted2);' +
+      '<label style="display:block;font-size:14px;font-weight:600;color:var(--muted2);' +
       'text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Coach Name</label>' +
       '<input id="coachNameInput" type="text" placeholder="Enter your coach\'s name" maxlength="40" ' +
       'style="width:100%;padding:10px 14px;border-radius:8px;border:1px solid var(--border);' +
-      'background:var(--surface2);color:var(--text);font-size:15px;box-sizing:border-box">' +
+      'background:var(--surface2);color:var(--text);font-size:16px;box-sizing:border-box">' +
       '</div>' +
       /* Custom Roster */
       '<div style="margin-bottom:24px;background:var(--surface);border:1px solid var(--border);' +
       'border-radius:10px;padding:14px 16px">' +
-      '<div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;' +
+      '<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;' +
       'color:var(--accent2);margin-bottom:10px">📋 League Roster</div>' +
-      '<div style="font-size:12px;color:var(--muted2);margin-bottom:10px;line-height:1.5">' +
+      '<div style="font-size:14px;color:var(--muted2);margin-bottom:10px;line-height:1.5">' +
       'Download the league roster as a CSV, edit names, positions, ages, attributes, Potential, dev traits ' +
       'or contracts in any spreadsheet, then import it before starting. Overall is recalculated from the ' +
       'attribute columns.' +
       '</div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">' +
       '<button onclick="window.downloadRosterTemplate()" ' +
-      'style="width:auto;padding:7px 14px;font-size:12px;font-weight:600;' +
+      'style="width:auto;padding:7px 14px;font-size:14px;font-weight:600;' +
       'background:rgba(59,130,246,.12);border-color:#3b82f6;color:#60a5fa">' +
       '📥 Download Roster Template' +
       '</button>' +
       '<button onclick="document.getElementById(\'_rosterFileInput\').click()" ' +
-      'style="width:auto;padding:7px 14px;font-size:12px;font-weight:600;' +
+      'style="width:auto;padding:7px 14px;font-size:14px;font-weight:600;' +
       'background:rgba(255,90,54,.12);border-color:var(--accent);color:var(--accent2)">' +
       '📂 Import Custom Roster' +
       '</button>' +
       '<input type="file" id="_rosterFileInput" accept=".csv,.tsv,.txt" style="display:none" ' +
       'onchange="window.importCustomRoster(this.files[0]);this.value=\'\'">' +
       '</div>' +
-      '<div id="_rosterImportBadge" style="font-size:12px;color:var(--accent2);display:' +
+      '<div id="_rosterImportBadge" style="font-size:14px;color:var(--accent2);display:' +
       (window._customRosterImported
         ? 'block" >✅ ' +
           window._customRosterImported.players +
@@ -293,7 +293,7 @@ window.renderCoachCreation = function (teamId) {
       '</div>' +
       /* Style selector */
       '<div style="margin-bottom:24px">' +
-      '<label style="display:block;font-size:12px;font-weight:600;color:var(--muted2);' +
+      '<label style="display:block;font-size:14px;font-weight:600;color:var(--muted2);' +
       'text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px">Coaching Style</label>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
       styleCards +
@@ -501,7 +501,7 @@ function importProblemsHtml(errors, warnings) {
     );
   if (!items.length) return '';
   var shown = items.slice(0, 8).join('') + (items.length > 8 ? '<li>…and ' + (items.length - 8) + ' more</li>' : '');
-  return '<ul style="margin:6px 0 0;padding-left:18px;font-size:11px;text-align:left">' + shown + '</ul>';
+  return '<ul style="margin:6px 0 0;padding-left:18px;font-size:13px;text-align:left">' + shown + '</ul>';
 }
 window.importProblemsHtml = importProblemsHtml;
 

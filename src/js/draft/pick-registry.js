@@ -233,7 +233,7 @@
       'background:rgba(0,0,0,.25);border:1px solid ' +
       color +
       ';' +
-      'border-radius:99px;padding:2px 8px;font-size:10px;' +
+      'border-radius:99px;padding:2px 8px;font-size:12px;' +
       'font-weight:600;color:' +
       color +
       ';white-space:nowrap;cursor:pointer" ' +
@@ -287,13 +287,13 @@
               'padding:4px 8px;border-bottom:1px solid rgba(30,45,71,.4);' +
               (starter ? 'background:rgba(255,90,54,.07)' : '') +
               '">' +
-              '<span style="font-size:10px;color:var(--muted);width:14px">' +
+              '<span style="font-size:12px;color:var(--muted);width:14px">' +
               (starter ? '●' : i + 1) +
               '</span>' +
-              '<span style="flex:1;font-size:12px">' +
+              '<span style="flex:1;font-size:14px">' +
               p.name +
               '</span>' +
-              '<span style="font-size:11px;font-weight:600;color:' +
+              '<span style="font-size:13px;font-weight:600;color:' +
               ovc(ovr) +
               '">' +
               ovr +
@@ -305,7 +305,7 @@
         return (
           '<div style="margin-bottom:8px">' +
           '<div style="display:flex;justify-content:space-between;' +
-          'background:var(--surface2);padding:4px 8px;font-size:10px;' +
+          'background:var(--surface2);padding:4px 8px;font-size:12px;' +
           'font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--accent2)">' +
           '<span>' +
           pos +
@@ -342,12 +342,12 @@
       '<div style="position:sticky;top:0;background:var(--surface);' +
       'border-bottom:1px solid var(--border);padding:12px 14px;' +
       'display:flex;align-items:center;justify-content:space-between;z-index:1">' +
-      "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:15px;" +
+      "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:16px;" +
       'font-weight:700;color:var(--accent2)">' +
       myTeam.nickname +
       ' Roster</span>' +
       '<button onclick="document.getElementById(\'_draftRosterModal\').remove()" ' +
-      'style="width:auto;padding:4px 10px;font-size:12px;' +
+      'style="width:auto;padding:4px 10px;font-size:14px;' +
       'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2)">← Back</button>' +
       '</div>' +
       '<div style="padding:10px 0">' +
@@ -387,7 +387,7 @@
       .map(function (p, i) {
         var dev =
           p.devTrait && p.devTrait !== 'Normal'
-            ? ' <span style="font-size:9px;color:#facc15">' + p.devTrait + '</span>'
+            ? ' <span style="font-size:11px;color:#facc15">' + p.devTrait + '</span>'
             : '';
         return (
           '<tr>' +
@@ -417,7 +417,7 @@
           '<td><button onclick="userDraftPlayer(\'' +
           p.id +
           '\')" ' +
-          'style="width:auto;padding:3px 10px;font-size:11px">Draft</button></td>' +
+          'style="width:auto;padding:3px 10px;font-size:13px">Draft</button></td>' +
           '</tr>'
         );
       })
@@ -458,11 +458,11 @@
         (pos ? "'" + pos + "'" : 'null') +
         ')" ' +
         'style="display:inline-flex;align-items:center;gap:3px;width:auto;padding:3px 9px;' +
-        'font-size:11px;margin-right:3px;white-space:nowrap;' +
+        'font-size:13px;margin-right:3px;white-space:nowrap;' +
         (active ? activeStyle : dimmed ? dimStyle : normStyle) +
         '">' +
         label +
-        '<span style="font-size:9px;opacity:.7">(' +
+        '<span style="font-size:11px;opacity:.7">(' +
         count +
         ')</span>' +
         '</button>'
@@ -497,13 +497,13 @@
             var ovr = p.attributes ? p.attributes.overall : 70;
             var dev =
               p.devTrait && p.devTrait !== 'Normal'
-                ? '<span style="font-size:9px;background:rgba(250,204,21,.2);color:#fde047;' +
+                ? '<span style="font-size:11px;background:rgba(250,204,21,.2);color:#fde047;' +
                   'padding:1px 5px;border-radius:3px;margin-left:4px">' +
                   p.devTrait +
                   '</span>'
                 : '';
             var rnd = p.draftedRound
-              ? '<span style="font-size:10px;color:var(--muted);white-space:nowrap">R' +
+              ? '<span style="font-size:12px;color:var(--muted);white-space:nowrap">R' +
                 p.draftedRound +
                 ' P' +
                 p.draftedPick +
@@ -512,15 +512,15 @@
             return (
               '<div style="display:flex;align-items:center;gap:8px;padding:7px 12px;' +
               'border-bottom:1px solid rgba(30,45,71,.4)">' +
-              '<span style="font-size:11px;font-weight:700;color:var(--accent2);min-width:30px">' +
+              '<span style="font-size:13px;font-weight:700;color:var(--accent2);min-width:30px">' +
               p.positions[0] +
               '</span>' +
-              '<span style="flex:1;font-size:12px">' +
+              '<span style="flex:1;font-size:14px">' +
               p.name +
               dev +
               '</span>' +
               rnd +
-              '<span style="font-size:12px;font-weight:700;color:' +
+              '<span style="font-size:14px;font-weight:700;color:' +
               ovrColor(ovr) +
               ';margin-left:6px">' +
               ovr +
@@ -529,7 +529,7 @@
             );
           })
           .join('')
-      : '<div style="padding:24px;text-align:center;color:var(--muted);font-size:13px">' +
+      : '<div style="padding:24px;text-align:center;color:var(--muted);font-size:15px">' +
         'No picks yet this draft.</div>';
 
     var existing = document.getElementById('_draftPicksModal');
@@ -549,18 +549,18 @@
       'border-bottom:1px solid var(--border);padding:12px 14px;' +
       'display:flex;align-items:center;justify-content:space-between;z-index:1">' +
       '<div>' +
-      "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:15px;" +
+      "<div style=\"font-family:'Barlow Condensed',sans-serif;font-size:16px;" +
       'font-weight:700;color:var(--accent2)">' +
       myTeam.nickname +
       ' Draft Picks</div>' +
-      '<div style="font-size:11px;color:var(--muted)">' +
+      '<div style="font-size:13px;color:var(--muted)">' +
       picks.length +
       ' player' +
       (picks.length !== 1 ? 's' : '') +
       ' drafted</div>' +
       '</div>' +
       '<button onclick="document.getElementById(\'_draftPicksModal\').remove()" ' +
-      'style="width:auto;padding:4px 10px;font-size:12px;' +
+      'style="width:auto;padding:4px 10px;font-size:14px;' +
       'background:var(--accent-dim);border-color:var(--accent);color:var(--accent2)">' +
       '← Back</button>' +
       '</div>' +
@@ -598,7 +598,7 @@
     if (pick && pick.origOwner !== pick.curOwner) {
       var origT = getTeamById(pick.origOwner);
       viaNote =
-        ' <span style="color:var(--gold);font-size:11px">(acquired from ' + (origT ? origT.nickname : '?') + ')</span>';
+        ' <span style="color:var(--gold);font-size:13px">(acquired from ' + (origT ? origT.nickname : '?') + ')</span>';
     }
 
     /* Team needs panel */
@@ -611,24 +611,24 @@
         '<div style="display:flex;align-items:center;justify-content:space-between;' +
         'margin-bottom:8px;flex-wrap:wrap;gap:6px">' +
         '<div>' +
-        "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:14px;" +
+        "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:16px;" +
         'font-weight:700;color:var(--accent2)">' +
         myTeam.nickname +
         ' Draft Needs</span>' +
-        '<span style="font-size:11px;color:var(--muted);margin-left:8px">' +
+        '<span style="font-size:13px;color:var(--muted);margin-left:8px">' +
         'Tap a need to filter prospects</span>' +
         '</div>' +
         '<div style="display:flex;gap:5px">' +
         '<button onclick="window.renderMyDraftPicks()" ' +
-        'style="width:auto;padding:4px 10px;font-size:11px;' +
+        'style="width:auto;padding:4px 10px;font-size:13px;' +
         'background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.5);color:#fde047">' +
         '🎯 My Picks</button>' +
         '<button onclick="window.renderQuickRoster()" ' +
-        'style="width:auto;padding:4px 10px;font-size:11px;' +
+        'style="width:auto;padding:4px 10px;font-size:13px;' +
         'background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa">' +
         '👥 Roster</button>' +
         '<button onclick="window.renderTradePickModal()" ' +
-        'style="width:auto;padding:4px 10px;font-size:11px;' +
+        'style="width:auto;padding:4px 10px;font-size:13px;' +
         'background:rgba(249,115,22,.15);border-color:#f97316;color:#fb923c">' +
         '🔄 Trade Pick</button>' +
         '</div>' +
@@ -642,20 +642,20 @@
         '<div style="background:var(--surface);border:1px solid var(--border);' +
         'border-radius:10px;padding:10px 14px;margin-bottom:12px;' +
         'display:flex;align-items:center;justify-content:space-between">' +
-        '<span style="font-size:12px;color:#4ade80">✅ ' +
+        '<span style="font-size:14px;color:#4ade80">✅ ' +
         myTeam.nickname +
         ' roster is fully built</span>' +
         '<div style="display:flex;gap:5px">' +
         '<button onclick="window.renderMyDraftPicks()" ' +
-        'style="width:auto;padding:4px 10px;font-size:11px;' +
+        'style="width:auto;padding:4px 10px;font-size:13px;' +
         'background:rgba(250,204,21,.12);border-color:rgba(250,204,21,.5);color:#fde047">' +
         '🎯 My Picks</button>' +
         '<button onclick="window.renderQuickRoster()" ' +
-        'style="width:auto;padding:4px 10px;font-size:11px;' +
+        'style="width:auto;padding:4px 10px;font-size:13px;' +
         'background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa">' +
         '👥 Roster</button>' +
         '<button onclick="window.renderTradePickModal()" ' +
-        'style="width:auto;padding:4px 10px;font-size:11px;' +
+        'style="width:auto;padding:4px 10px;font-size:13px;' +
         'background:rgba(249,115,22,.15);border-color:#f97316;color:#fb923c">' +
         '🔄 Trade Pick</button>' +
         '</div>' +
@@ -744,7 +744,7 @@
     var html =
       '<div class="welcome-hero">' +
       '<h2>✅ Draft Complete</h2>' +
-      '<p style="color:var(--muted2);font-size:13px">All 7 rounds finished. Rosters updated.</p>' +
+      '<p style="color:var(--muted2);font-size:15px">All 7 rounds finished. Rosters updated.</p>' +
       '<button onclick="typeof beginNewSeason===\'function\'&&beginNewSeason()" ' +
       'style="margin-top:10px;background:var(--accent-dim);border-color:var(--accent);color:var(--accent2);font-weight:600">' +
       '🏈 Start New Season →' +
@@ -798,13 +798,13 @@
       '<div style="position:sticky;top:0;background:var(--surface);' +
       'border-bottom:1px solid var(--border);padding:12px 14px;' +
       'display:flex;align-items:center;justify-content:space-between;z-index:1">' +
-      "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:15px;" +
+      "<span style=\"font-family:'Barlow Condensed',sans-serif;font-size:16px;" +
       'font-weight:700;color:var(--accent2)">📋 Draft Order — Round 1</span>' +
       '<button onclick="document.getElementById(\'_draftOrderModal\').remove()" ' +
-      'style="width:auto;padding:4px 10px;font-size:12px;' +
+      'style="width:auto;padding:4px 10px;font-size:14px;' +
       'background:var(--surface2);border-color:var(--border);color:var(--muted2)">× Close</button>' +
       '</div>' +
-      '<p style="font-size:11px;color:var(--muted2);margin:8px 12px 4px">' +
+      '<p style="font-size:13px;color:var(--muted2);margin:8px 12px 4px">' +
       'Worst record picks first. Traded picks show original owner.</p>' +
       '<table style="width:100%"><thead><tr>' +
       '<th>Pick</th><th>Team</th><th>Acquired From</th>' +
