@@ -455,6 +455,7 @@
       depth: passDepth,
       tKick: tKick,
       fgHold: type === 'fg' || type === 'xp',
+      kneel: type === 'kneel',
       tCatch: tCatchAt,
       tackleAt: carrier != null && decideT < 1 ? tackleAt : null,
       tackleT: Math.max(decideT + 0.08, Math.min(tackleT, endT)),
@@ -808,6 +809,7 @@
     qbScramble: 1,
     qbRun: 1,
     qbRoll: 1,
+    kneel: 1,
   };
 
   /* The quarterback's moment by moment: the snap, the drop, the set, the four beats of
@@ -884,10 +886,17 @@
       out.name = 'qbUnder';
       return out;
     }
+    if (pose.kneel && SPR && SPR.rects.kneel) {
+      /* victory formation: the QB down on a knee, ball tucked (Derek's Secure & Rise pose) */
+      out.name = 'kneel';
+      return out;
+    }
     if (pose.presnap) {
-      /* down in a three-point stance on the line, crouched and ready elsewhere */
+      /* down in a three-point stance on the line, crouched and ready elsewhere; a
+         shotgun QB stands tall in Derek's 3/4 view waiting for the snap */
       if (pose.line) out.name = 'stance';
-      else out.name = pose.role === 'qb' && pose.under ? 'qbUnder' : 'ready';
+      else if (pose.role === 'qb') out.name = pose.under ? 'qbUnder' : SPR && SPR.rects.qbStand ? 'qbStand' : 'ready';
+      else out.name = 'ready';
       return out;
     }
     if (pose.role === 'qb' && !pose.holdKick) {
@@ -1686,6 +1695,7 @@
           backward: vx * k < -0.6,
           presnap: !p || t < 0.08,
           holdKick: !!(p && p.fgHold && q.i === QB),
+          kneel: !!(p && p.kneel && q.i === QB && t > 0.26),
           holdT: p && p.fgHold && q.i === QB && p.tKick != null ? t - p.tKick : null,
           kick: p && p.tKick != null && q.i === RB && t > p.tKick - 0.3 ? t - p.tKick : null,
           ball: holder === q.key,
