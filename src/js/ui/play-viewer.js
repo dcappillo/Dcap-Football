@@ -1332,6 +1332,9 @@
   /* A thrown ball points along its flight on screen, nose up as it climbs
      and nose down as it drops, and spins about that line. It looks shorter
      when it flies toward or away from the camera. */
+  function spinRate(flightSec) {
+    return flightSec > 0 ? clamp(3 / flightSec, 5, 12) : 5;
+  }
   Viewer.prototype.spiral = function (p, ball, X, Y) {
     var e = 0.01;
     var q = this.proj(ball.x + ball.vx * e, ball.y + ball.vy * e);
@@ -1345,9 +1348,11 @@
       real = s * e * Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy + 12.25 * ball.vh * ball.vh);
     return {
       a: seen > 1e-6 ? Math.atan2(dY, dX) : 0,
-      /* about five turns a second: fast enough to read as a spiral, slow
-         enough that the frames don't blur it into a wobble */
-      roll: ball.tAir * (p ? p.dur : 1) * Math.PI * 2 * 5,
+      /* five turns a second on a long throw; a short, quick throw spins
+         up to twelve so it still turns over a few times in the air. Twelve is
+         about the most the four spiral views can show without it looking like
+         a wobble or spinning backward. */
+      roll: ball.tAir * (p ? p.dur : 1) * Math.PI * 2 * spinRate(ball.flight * (p ? p.dur : 1)),
       squash: real > 1e-6 ? clamp(seen / real, 0.62, 1) : 1,
     };
   };
@@ -1390,6 +1395,7 @@
         vy: (s.to.y - s.from.y) / (s.t1 - s.t0 || 1),
         vh: (Math.cos(Math.PI * u) * Math.PI * (s.arc || 0)) / (s.t1 - s.t0 || 1),
         tAir: t - s.t0,
+        flight: s.t1 - s.t0,
       };
     }
     return { x: p.x0, y: C, h: 0 };

@@ -168,7 +168,7 @@
         .join('');
       kickerSection =
         '<h3 style="margin:20px 0 6px;font-size:15px;letter-spacing:1px;text-transform:uppercase;color:var(--accent2)">Kickers</h3>' +
-        '<table><thead><tr>' +
+        '<table class="freeze-col"><thead><tr>' +
         '<th>Name</th><th>Pos</th><th>G</th>' +
         '<th>FG M/A</th><th>FG%</th>' +
         '<th>XP M/A</th><th>XP%</th>' +
@@ -184,7 +184,7 @@
         team.nickname +
         ' — Player Stats</h2>' +
         '<p class="small">Season totals. Tap any row for full profile.</p>' +
-        '<table><thead><tr><th>Name</th><th>Pos</th><th>G</th>' +
+        '<table class="freeze-col"><thead><tr><th>Name</th><th>Pos</th><th>G</th>' +
         '<th>C</th><th>A</th><th>Pass Yds</th><th>Pass TD</th><th>INT</th><th>RTG</th>' +
         '<th>Rush Att</th><th>Rush Yds</th><th>YPC</th><th>Rush TD</th>' +
         '<th>REC</th><th>Rec Yds</th><th>Rec TD</th>' +

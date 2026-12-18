@@ -200,6 +200,7 @@
     setTimeout(function () {
       var main = document.getElementById('main');
       if (!main) return;
+      addRenameButton(main, playerId);
 
       /* Only for players on the user's team */
       var onMyTeam = false;
@@ -241,4 +242,82 @@
       if (actionsRow) actionsRow.appendChild(btn);
     }, 150); /* last in the chain: cut(0) → resign(50) → attrs(100) → pos(150) */
   };
+
+  /* ── Rename any player from his page ───────────────────── */
+
+  function findAnyPlayer(playerId) {
+    var found = null;
+    function look(list) {
+      (list || []).forEach(function (x) {
+        if (!found && x && String(x.id) === String(playerId)) found = x;
+      });
+    }
+    listAllTeams(league).forEach(function (t) {
+      look(t.roster);
+    });
+    if (typeof freeAgents !== 'undefined') look(freeAgents);
+    if (typeof draftClass !== 'undefined') look(draftClass);
+    return found;
+  }
+
+  /* Past box scores keep the name a player had that day; bring them up to date */
+  function renameInGames(node, id, name, depth) {
+    if (!node || typeof node !== 'object' || depth > 4) return;
+    if (Array.isArray(node)) {
+      node.forEach(function (n) {
+        renameInGames(n, id, name, depth + 1);
+      });
+      return;
+    }
+    ['homePlayerStats', 'awayPlayerStats'].forEach(function (k) {
+      if (node[k] && node[k][id]) node[k][id].name = name;
+    });
+    Object.keys(node).forEach(function (k) {
+      var v = node[k];
+      if (v && typeof v === 'object' && k !== 'homePlayerStats' && k !== 'awayPlayerStats' && k !== 'roster')
+        renameInGames(v, id, name, depth + 1);
+    });
+  }
+
+  window.renamePlayer = function (playerId, newName) {
+    var p = findAnyPlayer(playerId);
+    var name = String(newName || '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/[<>"]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 40);
+    if (!p || !name || name === p.name) return false;
+    p.name = name;
+    if (typeof schedule !== 'undefined') renameInGames(schedule, p.id, name, 0);
+    if (window.playoffs) renameInGames(window.playoffs, p.id, name, 0);
+    return true;
+  };
+
+  function addRenameButton(main, playerId) {
+    if (main.querySelector('.rename-btn')) return;
+    var p = findAnyPlayer(playerId);
+    if (!p) return;
+    /* The name heading is the first element whose own text is his name */
+    var nameEl = null;
+    main.querySelectorAll('div, h2, h3').forEach(function (el) {
+      if (!nameEl && el.children.length === 0 && el.textContent.trim() === p.name) nameEl = el;
+    });
+    if (!nameEl) return;
+    var btn = document.createElement('button');
+    btn.className = 'rename-btn btn-sm';
+    btn.type = 'button';
+    btn.textContent = '✏️ Rename';
+    btn.setAttribute('aria-label', 'Rename ' + p.name);
+    btn.style.cssText = 'margin:6px 0 0;font-size:13px;padding:4px 10px';
+    btn.onclick = function () {
+      var next = window.prompt('New name for ' + p.name, p.name);
+      if (next == null) return;
+      if (window.renamePlayer(playerId, next)) {
+        if (typeof showToast === 'function') showToast('✏️ Renamed to ' + p.name, true);
+        window.renderPlayerDetail(playerId);
+      }
+    };
+    nameEl.insertAdjacentElement('afterend', btn);
+  }
 })();
