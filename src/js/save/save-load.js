@@ -135,7 +135,7 @@
           g = [],
           m = { val: f(0), position: e, index: 1 };
         for (n = 0; n < 3; n += 1) s[n] = n;
-        for (i = 0, a = Math.pow(2, 2), c = 1; c != a; )
+        for (i = 0, a = Math.pow(2, 2), c = 1; c != a;)
           ((p = m.val & m.position),
             (m.position >>= 1),
             0 == m.position && ((m.position = e), (m.val = f(m.index++))),
@@ -143,7 +143,7 @@
             (c <<= 1));
         switch (i) {
           case 0:
-            for (i = 0, a = Math.pow(2, 8), c = 1; c != a; )
+            for (i = 0, a = Math.pow(2, 8), c = 1; c != a;)
               ((p = m.val & m.position),
                 (m.position >>= 1),
                 0 == m.position && ((m.position = e), (m.val = f(m.index++))),
@@ -152,7 +152,7 @@
             l = String.fromCharCode(i);
             break;
           case 1:
-            for (i = 0, a = Math.pow(2, 16), c = 1; c != a; )
+            for (i = 0, a = Math.pow(2, 16), c = 1; c != a;)
               ((p = m.val & m.position),
                 (m.position >>= 1),
                 0 == m.position && ((m.position = e), (m.val = f(m.index++))),
@@ -163,11 +163,11 @@
           case 2:
             return '';
         }
-        for (s[3] = l, u = l, g.push(l); ; ) {
+        for (s[3] = l, u = l, g.push(l); ;) {
           if (m.index > o) {
             return '';
           }
-          for (i = 0, a = Math.pow(2, v), c = 1; c != a; )
+          for (i = 0, a = Math.pow(2, v), c = 1; c != a;)
             ((p = m.val & m.position),
               (m.position >>= 1),
               0 == m.position && ((m.position = e), (m.val = f(m.index++))),
@@ -175,7 +175,7 @@
               (c <<= 1));
           switch ((l = i)) {
             case 0:
-              for (i = 0, a = Math.pow(2, 8), c = 1; c != a; )
+              for (i = 0, a = Math.pow(2, 8), c = 1; c != a;)
                 ((p = m.val & m.position),
                   (m.position >>= 1),
                   0 == m.position && ((m.position = e), (m.val = f(m.index++))),
@@ -184,7 +184,7 @@
               ((s[d++] = String.fromCharCode(i)), (l = d - 1), h--);
               break;
             case 1:
-              for (i = 0, a = Math.pow(2, 16), c = 1; c != a; )
+              for (i = 0, a = Math.pow(2, 16), c = 1; c != a;)
                 ((p = m.val & m.position),
                   (m.position >>= 1),
                   0 == m.position && ((m.position = e), (m.val = f(m.index++))),

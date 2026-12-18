@@ -1,6 +1,6 @@
 # CapFootball
 
-**Play it:** [luminous-begonia-f68904.netlify.app](https://luminous-begonia-f68904.netlify.app/)
+**Play it:** [dcappillo.github.io/Dcap-Football](https://dcappillo.github.io/Dcap-Football/)
 
 A 32-team football general manager simulation that runs entirely in the browser. You take over a franchise, hire a head coach, and run it season after season: weekly game simulation, depth charts, trades, free agency, contracts and the salary cap, coaching staffs and schemes, injuries, a week-by-week playoff bracket, Black Monday, and a 7-round draft.
 
@@ -31,7 +31,7 @@ Refresh the browser after a rebuild to see changes.
 
 `.github/workflows/ci.yml` lints, checks formatting, tests and builds every push and pull request.
 
-The live game is hosted on Netlify. `netlify.toml` tells it to run `npm run build` and publish `dist/`, so every push to `main` redeploys, and every pull request gets its own preview link. `dist/` is a plain static site with relative asset paths, so GitHub Pages, Vercel or any static host works too.
+The live game is hosted on GitHub Pages. `.github/workflows/pages.yml` runs `npm run build` and publishes `dist/` on every push to `main`. `netlify.toml` still works for Netlify, which also gives each pull request its own preview link. `dist/` is a plain static site with relative asset paths, so GitHub Pages, Vercel or any static host works too.
 
 ## Project layout
 
