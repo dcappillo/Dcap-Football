@@ -72,6 +72,7 @@
   "js/sim/matchup-aware-stats.js",
   "js/ui/cap-shell.js",
   "js/ui/player-sprites.js",
+  "js/ui/ball-sprites.js",
   "js/ui/play-viewer.js",
   "js/ui/coach-mode.js",
   "js/save/autosave.js"
