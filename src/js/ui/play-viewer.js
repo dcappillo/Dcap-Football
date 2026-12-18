@@ -960,7 +960,87 @@
       };
       window.visualViewport.addEventListener('resize', this.onZoom);
     }
+    /* Pinch the field to zoom the camera in on the football */
+    this.zoom = savedZoom();
+    this.fx = null;
+    this.fy = null;
+    this.zoomedAt = 0;
+    this.listenZoom();
   }
+  var ZOOM_MAX = 6,
+    ZOOM_KEY = 'cap_watch_zoom';
+  function savedZoom() {
+    try {
+      var z = parseFloat(window.localStorage.getItem(ZOOM_KEY));
+      return z >= 1 ? Math.min(ZOOM_MAX, z) : 1;
+    } catch (e) {
+      return 1;
+    }
+  }
+  Viewer.prototype.setZoom = function (z) {
+    z = clamp(z, 1, ZOOM_MAX);
+    if (Math.abs(z - 1) < 0.04) z = 1;
+    this.zoom = z;
+    this.zoomedAt = Date.now();
+    try {
+      window.localStorage.setItem(ZOOM_KEY, String(Math.round(z * 100) / 100));
+    } catch (e) {
+      /* private mode: the zoom just isn't remembered */
+    }
+    if (!this.raf) this.draw();
+  };
+  /* True for a moment after a pinch, so lifting the fingers isn't taken as a tap */
+  Viewer.prototype.recentZoom = function () {
+    return Date.now() - this.zoomedAt < 400;
+  };
+  Viewer.prototype.listenZoom = function () {
+    var c = this.canvas,
+      self = this,
+      pinch = null;
+    if (!c.addEventListener) return;
+    /* one finger still scrolls the page; two fingers zoom the camera */
+    if (c.style) c.style.touchAction = 'pan-y';
+    function gap(ts) {
+      return Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY) || 1;
+    }
+    c.addEventListener(
+      'touchstart',
+      function (e) {
+        if (e.touches.length === 2) {
+          pinch = { d: gap(e.touches), z: self.zoom };
+          self.zoomedAt = Date.now();
+        }
+      },
+      { passive: true },
+    );
+    c.addEventListener(
+      'touchmove',
+      function (e) {
+        if (!pinch || e.touches.length !== 2) return;
+        if (e.cancelable) e.preventDefault();
+        self.setZoom((pinch.z * gap(e.touches)) / pinch.d);
+      },
+      { passive: false },
+    );
+    function end(e) {
+      if (pinch && e.touches.length < 2) {
+        pinch = null;
+        self.zoomedAt = Date.now();
+      }
+    }
+    c.addEventListener('touchend', end);
+    c.addEventListener('touchcancel', end);
+    /* a trackpad pinch on a computer arrives as ctrl + wheel */
+    c.addEventListener(
+      'wheel',
+      function (e) {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        self.setZoom(self.zoom * Math.exp(-e.deltaY * 0.01));
+      },
+      { passive: false },
+    );
+  };
   var Z_NEAR = 45,
     Z_RATE = 0.62;
   Viewer.prototype.resize = function () {
@@ -995,8 +1075,11 @@
     return { X: this.W / 2 + (x - this.cam) * s, Y: this.A + this.B / z, s: s };
   };
   Viewer.prototype.aim = function (x) {
-    var half = this.span / 2;
-    return clamp(x, -10 + half, 110 - half);
+    /* the camera may look a little past the end lines to keep the ball in the middle */
+    var z = this.zoom || 1,
+      half = this.span / 2 / z,
+      edge = 10;
+    return clamp(x, -10 - edge + half, 110 + edge - half);
   };
 
   /* Static picture before the next snap. st: {poss, yard, down, togo} or null */
@@ -1004,7 +1087,7 @@
     this.state = st;
     this.anim = null;
     this.big = opts && opts.final ? 'Final' : '';
-    if (st) this.cam = this.aim(absX(st.poss, st.yard) + (st.poss === 1 ? 6 : -6));
+    if (st) this.cam = this.aim(absX(st.poss, st.yard));
     this.draw();
   };
 
@@ -1014,7 +1097,7 @@
     var self = this;
     this.cancel();
     this.anim = { p: p, start: 0, t: 0, done: done, speed: speed || 1 };
-    this.cam = this.aim(p.x0 + p.d * 6);
+    this.cam = this.aim(p.x0);
     var first = true;
     function frame(now) {
       if (!self.anim) return;
@@ -1152,7 +1235,7 @@
     sky.addColorStop(0, '#0d1118');
     sky.addColorStop(1, '#232c3b');
     g.fillStyle = sky;
-    g.fillRect(0, 0, W, H);
+    g.fillRect(-W, -H, W * 3, H * 2);
     var left = this.cam - this.span * 1.6,
       right = this.cam + this.span * 1.6;
     for (var row = 0; row < 7; row++) {
@@ -1253,6 +1336,31 @@
     });
   };
 
+  /* Magnify the picture around the football. The window that shows stays
+     inside the normal picture, so near the end zones the ball sits off
+     center rather than showing past the end of the field. */
+  Viewer.prototype.zoomTo = function (b) {
+    var z = this.zoom || 1,
+      d = this.dpr || 1;
+    sprDpr = d * z;
+    if (z === 1 || !b) {
+      this.fx = this.fy = null;
+      this.ctx.setTransform(d, 0, 0, d, 0, 0);
+      return;
+    }
+    var bp = this.proj(b.x, b.y);
+    var up = b.air ? (b.h * 3.5 + 1) * bp.s : (b.h || 0) * 3.5 * bp.s;
+    var X = bp.X,
+      Y = bp.Y - up - bp.s * (b.held ? 1.1 : 0.12); /* a carried ball is up in his arms */
+    this.fx = X;
+    this.fy = Y;
+    var w = this.W / z,
+      h = this.H / z;
+    /* up into the sky for a high kick, but never below the near sideline */
+    var left = clamp(X - w / 2, 0, this.W - w),
+      top = clamp(Y - h / 2, -this.H * 0.6, this.H - h);
+    this.ctx.setTransform(d * z, 0, 0, d * z, -left * d * z, -top * d * z);
+  };
   Viewer.prototype.draw = function () {
     var g = this.ctx;
     if (!g) return;
@@ -1292,10 +1400,12 @@
         return f(tp);
       });
       ball = this.ballAt(p, t, offPos, defPos);
-      var want = this.aim(ball.x + p.d * 4);
-      this.cam += (want - this.cam) * 0.08;
+      /* keep the football in the middle of the picture */
+      this.cam = this.aim(ball.x);
     }
     var st = p ? { poss: p.poss, yard: p.yard } : this.state;
+    if (!p && st) this.cam = this.aim(absX(st.poss, st.yard));
+    this.zoomTo(p ? ball : st ? { x: absX(st.poss, st.yard), y: C, h: 0 } : null);
     this.drawField(p ? st : this.state);
     this.drawPosts();
 
@@ -1517,7 +1627,8 @@
       drawBall();
     }
 
-    /* A word on how the play ended */
+    /* A word on how the play ended, drawn at normal size over the zoomed picture */
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     var word = p && t > 0.7 ? p.big || p.text : this.big;
     if (word) {
       g.font = '800 ' + Math.round(clamp(W / 16, 16, 30)) + 'px system-ui, sans-serif';
