@@ -518,7 +518,7 @@ function renderTeamStats() {
       return b.teamStats.totalOffenseYards - a.teamStats.totalOffenseYards;
     });
 
-  html += `<table>
+  html += `<table class="freeze-col">
     <thead>
       <tr>
         <th>Team</th>

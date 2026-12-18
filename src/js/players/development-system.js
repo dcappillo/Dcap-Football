@@ -161,6 +161,7 @@
     var team = getTeamById(tid);
     if (!team) return;
     var space = team.salaryCap - team.capUsed;
+    var rosterMax = typeof ROSTER_MAX === 'number' ? ROSTER_MAX : 55;
 
     var rows = team.roster
       .slice()
@@ -262,6 +263,13 @@
         '-' +
         team.losses +
         (team.ties ? '-' + team.ties : '') +
+        ' &nbsp;|&nbsp; Players: <strong style="color:' +
+        (team.roster.length > rosterMax ? '#f87171' : 'var(--text)') +
+        '">' +
+        team.roster.length +
+        '/' +
+        rosterMax +
+        '</strong>' +
         ' &nbsp;|&nbsp; Cap: <strong style="color:' +
         (space < 0 ? '#f87171' : '#4ade80') +
         '">$' +
