@@ -86,6 +86,7 @@
         for (var i = 0; i < slot.count; i++) {
           var p = generatePlayer(slot.pos); /* pass pos for attribute gen */
           p.positions = generatePositionsForPlayer(slot.pos);
+          if (typeof window.fitFlexPlayer === 'function') window.fitFlexPlayer(p);
           team.roster.push(p);
           if (p.contract) team.capUsed += p.contract.capHitPerYear;
         }
