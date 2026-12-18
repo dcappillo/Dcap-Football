@@ -390,8 +390,9 @@
     if (useField && window.CapPlayViewer && window.CapPlayViewer.supported()) {
       var canvas = document.createElement('canvas');
       canvas.className = 'cm-canvas';
-      canvas.setAttribute('aria-label', 'Field showing each play. Tap to skip a play.');
+      canvas.setAttribute('aria-label', 'Field showing each play. Tap to skip a play, pinch to zoom.');
       canvas.addEventListener('click', function () {
+        if (viewer && viewer.recentZoom && viewer.recentZoom()) return;
         window.coachSkipPlay();
       });
       parts.field.appendChild(canvas);
