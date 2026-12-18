@@ -11,6 +11,69 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;800&family=Barlow:wght@400;500;600;700&family=Bungee&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles/main.css" />
+  <!-- Start-up guard: if the game file doesn't load or doesn't start, reload once
+       with a fresh copy, then show what went wrong instead of a blank page -->
+  <style>
+    .cap-boot { min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; color: #f4f1ea; font: 16px/1.5 system-ui, sans-serif; }
+    .cap-boot svg { width: 64px; height: 64px; }
+    .cap-boot h2 { margin: 0; font-size: 22px; }
+    .cap-boot p { margin: 0; color: #b3b3b3; max-width: 340px; }
+    .cap-boot code { font-size: 13px; color: #b3b3b3; word-break: break-word; }
+    .cap-boot button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #ff5a36; color: #fff; font: 600 17px system-ui, sans-serif; }
+  </style>
+  <script>
+    (function () {
+      var RETRY = 'retry';
+      var firstError = '';
+      var started = false;
+      function retried() {
+        return new RegExp('[?&]' + RETRY + '=').test(location.search);
+      }
+      var reloading = false;
+      function freshCopy() {
+        if (reloading) return;
+        reloading = true;
+        location.replace(location.pathname + '?' + RETRY + '=' + Date.now() + location.hash);
+      }
+      function showFailure(reason) {
+        var box = document.getElementById('capBoot');
+        if (!box) return;
+        box.innerHTML =
+          '<h2>Cap Football didn\u2019t start</h2>' +
+          '<p>' + reason + ' Your saved franchise is still in this browser.</p>' +
+          (firstError ? '<code></code>' : '') +
+          '<button type="button">Reload</button>';
+        if (firstError) box.querySelector('code').textContent = firstError;
+        box.querySelector('button').onclick = freshCopy;
+      }
+      function failed(reason) {
+        if (started) return;
+        if (!retried()) freshCopy();
+        else showFailure(reason);
+      }
+      window.addEventListener('error', function (e) {
+        if (!started && !firstError && e && e.message) firstError = e.message;
+      });
+      /* The game file couldn't be downloaded (dropped connection, or an update went live mid-load) */
+      window.__capScriptFailed = function () {
+        failed('The game file didn\u2019t finish downloading.');
+      };
+      /* Called once the home screen (or a resumed franchise) is on screen */
+      window.__capStarted = function () {
+        if (started) return;
+        started = true;
+        if (retried() && window.history && history.replaceState) {
+          history.replaceState(null, '', location.pathname + location.hash);
+        }
+      };
+      /* Safety net: the page finished loading but the game never drew anything */
+      window.addEventListener('load', function () {
+        setTimeout(function () {
+          if (!started && document.getElementById('capBoot')) failed('Something stopped the game while it was starting.');
+        }, 4000);
+      });
+    })();
+  </script>
 </head>
 <body>
 
@@ -166,7 +229,12 @@
     <h2 id="homeFranchiseName" hidden>Cap Football</h2>
     <select id="homeTeamSelect" onchange="window.onHomeTeamChange(this.value)" hidden aria-hidden="true" tabindex="-1"></select>
     <span id="injBadgeCount" hidden></span>
-    <div id="homeDashboard"></div>
+    <div id="homeDashboard">
+      <div class="cap-boot" id="capBoot" role="status">
+        <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#i-logo"/></svg>
+        <p>Loading Cap Football…</p>
+      </div>
+    </div>
   </div>
 </main>
 

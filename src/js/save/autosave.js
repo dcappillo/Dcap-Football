@@ -167,7 +167,11 @@
               window.showToast('Picked up where you left off', true);
             }
           } catch (e) {
-            /* a broken autosave just leaves the home screen up */
+            /* A copy this version can't read may have half-replaced the game before
+               failing. Set it aside (kept, not deleted) and reopen on a clean home screen. */
+            return setAside(rec).then(function () {
+              location.replace(location.pathname + location.hash);
+            });
           }
         })
         .catch(function () {})
@@ -176,6 +180,26 @@
         });
     }, 600);
   });
+
+  /* Move a copy that failed to load out of the way so the next open starts clean */
+  function setAside(rec) {
+    return openDb()
+      .then(function (db) {
+        return new Promise(function (resolve) {
+          var tx = db.transaction(STORE, 'readwrite');
+          var store = tx.objectStore(STORE);
+          store.put(rec, 'unreadable');
+          store.delete(KEY);
+          tx.oncomplete =
+            tx.onerror =
+            tx.onabort =
+              function () {
+                resolve();
+              };
+        });
+      })
+      .catch(function () {});
+  }
 
   /* For the save screen or tests: drop the browser copy */
   window.clearAutosave = function () {

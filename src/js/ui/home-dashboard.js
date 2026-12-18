@@ -405,6 +405,8 @@
       populateHomeSelect();
       var tid = (document.getElementById('homeTeamSelect') || {}).value;
       renderHomeDashboard(tid);
+      /* tell the start-up guard in index.html that the game is on screen */
+      if (typeof window.__capStarted === 'function') window.__capStarted();
     }, 500);
   });
 

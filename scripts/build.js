@@ -73,7 +73,10 @@ async function build({ dev = false } = {}) {
 
   const html = readSource('index.html')
     .replace('href="styles/main.css"', `href="assets/${cssName}"`)
-    .replace('<!-- @scripts -->', `<script src="assets/${jsName}"></script>`);
+    .replace(
+      '<!-- @scripts -->',
+      `<script src="assets/${jsName}" onerror="window.__capScriptFailed && __capScriptFailed()"></script>`,
+    );
 
   fs.rmSync(DIST, { recursive: true, force: true });
   fs.mkdirSync(path.join(DIST, 'assets'), { recursive: true });
