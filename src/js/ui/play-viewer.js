@@ -651,9 +651,100 @@
     g.bezierCurveTo(rx * 0.84, ry * 1.32, -rx * 0.84, ry * 1.32, -rx, 0);
     g.closePath();
   }
+  /* Derek's drawn football (ball-sprites.js). The side views s0 to s3 turn
+     through one spiral; the tilted views keep the light up and to the left
+     when the ball points another way. Shrunk copies keep it smooth at any size. */
+  var BSP = window.CapBallSprites || null;
+  var ballImg = null;
+  function ballSheet() {
+    if (!BSP || typeof Image === 'undefined' || typeof document === 'undefined') return null;
+    if (!ballImg) {
+      ballImg = new Image();
+      ballImg.src = BSP.src;
+    }
+    if (!(ballImg.complete && ballImg.naturalWidth)) return null;
+    if (!ballImg._mips) {
+      var mips = [ballImg],
+        m = ballImg;
+      while (m.width > 128 && mips.length < 5) {
+        var n = document.createElement('canvas');
+        var nx = n.getContext ? n.getContext('2d') : null;
+        if (!nx) break;
+        n.width = Math.ceil(m.width / 2);
+        n.height = Math.ceil(m.height / 2);
+        nx.imageSmoothingEnabled = true;
+        nx.imageSmoothingQuality = 'high';
+        nx.drawImage(m, 0, 0, m.width, m.height, 0, 0, m.width / 2, m.height / 2);
+        mips.push(n);
+        m = n;
+      }
+      ballImg._mips = mips;
+    }
+    return ballImg;
+  }
+  /* the tilted views, by the angle the long axis points on screen */
+  var BALL_TILTS = [
+    ['s0', 0],
+    ['t1', (48 * Math.PI) / 180],
+    ['t2', Math.PI / 2],
+    ['t3', (-47 * Math.PI) / 180],
+  ];
+  function drawnFootball(g, x, y, rx, a, roll, squash) {
+    var img = ballSheet();
+    if (!img) return false;
+    /* the ball looks the same end for end, so keep the angle within a half turn */
+    while (a > Math.PI / 2) a -= Math.PI;
+    while (a <= -Math.PI / 2) a += Math.PI;
+    var name = 's0',
+      rest = a;
+    if (roll != null) {
+      /* one spiral turn in four views: laces facing us, on top, hidden, underneath */
+      var turn = (roll + 0.5) / (Math.PI * 2);
+      name = 's' + ((((Math.floor(turn * 4 + 0.5) % 4) + 4) % 4) | 0);
+    } else {
+      var best = 9;
+      BALL_TILTS.forEach(function (tv) {
+        var d = a - tv[1];
+        while (d > Math.PI / 2) d -= Math.PI;
+        while (d <= -Math.PI / 2) d += Math.PI;
+        if (Math.abs(d) < Math.abs(best)) {
+          best = d;
+          name = tv[0];
+        }
+      });
+      rest = best;
+    }
+    var rc = BSP.rects[name];
+    if (!rc) return false;
+    /* drawn at 85% of the old ball's length (Derek's call) */
+    var f = (0.85 * 2 * rx) / BSP.len;
+    var lv = 0;
+    while (lv + 1 < img._mips.length && f * sprDpr * (1 << (lv + 1)) <= 1) lv++;
+    var q = 1 / (1 << lv);
+    g.save();
+    g.translate(x, y);
+    g.rotate(rest);
+    if (roll != null && squash && squash < 1) g.scale(Math.max(0.62, squash), 1);
+    g.imageSmoothingEnabled = true;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(
+      img._mips[lv],
+      rc[0] * q,
+      rc[1] * q,
+      rc[2] * q,
+      rc[3] * q,
+      -rc[4] * f,
+      -rc[5] * f,
+      rc[2] * f,
+      rc[3] * f,
+    );
+    g.restore();
+    return true;
+  }
   function football(g, x, y, rx, a, roll, squash) {
     rx = Math.max(3, rx);
     a = a || 0;
+    if (drawnFootball(g, x, y, rx, a, roll, squash)) return;
     var ry = rx * 0.6,
       len = Math.max(ry * 1.05, rx * (squash || 1));
     g.save();
