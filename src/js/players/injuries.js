@@ -51,6 +51,9 @@
     careerThreatening: { label: 'Season', weeks: [6, 10], color: '#c084fc' },
   };
 
+  /* Every injury shows in one color; the weeks left say how long. */
+  var INJURY_COLOR = '#f87171';
+
   /* 60% minor · 28% moderate · 10% major · 2% season-ending */
   function rollSeverity() {
     var r = Math.random();
@@ -151,7 +154,6 @@
   /* ── Roster status badge ──────────────────────────────────── */
   window.injuryBadge = function (player) {
     if (player.injury && player.injury.weeksRemaining > 0) {
-      var sev = SEVERITY[player.injury.severity] || SEVERITY.minor;
       return (
         ' <span title="' +
         player.injury.type +
@@ -161,7 +163,7 @@
         (player.injury.weeksRemaining !== 1 ? 's' : '') +
         ' left"' +
         ' style="font-size:11px;background:rgba(239,68,68,.18);color:' +
-        sev.color +
+        INJURY_COLOR +
         ';border-radius:3px;padding:1px 4px;font-weight:700">' +
         '🤕 ' +
         player.injury.type +
@@ -250,7 +252,6 @@
         var pos = (p.positions && p.positions[0]) || '?';
         var name = p.name || '?';
         if (e.type === 'new_injury') {
-          var sev = SEVERITY[e.injury.severity] || SEVERITY.minor;
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
@@ -261,7 +262,7 @@
             name +
             '</span>' +
             '<span style="font-size:13px;font-weight:700;color:' +
-            sev.color +
+            INJURY_COLOR +
             '">' +
             '🤕 ' +
             e.injury.type +

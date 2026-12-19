@@ -13,9 +13,7 @@
         var p = e.player;
         var pos = (p.positions && p.positions[0]) || '?';
         if (e.type === 'new_injury') {
-          var sev = e.injury.severity;
-          var smap = { minor: '#facc15', moderate: '#f97316', major: '#ef4444', careerThreatening: '#c084fc' };
-          var col = smap[sev] || '#f87171';
+          var col = '#f87171';
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(30,45,71,.3)">' +
             '<div style="min-width:36px;font-size:13px;font-weight:700;color:var(--accent2)">' +
@@ -203,11 +201,9 @@
       );
     }
 
-    var smap = { minor: '#facc15', moderate: '#f97316', major: '#ef4444', careerThreatening: '#c084fc' };
-
     var injRows = injured
       .map(function (p) {
-        var col = smap[p.injury.severity] || '#f87171';
+        var col = '#f87171';
         return playerRow(
           p,
           '<span style="font-size:13px;color:' +
