@@ -333,9 +333,6 @@
         ' / <span style="color:var(--gold)">' +
         (team.dc ? team.dc.scheme : '—') +
         '</span> def' +
-        ' &nbsp;·&nbsp; <span style="color:#4ade80">✦</span> fit' +
-        ' <span style="color:#64748b">✦</span> neutral' +
-        ' <span style="color:#f87171">✦</span> poor' +
         ' &nbsp;·&nbsp; <span style="color:#4ade80">(+n)</span>/<span style="color:#f87171">(-n)</span> OVR change' +
         '</p>' +
         '<table><thead><tr>' +

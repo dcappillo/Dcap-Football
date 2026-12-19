@@ -553,6 +553,23 @@ td button,
   background: var(--dot);
 }
 
+.fit-legend {
+  margin-top: -6px;
+}
+.fit-legend b {
+  font-weight: 600;
+}
+.fit-legend span::before {
+  content: '\2726';
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  margin-right: 4px;
+  background: none;
+  color: var(--dot);
+  font-weight: 700;
+}
+
 /* ── TEAM BADGES ── */
 .tbadge {
   display: inline-grid;

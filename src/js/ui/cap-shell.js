@@ -778,6 +778,15 @@
           '<span style="--dot:#facc15">75+</span><span style="--dot:#94a3b8">70+</span><span style="--dot:#f87171">under 70</span>';
         anchor.parentNode.insertBefore(legend, anchor);
       }
+      /* Key for the scheme fit diamonds shown beside player names */
+      if (table.querySelector('[title^="Scheme fit"],[title^="Neutral fit"],[title^="Poor fit"]')) {
+        var fitKey = document.createElement('div');
+        fitKey.className = 'ovr-legend fit-legend';
+        fitKey.innerHTML =
+          '<b>Scheme fit</b><span style="--dot:#4ade80">good</span>' +
+          '<span style="--dot:#64748b">neutral</span><span style="--dot:#f87171">poor</span>';
+        anchor.parentNode.insertBefore(fitKey, anchor);
+      }
     }
   }
 

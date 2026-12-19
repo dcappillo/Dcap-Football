@@ -51,6 +51,9 @@
     careerThreatening: { label: 'Season', weeks: [6, 10], color: '#c084fc' },
   };
 
+  /* Every injury shows in one color; the weeks left say how long. */
+  var INJURY_COLOR = '#f87171';
+
   /* 60% minor · 28% moderate · 10% major · 2% season-ending */
   function rollSeverity() {
     var r = Math.random();
@@ -151,20 +154,22 @@
   /* ── Roster status badge ──────────────────────────────────── */
   window.injuryBadge = function (player) {
     if (player.injury && player.injury.weeksRemaining > 0) {
-      var sev = SEVERITY[player.injury.severity] || SEVERITY.minor;
       return (
         ' <span title="' +
         player.injury.type +
-        ' — ' +
-        sev.label +
-        ' (' +
+        ', ' +
         player.injury.weeksRemaining +
-        'w)"' +
+        ' week' +
+        (player.injury.weeksRemaining !== 1 ? 's' : '') +
+        ' left"' +
         ' style="font-size:11px;background:rgba(239,68,68,.18);color:' +
-        sev.color +
+        INJURY_COLOR +
         ';border-radius:3px;padding:1px 4px;font-weight:700">' +
         '🤕 ' +
-        sev.label +
+        player.injury.type +
+        ' · ' +
+        player.injury.weeksRemaining +
+        'w' +
         '</span>'
       );
     }
@@ -247,7 +252,6 @@
         var pos = (p.positions && p.positions[0]) || '?';
         var name = p.name || '?';
         if (e.type === 'new_injury') {
-          var sev = SEVERITY[e.injury.severity] || SEVERITY.minor;
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:6px 0;' +
             'border-bottom:1px solid rgba(30,45,71,.3)">' +
@@ -258,15 +262,13 @@
             name +
             '</span>' +
             '<span style="font-size:13px;font-weight:700;color:' +
-            sev.color +
+            INJURY_COLOR +
             '">' +
             '🤕 ' +
             e.injury.type +
-            ' — ' +
-            sev.label +
-            ' (' +
+            ' · ' +
             e.injury.weeksRemaining +
-            'w)' +
+            'w' +
             '</span>' +
             '</div>'
           );
@@ -394,15 +396,12 @@
       if (!p) return;
       var banner = '';
       if (p.injury && p.injury.weeksRemaining > 0) {
-        var sev = SEVERITY[p.injury.severity] || SEVERITY.minor;
         banner =
           '<div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;' +
           'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px">' +
           '🤕 <strong>' +
           p.injury.type +
-          '</strong> — ' +
-          sev.label +
-          ' · <span style="color:#94a3b8">' +
+          '</strong> · <span style="color:#94a3b8">' +
           p.injury.weeksRemaining +
           ' week' +
           (p.injury.weeksRemaining !== 1 ? 's' : '') +
