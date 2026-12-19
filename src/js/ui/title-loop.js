@@ -385,4 +385,9 @@
       requestAnimationFrame(tick);
     });
   };
+
+  /* This file loads ahead of the game, so play the loop on the loading screen
+     while the game file downloads. The home screen starts its own when it draws. */
+  var boot = document.getElementById('capBoot');
+  if (boot) window.capTitleLoopStart(boot);
 })();

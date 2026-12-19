@@ -1033,6 +1033,21 @@ tr[onclick]:focus-visible {
   color: var(--text);
   font-weight: 700;
 }
+.list-row.list-head {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted2);
+}
+.list-row.list-head .nm {
+  padding-left: 31px;
+}
+.list-row.list-head .num {
+  color: var(--muted2);
+}
 .result-pill {
   display: inline-grid;
   place-items: center;
