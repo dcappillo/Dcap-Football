@@ -11,8 +11,8 @@
    (players/development-system.js): everyone 30+ declines, faster
    each year, and their Potential comes down with them.
 
-   Tuned so the league keeps a stable average and roughly 20–40
-   players rated 90+ (see tests/balance.test.js).
+   Tuned so the league average stays at 83 or below and the league
+   settles at roughly 90–100 players rated 90+ (see tests/balance.test.js).
    ============================================================ */
 
 var DEV_TRAITS = ['Normal', 'Star', 'Superstar', 'X-Factor'];
@@ -120,6 +120,10 @@ function ageDeclineForAge(age) {
 var ESTABLISHED_HEADROOM_FACTOR = 0.4;
 var YOUNG_ESTABLISHED_FACTOR = 0.65;
 
+/** Potential range for a young Superstar or X-Factor, through this age. */
+var TRAIT_FLOOR = { Superstar: [88, 94], 'X-Factor': [92, 99] };
+var TRAIT_FLOOR_MAX_AGE = 25;
+
 function rollPotential(player, headroomFactor) {
   if (!player.devTrait) player.devTrait = rollDevTrait(player);
   var age = player.age || 25;
@@ -136,7 +140,12 @@ function rollPotential(player, headroomFactor) {
   /* Nobody 25 or under is finished growing, and a better trait means
      more guaranteed room. */
   headroom = Math.max(headroom, minHeadroom(age, player.devTrait));
-  return Math.min(99, ovr + headroom);
+  var pot = ovr + headroom;
+  /* A young Superstar or X-Factor is a future star: the trait sets a
+     floor on how high he can climb, and an X-Factor can reach 99. */
+  var floor = age <= TRAIT_FLOOR_MAX_AGE ? TRAIT_FLOOR[player.devTrait] : null;
+  if (floor) pot = Math.max(pot, floor[0] + Math.floor(Math.random() * (floor[1] - floor[0] + 1)));
+  return Math.min(99, pot);
 }
 
 /**
