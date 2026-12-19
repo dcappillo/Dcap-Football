@@ -204,9 +204,12 @@
     return sel && sel.value ? sel.value : window._activeTeamId || null;
   }
 
-  window.renderRoster = function () {
+  window.renderRoster = function (viewTid) {
     if (typeof window.initSeasonOVR === 'function') window.initSeasonOVR();
-    var tid = getActiveTeamId();
+    /* a team id opens that team's roster; anything else (a click event) opens the user's */
+    var myTid = getActiveTeamId();
+    var tid = typeof viewTid === 'string' && viewTid ? viewTid : myTid;
+    var mine = String(tid) === String(myTid);
     if (!tid) return;
     var team = getTeamById(tid);
     if (!team) return;
@@ -264,7 +267,7 @@
           p.name +
           '</span>' +
           dev +
-          fitBadge(p) +
+          fitBadge(p, team) +
           '</td>' +
           '<td>' +
           p.positions.join('/') +
@@ -298,7 +301,11 @@
       .join('');
 
     setMainContent(
-      '<h2>' +
+      (mine
+        ? ''
+        : "<button onclick=\"window.capGo?capGo('league','standings'):renderStandings()\" " +
+          'style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Standings</button>') +
+        '<h2>' +
         team.city +
         ' ' +
         team.nickname +

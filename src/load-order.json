@@ -64,6 +64,7 @@
   "js/coaching/fit-badge.js",
   "js/draft/pick-registry-fix.js",
   "js/trades/trade-values.js",
+  "js/trades/trade-for.js",
   "js/game/new-game-flow.js",
   "js/ui/animations.js",
   "js/players/injuries.js",

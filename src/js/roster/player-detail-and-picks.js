@@ -7,6 +7,8 @@
     var sel = document.getElementById('teamSelect');
     return sel && sel.value ? sel.value : window._activeTeamId || null;
   }
+  /* share it so every add-on to the player page agrees on whose player it is */
+  if (typeof window.activeTeamId !== 'function') window.activeTeamId = activeTeamId;
   function activeTeam() {
     var id = activeTeamId();
     return id ? getTeamById(id) : null;
@@ -287,7 +289,7 @@
       : '<em style="color:var(--muted)">Expiring</em>';
 
     var actions = onMyTeam
-      ? '<div style="display:flex;gap:8px;margin-top:14px">' +
+      ? '<div class="pd-actions" data-mine="1" style="display:flex;gap:8px;margin-top:14px">' +
         '<button onclick="confirmCutPlayer(\'' +
         p.id +
         '\')" style="flex:1;background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;font-size:14px">✂ Cut</button>' +
@@ -295,10 +297,18 @@
         p.id +
         '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade</button>' +
         '</div>'
-      : '<p style="font-size:13px;color:var(--muted);margin-top:10px">Not on your roster — view only.</p>';
+      : '<div class="pd-actions" data-mine="0" style="display:flex;gap:8px;margin-top:14px">' +
+        '<button onclick="window.renderTradeFor&&window.renderTradeFor(\'' +
+        p.id +
+        '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade for him</button>' +
+        '</div>';
 
     setMainContent(
-      '<button onclick="renderRoster()" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Roster</button>' +
+      '<button onclick="renderRoster(' +
+        (onMyTeam ? '' : "'" + team.id + "'") +
+        ')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← ' +
+        (onMyTeam ? 'Roster' : team.nickname) +
+        '</button>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">' +
         /* Identity card */
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px">' +

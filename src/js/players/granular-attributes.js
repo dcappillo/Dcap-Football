@@ -1175,18 +1175,19 @@
       btn.style.cssText = 'flex:1;background:rgba(168,85,247,.15);border-color:#a855f7;color:#c084fc;font-size:14px';
       btn.textContent = '📊 Attributes';
 
-      /* Find the Cut/Trade actions flex row */
-      var actionsRow = null;
-      main.querySelectorAll('div').forEach(function (div) {
-        if (div.style && div.style.display === 'flex' && div.style.gap === '8px' && div.style.marginTop === '14px') {
-          var btns = div.querySelectorAll('button');
-          var hasCut = false;
-          btns.forEach(function (b) {
-            if (b.textContent.indexOf('Cut') !== -1) hasCut = true;
-          });
-          if (hasCut) actionsRow = div;
-        }
-      });
+      /* Find the Cut/Trade actions flex row (or the Trade row on another team's player) */
+      var actionsRow = main.querySelector('.pd-actions');
+      if (!actionsRow)
+        main.querySelectorAll('div').forEach(function (div) {
+          if (div.style && div.style.display === 'flex' && div.style.gap === '8px' && div.style.marginTop === '14px') {
+            var btns = div.querySelectorAll('button');
+            var hasCut = false;
+            btns.forEach(function (b) {
+              if (b.textContent.indexOf('Cut') !== -1) hasCut = true;
+            });
+            if (hasCut) actionsRow = div;
+          }
+        });
 
       if (actionsRow) {
         actionsRow.appendChild(btn);

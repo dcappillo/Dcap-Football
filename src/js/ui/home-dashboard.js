@@ -375,9 +375,11 @@
           .map(function (t) {
             var pd = t.pointsFor - t.pointsAgainst;
             return (
-              '<div class="list-row' +
+              '<div class="list-row team-link' +
               (t.id === tid ? ' me' : '') +
-              '">' +
+              '" onclick="renderRoster(\'' +
+              _esc(t.id) +
+              '\')">' +
               _badge(t) +
               '<span class="nm">' +
               _esc(t.city + ' ' + t.nickname) +
