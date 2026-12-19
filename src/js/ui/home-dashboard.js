@@ -369,6 +369,8 @@
         '<div class="shelf"><div class="shelf-head"><h3>' +
         _esc(div.name || 'Division') +
         '</h3><button class="see-all" onclick="window.capGo&&capGo(\'league\',\'standings\')">Standings</button></div><div class="list-card">' +
+        '<div class="list-row list-head"><span class="nm">Team</span><span class="num">W-L</span>' +
+        '<span class="num" title="Point differential: points scored minus points allowed">PD</span></div>' +
         dteams
           .map(function (t) {
             var pd = t.pointsFor - t.pointsAgainst;
