@@ -7,12 +7,22 @@
    ============================================================ */
 (function () {
   /* ── Dev trait upgrade check ────────────────────────────── */
-  function checkDevUpgrade(player, team) {
-    var s = player.stats || {};
+  /* opts.scale projects a partial season to 17 games (the week 9 check),
+     opts.honored (first-team All-Pro or a conference MVP) raises his odds
+     by half when his stats qualify, opts.guaranteed (league MVP) always upgrades.
+     Nobody upgrades past 30. */
+  function checkDevUpgrade(player, team, opts) {
+    opts = opts || {};
+    var scale = opts.scale || 1;
+    var raw = player.stats || {};
+    var s = {};
+    Object.keys(raw).forEach(function (k) {
+      s[k] = typeof raw[k] === 'number' ? raw[k] * scale : raw[k];
+    });
     var pos = player.positions[0];
     var DEV = ['Normal', 'Star', 'Superstar', 'X-Factor'];
     var cur = DEV.indexOf(player.devTrait || 'Normal');
-    if (cur >= DEV.length - 1) return; /* already max */
+    if (cur >= DEV.length - 1) return false; /* already max */
 
     var qualified = false;
     switch (pos) {
@@ -53,11 +63,39 @@
         break;
     }
 
+    if (opts.guaranteed) qualified = true;
     if (!qualified || (player.age || 0) > DEV_UPGRADE_MAX_AGE) return false;
     var next = DEV[cur + 1];
-    if (Math.random() >= DEV_UPGRADE_CHANCE[next]) return false;
+    var chance = opts.guaranteed ? 1 : DEV_UPGRADE_CHANCE[next] * (opts.honored ? 1.5 : 1);
+    if (Math.random() >= chance) return 'rolled';
     player.devTrait = next;
-    return true;
+    return 'up';
+  }
+
+  /* Used by the week 9 breakout check (players/weekly-progression.js):
+     'up' when he upgraded, 'rolled' when he qualified but missed, false otherwise */
+  window.tryDevUpgrade = function (player, team, scale) {
+    return checkDevUpgrade(player, team, { scale: scale });
+  };
+
+  /* Who earned an award this season: league MVP, conference MVPs and the All-Pro team */
+  function seasonHonors() {
+    var out = { mvp: {}, honored: {} };
+    if (typeof calculateAllAwards !== 'function') return out;
+    var a;
+    try {
+      a = calculateAllAwards();
+    } catch (e) {
+      return out;
+    }
+    if (a.leagueMVP && a.leagueMVP.player) out.mvp[a.leagueMVP.player.id] = true;
+    [a.conferenceMVPs || {}, a.allPro || {}].forEach(function (group) {
+      Object.keys(group).forEach(function (k) {
+        var e = group[k];
+        if (e && e.player) out.honored[e.player.id] = true;
+      });
+    });
+    return out;
   }
 
   /* A poor season as a regular costs a trait tier half the time.
@@ -95,16 +133,28 @@
     ensureCoachBaselines();
     /* Recalculate cap for all teams — catches any drift from trades/signings */
     if (typeof recalcAllTeamCap === 'function') recalcAllTeamCap();
+    /* Awards are picked from the same season stats, before anyone ages */
+    var honors = seasonHonors();
+    var year = window.simYear || 1;
     listAllTeams(league).forEach(function (team) {
       team.roster.forEach(function (p) {
         ensurePotential(p);
-        var upgraded = checkDevUpgrade(p, team);
+        var mvp = !!honors.mvp[p.id];
+        /* All-Pro and conference MVP help a player who still has growing left to do */
+        var honored = !mvp && !!honors.honored[p.id] && (p.age || 0) <= DEV_UPGRADE_MAX_AGE;
+        /* A player who already had his stats roll at week 9 needs an award for another */
+        var upgraded =
+          (p._midRollYear === year && !mvp && !honored
+            ? false
+            : checkDevUpgrade(p, team, { guaranteed: mvp, honored: honored })) === 'up';
         p.age++;
         applyAgeDecline(p);
         /* A new dev trait re-rolls Potential from the new trait, overall and age */
         if (upgraded) rerollPotentialForUpgrade(p);
         else if (checkDevDowngrade(p)) rerollPotentialForTraitChange(p, false);
-        p.devAccum = 0;
+        /* An award raises his ceiling: MVP +2, All-Pro or conference MVP +1 */
+        if (mvp || honored) p.potential = Math.min(99, Math.max(p.potential, p.attributes.overall) + (mvp ? 2 : 1));
+        /* Partial growth carries into next season instead of being thrown away */
       });
     });
   };
