@@ -115,7 +115,7 @@
   var WEEKS_PER_SEASON = 17;
   /* Partial growth now carries from season to season instead of being
      thrown away, so the base rate is 15% lower to keep the league average level */
-  var GROWTH_SCALE = 0.85;
+  var GROWTH_SCALE = 1.05;
 
   /* Growth accumulates in p.devAccum; each full 1.0 becomes +1 overall. */
   /* Positions whose stats can't single anyone out (every starting lineman scores the same) */
@@ -197,7 +197,7 @@
     var roomFactor = hot && p.attributes.overall < 84 ? Math.max(0.6, Math.min(1, room / 5)) : Math.min(1, room / 5);
     /* The last steps to elite are the hardest */
     var o = p.attributes.overall;
-    var eliteFactor = o >= 90 ? 0.3 : o >= 88 ? 0.5 : o >= 86 ? 0.75 : 1;
+    var eliteFactor = o >= 90 ? 0.65 : o >= 88 ? 0.85 : o >= 86 ? 0.95 : 1;
     var dm = devMult(p);
     var gain = ((seasonGrowthForAge(p.age) * GROWTH_SCALE) / WEEKS_PER_SEASON) * (played ? 1 : 0.5);
 
