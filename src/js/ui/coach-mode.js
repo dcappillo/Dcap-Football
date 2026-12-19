@@ -309,6 +309,62 @@
       render();
     } else pump();
   };
+  /* ── Depth chart during the game ──
+     Opens the normal depth chart page in a sheet over the game. While
+     it is open the page draws into the sheet instead of the main
+     screen. Closing it rebuilds both lineups, starting with the next
+     snap. */
+  var dcSheet = null;
+  var dcPrevMain = null;
+  var dcWasPaused = false;
+  window.coachDepthChart = function () {
+    if (!live || dcSheet || typeof window.renderDepthChart !== 'function') return;
+    dcWasPaused = paused;
+    if (mode === 'watch' && !paused) window.coachTogglePause();
+    var el = root();
+    dcSheet = part('cm-dc-sheet');
+    dcSheet.setAttribute('role', 'dialog');
+    dcSheet.setAttribute('aria-label', 'Depth chart');
+    var bar = part('cm-dc-bar');
+    bar.innerHTML =
+      '<button class="btn-primary" onclick="coachCloseDepthChart()">Back to the game</button>' +
+      '<span>Changes take effect on the next snap.</span>';
+    var body = part('cm-dc-body');
+    dcSheet.appendChild(bar);
+    dcSheet.appendChild(body);
+    el.appendChild(dcSheet);
+    dcPrevMain = window.setMainContent;
+    window.setMainContent = function (html) {
+      var top = body.scrollTop;
+      body.innerHTML = html;
+      body.scrollTop = top;
+    };
+    window._dcSelectedId = null;
+    window._dcSelectedPos = null;
+    try {
+      window.renderDepthChart();
+    } catch (e) {
+      window.coachCloseDepthChart();
+    }
+  };
+  function dcTeardown() {
+    if (dcPrevMain) window.setMainContent = dcPrevMain;
+    dcPrevMain = null;
+    if (dcSheet && dcSheet.parentNode) dcSheet.parentNode.removeChild(dcSheet);
+    dcSheet = null;
+    window._dcSelectedId = null;
+    window._dcSelectedPos = null;
+  }
+  window.coachCloseDepthChart = function () {
+    if (!dcSheet) return;
+    dcTeardown();
+    if (!live) return;
+    if (typeof live.relineup === 'function') live.relineup();
+    banner = 'Lineup updated';
+    render();
+    if (mode === 'watch' && paused && !dcWasPaused) window.coachTogglePause();
+  };
+
   window.coachSpeed = function () {
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
     if (viewer && viewer.anim) viewer.anim.speed = speed;
@@ -402,6 +458,7 @@
     }
   }
   function close() {
+    dcTeardown();
     clearTimeout(timer);
     if (viewer) viewer.destroy();
     viewer = null;
@@ -608,6 +665,7 @@
       '</div>' +
       '<div class="cm-actions">' +
       '<button onclick="coachAuto()">Coordinator\'s call</button>' +
+      '<button onclick="coachDepthChart()">Depth chart</button>' +
       '<button onclick="coachSimDrive()">Sim this drive</button>' +
       '<button onclick="coachWatch()">Watch from here</button>' +
       '<button onclick="coachSimRest()">Sim to the end</button>' +
@@ -628,6 +686,7 @@
       speed +
       'x</button>' +
       (viewer ? '<button onclick="coachSkipPlay()">Skip play</button>' : '') +
+      (watching ? '<button onclick="coachDepthChart()">Depth chart</button>' : '') +
       (watching
         ? '<button onclick="coachTakeOver()">Call the plays</button>' +
           '<button onclick="coachSimRest()">Skip to the end</button>'

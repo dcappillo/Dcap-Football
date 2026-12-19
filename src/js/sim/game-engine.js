@@ -670,7 +670,7 @@
     }
 
     /* Everyone who suits up and gets snaps */
-    base.forEach(function (s) {
+    function suitUp(s) {
       ['QB', 'T', 'G', 'C', 'K', 'P'].forEach(function (g) {
         s[g].forEach(function (p) {
           played[p.id] = true;
@@ -681,7 +681,23 @@
         .forEach(function (p) {
           played[p.id] = true;
         });
-    });
+    }
+    base.forEach(suitUp);
+
+    /* A coach can change the depth chart mid-game: rebuild both sides
+       from the depth charts as they stand now, starting with this snap. */
+    if (opts.hooks) {
+      opts.hooks.relineup = function () {
+        base = [buildSide(home), buildSide(away)];
+        base[0].edge = coachingEdges(base[0], base[1], strats[0], strats[1], true);
+        base[1].edge = coachingEdges(base[1], base[0], strats[1], strats[0], false);
+        baseMu = [matchup(base[0], base[1]), matchup(base[1], base[0])];
+        blow = null;
+        blowMu = null;
+        base.forEach(suitUp);
+        if (st && !st.over) setLineups();
+      };
+    }
 
     /* Who gets the ball */
     function chooseTarget(s) {
@@ -1741,11 +1757,13 @@
     opts = opts || {};
     var log = [];
     var view = {};
+    var hooks = {};
     var g = playGame(home, away, homeStrat, awayStrat, {
       isPlayoff: !!opts.isPlayoff,
       control: opts.control,
       log: log,
       view: view,
+      hooks: hooks,
     });
     var result = null;
     function step(answer) {
@@ -1757,6 +1775,16 @@
       }
       return { done: false, ask: s.value };
     }
-    return { log: log, view: view, next: step, offCalls: OFF_CALLS, defCalls: DEF_CALLS };
+    return {
+      log: log,
+      view: view,
+      next: step,
+      offCalls: OFF_CALLS,
+      defCalls: DEF_CALLS,
+      /* after a depth chart change: the new lineup plays from the next snap */
+      relineup: function () {
+        if (hooks.relineup && !result) hooks.relineup();
+      },
+    };
   };
 })();
