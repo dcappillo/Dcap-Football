@@ -241,6 +241,13 @@
     var o = pos && typeof ovrAtPos === 'function' ? ovrAtPos(p, pos) : ovr(p);
     return Math.pow(Math.max(0.3, (o - 40) / 30), power || 1.4);
   }
+  /* Flash plays: a player with a better dev trait has a small extra chance
+     to turn a touch into a big play, whatever his rating. His rating still
+     decides an ordinary snap. Chance per carry or catch. */
+  var FLASH_CHANCE = { Normal: 0, Star: 0.015, Superstar: 0.03, 'X-Factor': 0.05 };
+  function flashes(p) {
+    return !!p && rnd() < (FLASH_CHANCE[p.devTrait] || 0);
+  }
   function attr(p, key, fallback) {
     var g = p && p.granularAttrs;
     if (g && typeof g[key] === 'number') return g[key];
@@ -1238,6 +1245,8 @@
       if (r < stuff) y = -ri(0, 3);
       else if (r < stuff + boom) y = Math.round(11 + expo(13));
       else y = Math.round(1.5 + expo(3.75) + edge * T.runShift);
+      /* a flash of greatness: he breaks one */
+      if (r >= stuff + boom && flashes(c)) y = Math.max(y, Math.round(11 + expo(13)));
       if (st.yard >= 90) y = Math.min(y, Math.round(2 + expo(2.5))); /* compressed field */
       if (st.yard + y <= 0 && rnd() < 0.75) y = 1 - st.yard; /* backed up: the runner falls forward */
       return { carrier: c, yards: y };
@@ -1376,6 +1385,8 @@
             else if (rr < deep) y = 20 + expo(12.5) + M.deepYds;
             else if (rr < deep + med) y = 8 + expo(5.5);
             else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.6 + M.yac);
+            /* a flash of greatness: he breaks a tackle and keeps going */
+            if (flashes(target)) y = Math.max(y, 0) + 8 + expo(10);
             /* On third and fourth down, receivers run their routes to the
                sticks, so many short throws land past the marker. */
             if (st.down >= 3 && st.togo >= 3 && st.togo <= 12 && y < st.togo && rnd() < 0.45) y = st.togo + ri(0, 2);

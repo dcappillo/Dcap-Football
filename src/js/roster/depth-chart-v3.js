@@ -345,16 +345,55 @@
   /* players: the whole chart in depth order, flex players included.
      startsAt: player id -> the position they start at instead, for a flex
      player ranked as a starter on two charts. */
-  function _dcGrp(headerText, players, numStarters, labelArr, pos, startsAt) {
-    if (!players || !players.length) return '';
-    var rows = players
+  function _dcGrp(headerText, players, numStarters, labelArr, pos, startsAt, outList) {
+    if ((!players || !players.length) && (!outList || !outList.length)) return '';
+    var rows = (players || [])
       .map(function (p, i) {
         var s = i < numStarters;
         var lbl = s && labelArr && labelArr[i] ? labelArr[i] : s ? '●' : String(i + 1);
         return _dcRow(p, lbl, s, pos, s ? startsAt[p.id] : null);
       })
       .join('');
-    return '<div class="dc-group"><div class="dc-pos-header">' + headerText + '</div>' + rows + '</div>';
+    return (
+      '<div class="dc-group"><div class="dc-pos-header">' +
+      headerText +
+      '</div>' +
+      rows +
+      _dcOutRows(outList) +
+      '</div>'
+    );
+  }
+
+  function _isOut(p) {
+    return (p.injury && p.injury.weeksRemaining > 0) || (p.suspension && p.suspension.weeksRemaining > 0);
+  }
+
+  /* Injured and suspended players sit off the chart, under it, until they're
+     back. They keep their spot, so they return to it on their own. */
+  function _dcOutRows(list) {
+    if (!list || !list.length) return '';
+    return list
+      .map(function (p) {
+        var inj = p.injury && p.injury.weeksRemaining > 0;
+        var wks = inj ? p.injury.weeksRemaining : p.suspension.weeksRemaining;
+        var why = inj ? '🤕 ' + (p.injury.type || 'Injured') : '🚫 Suspended';
+        return (
+          '<div class="dc-row dc-out" onclick="renderPlayerDetail(\'' +
+          p.id +
+          '\')" style="cursor:pointer;opacity:.6">' +
+          '<div class="dc-rank"><span style="color:#f87171;font-size:11px;font-weight:700">OUT</span></div>' +
+          '<div class="dc-info"><span class="dc-name">' +
+          p.name +
+          '</span><span class="dc-meta" style="color:#f87171">' +
+          why +
+          ' · ' +
+          wks +
+          ' wk' +
+          (wks !== 1 ? 's' : '') +
+          '</span></div></div>'
+        );
+      })
+      .join('');
   }
 
   function _dcSect(lbl, h) {
@@ -389,8 +428,13 @@
       P: 1,
     };
     var pools = {};
+    var outPools = {};
     Object.keys(DC_SLOTS).forEach(function (pos) {
-      pools[pos] = depthOrderAt(team, pos);
+      var all = depthOrderAt(team, pos);
+      pools[pos] = all.filter(function (p) {
+        return !_isOut(p);
+      });
+      outPools[pos] = all.filter(_isOut);
     });
 
     /* Older saves can hold plain S players: split them between SS and FS */
@@ -399,12 +443,13 @@
         return S_POS_SET[p.positions[0]];
       })
       .forEach(function (p, i) {
-        (i % 2 === 0 ? pools['SS'] : pools['FS']).push(p);
+        var pos = i % 2 === 0 ? 'SS' : 'FS';
+        (_isOut(p) ? outPools[pos] : pools[pos]).push(p);
       });
 
     /* A flex player ranked as a starter on two charts starts at the first
        one the game fills; the other chart shows where they went. */
-    var lineup = startingLineup(team, DC_SLOTS);
+    var lineup = startingLineup(team, DC_SLOTS, _isOut);
     var startedAt = {};
     Object.keys(lineup).forEach(function (pos) {
       lineup[pos].forEach(function (p) {
@@ -419,7 +464,7 @@
       return m;
     }
     function grp(header, pos, labels) {
-      return _dcGrp(header, pools[pos], DC_SLOTS[pos], labels, pos, startsAtFor(pos));
+      return _dcGrp(header, pools[pos], DC_SLOTS[pos], labels, pos, startsAtFor(pos), outPools[pos]);
     }
 
     /* ── OL: three separate tiles — T, G, C ─────────────────────── */
@@ -452,7 +497,8 @@
         ' — Depth Chart</h2>' +
         '<p class="small" style="margin-bottom:14px">' +
         '● = starter &nbsp;|&nbsp; tap two players on a chart to swap them &nbsp;|&nbsp; ' +
-        '<span style="color:var(--gold)">FLEX</span> = secondary position' +
+        '<span style="color:var(--gold)">FLEX</span> = secondary position &nbsp;|&nbsp; ' +
+        '<span style="color:#f87171">OUT</span> = injured or suspended, back in his spot when he returns' +
         sn +
         '</p>' +
         _dcSect('Offense', offHtml) +
