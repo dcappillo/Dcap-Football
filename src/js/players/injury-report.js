@@ -15,7 +15,6 @@
         if (e.type === 'new_injury') {
           var sev = e.injury.severity;
           var smap = { minor: '#facc15', moderate: '#f97316', major: '#ef4444', careerThreatening: '#c084fc' };
-          var slbl = { minor: 'Questionable', moderate: 'Out', major: 'IR', careerThreatening: 'Season' };
           var col = smap[sev] || '#f87171';
           return (
             '<div style="display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(30,45,71,.3)">' +
@@ -30,8 +29,6 @@
             col +
             '">🤕 ' +
             e.injury.type +
-            ' — ' +
-            (slbl[sev] || sev) +
             ' · <span style="color:var(--muted2)">' +
             e.injury.weeksRemaining +
             ' week' +
@@ -207,12 +204,10 @@
     }
 
     var smap = { minor: '#facc15', moderate: '#f97316', major: '#ef4444', careerThreatening: '#c084fc' };
-    var slbl = { minor: 'Questionable', moderate: 'Out', major: 'IR', careerThreatening: 'Season' };
 
     var injRows = injured
       .map(function (p) {
         var col = smap[p.injury.severity] || '#f87171';
-        var lbl = slbl[p.injury.severity] || p.injury.severity;
         return playerRow(
           p,
           '<span style="font-size:13px;color:' +
@@ -220,8 +215,6 @@
             ';font-weight:600">' +
             '🤕 ' +
             p.injury.type +
-            ' — ' +
-            lbl +
             ' · ' +
             p.injury.weeksRemaining +
             'w</span>',

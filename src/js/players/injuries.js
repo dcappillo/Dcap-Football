@@ -155,16 +155,19 @@
       return (
         ' <span title="' +
         player.injury.type +
-        ' — ' +
-        sev.label +
-        ' (' +
+        ', ' +
         player.injury.weeksRemaining +
-        'w)"' +
+        ' week' +
+        (player.injury.weeksRemaining !== 1 ? 's' : '') +
+        ' left"' +
         ' style="font-size:11px;background:rgba(239,68,68,.18);color:' +
         sev.color +
         ';border-radius:3px;padding:1px 4px;font-weight:700">' +
         '🤕 ' +
-        sev.label +
+        player.injury.type +
+        ' · ' +
+        player.injury.weeksRemaining +
+        'w' +
         '</span>'
       );
     }
@@ -262,11 +265,9 @@
             '">' +
             '🤕 ' +
             e.injury.type +
-            ' — ' +
-            sev.label +
-            ' (' +
+            ' · ' +
             e.injury.weeksRemaining +
-            'w)' +
+            'w' +
             '</span>' +
             '</div>'
           );
@@ -394,15 +395,12 @@
       if (!p) return;
       var banner = '';
       if (p.injury && p.injury.weeksRemaining > 0) {
-        var sev = SEVERITY[p.injury.severity] || SEVERITY.minor;
         banner =
           '<div style="background:rgba(239,68,68,.12);border:1px solid #ef4444;' +
           'border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:14px">' +
           '🤕 <strong>' +
           p.injury.type +
-          '</strong> — ' +
-          sev.label +
-          ' · <span style="color:#94a3b8">' +
+          '</strong> · <span style="color:#94a3b8">' +
           p.injury.weeksRemaining +
           ' week' +
           (p.injury.weeksRemaining !== 1 ? 's' : '') +
