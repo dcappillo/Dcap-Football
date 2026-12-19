@@ -19,6 +19,7 @@
     .cap-boot h2 { margin: 0; font-size: 22px; }
     .cap-boot p { margin: 0; color: #b3b3b3; max-width: 340px; }
     .cap-boot code { font-size: 13px; color: #b3b3b3; word-break: break-word; }
+    .cap-boot .title-loop { display: block; width: 100%; max-width: 360px; aspect-ratio: 1080 / 560; pointer-events: none; }
     .cap-boot button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 12px; background: #ff5a36; color: #fff; font: 600 17px system-ui, sans-serif; }
   </style>
   <script>
@@ -233,6 +234,7 @@
       <div class="cap-boot" id="capBoot" role="status">
         <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="#i-logo"/></svg>
         <p>Loading Cap Football…</p>
+        <canvas class="title-loop" data-title-loop aria-hidden="true"></canvas>
       </div>
     </div>
   </div>
