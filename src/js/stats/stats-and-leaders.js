@@ -59,7 +59,7 @@ function renderStandings() {
             ? 'background:rgba(255,90,54,0.08);'
             : '';
 
-        html += `<tr style="${bold}">
+        html += `<tr class="team-link" style="${bold}" onclick="renderRoster('${team.id}')">
           <td>${team.city} ${team.nickname}</td>
           <td style="color:var(--muted2);font-size:13px">${team.coach.name}</td>
           <td style="color:${team.powerRating >= 85 ? '#60a5fa' : team.powerRating >= 75 ? '#4ade80' : '#94a3b8'}">${team.powerRating}</td>

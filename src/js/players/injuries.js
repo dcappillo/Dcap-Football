@@ -349,12 +349,14 @@
 
   /* ── Patch renderRoster to show injury badges ──────────────── */
   var _prevRR = window.renderRoster;
-  window.renderRoster = function () {
-    if (typeof _prevRR === 'function') _prevRR();
+  window.renderRoster = function (viewTid) {
+    if (typeof _prevRR === 'function') _prevRR(viewTid);
     /* After roster renders, inject badges next to each player name */
     setTimeout(function () {
       var tid =
-        (document.getElementById('teamSelect') || {}).value || (typeof userTeamId !== 'undefined' ? userTeamId : null);
+        (typeof viewTid === 'string' && viewTid) ||
+        (document.getElementById('teamSelect') || {}).value ||
+        (typeof userTeamId !== 'undefined' ? userTeamId : null);
       if (!tid || typeof getTeamById !== 'function') return;
       var team = getTeamById(tid);
       if (!team) return;
