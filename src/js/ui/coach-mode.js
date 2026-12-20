@@ -365,6 +365,164 @@
     if (mode === 'watch' && paused && !dcWasPaused) window.coachTogglePause();
   };
 
+  /* ── Player stats for this game so far ── */
+  var gsSheet = null;
+  var gsWasPaused = false;
+  function gsTables(team) {
+    var stats = (live.view && live.view.stats) || {};
+    var rows = team.roster
+      .filter(function (p) {
+        return stats[p.id];
+      })
+      .map(function (p) {
+        return { p: p, s: stats[p.id] };
+      });
+    function n(v) {
+      return v || 0;
+    }
+    function nameCell(p) {
+      return (
+        '<td class="freeze-col">' + esc(p.name) + ' <span class="cm-gs-pos">' + esc(p.positions[0]) + '</span></td>'
+      );
+    }
+    function table(title, head, list, cells) {
+      if (!list.length) return '';
+      return (
+        '<div class="cm-gs-title">' +
+        title +
+        '</div><div class="table-wrap"><table class="cm-gs-table"><thead><tr><th class="freeze-col">Player</th>' +
+        head
+          .map(function (h) {
+            return '<th>' + h + '</th>';
+          })
+          .join('') +
+        '</tr></thead><tbody>' +
+        list
+          .map(function (r) {
+            return (
+              '<tr>' +
+              nameCell(r.p) +
+              cells(r.s)
+                .map(function (c) {
+                  return '<td>' + c + '</td>';
+                })
+                .join('') +
+              '</tr>'
+            );
+          })
+          .join('') +
+        '</tbody></table></div>'
+      );
+    }
+    function by(key) {
+      return function (a, b) {
+        return n(b.s[key]) - n(a.s[key]);
+      };
+    }
+    var passing = rows.filter(function (r) {
+      return n(r.s.passAttempts) > 0;
+    });
+    var rushing = rows
+      .filter(function (r) {
+        return n(r.s.rushAttempts) > 0;
+      })
+      .sort(by('rushingYards'));
+    var receiving = rows
+      .filter(function (r) {
+        return n(r.s.receptions) > 0 || n(r.s.targets) > 0;
+      })
+      .sort(by('receivingYards'));
+    var defense = rows
+      .filter(function (r) {
+        return n(r.s.tackles) + n(r.s.sacks) + n(r.s.interceptions) > 0;
+      })
+      .sort(function (a, b) {
+        return n(b.s.tackles) + 2 * n(b.s.sacks) - (n(a.s.tackles) + 2 * n(a.s.sacks));
+      });
+    var kicking = rows.filter(function (r) {
+      return n(r.s.fieldGoalsMade) + n(r.s.fieldGoalsMissed) + n(r.s.xpMade) + n(r.s.xpMissed) > 0;
+    });
+    var html =
+      table('Passing', ['C', 'A', 'YDS', 'TD', 'INT', 'RTG'], passing, function (s) {
+        var rtg = typeof window.passerRating === 'function' ? window.passerRating(s) || '' : '';
+        return [
+          n(s.passCompletions),
+          n(s.passAttempts),
+          n(s.passingYards),
+          n(s.passingTD),
+          n(s.interceptionsThrown),
+          rtg,
+        ];
+      }) +
+      table('Rushing', ['ATT', 'YDS', 'YPC', 'TD'], rushing, function (s) {
+        var att = n(s.rushAttempts);
+        return [att, n(s.rushingYards), att ? (n(s.rushingYards) / att).toFixed(1) : '0.0', n(s.rushingTD)];
+      }) +
+      table('Receiving', ['REC', 'TGT', 'YDS', 'TD'], receiving, function (s) {
+        return [n(s.receptions), n(s.targets), n(s.receivingYards), n(s.receivingTD)];
+      }) +
+      table('Defense', ['TKL', 'SACK', 'INT'], defense, function (s) {
+        return [n(s.tackles), n(s.sacks), n(s.interceptions)];
+      }) +
+      table('Kicking', ['FG', 'FGA', 'XP'], kicking, function (s) {
+        return [
+          n(s.fieldGoalsMade),
+          n(s.fieldGoalsMade) + n(s.fieldGoalsMissed),
+          n(s.xpMade) + '/' + (n(s.xpMade) + n(s.xpMissed)),
+        ];
+      });
+    return html || '<p class="small">No stats yet.</p>';
+  }
+  window.coachGameStats = function () {
+    if (!live || gsSheet) return;
+    gsWasPaused = paused;
+    if (mode === 'watch' && !paused) window.coachTogglePause();
+    /* show any play still being acted out, so the stats match the screen */
+    if (busy()) {
+      flush();
+      buildField();
+      render();
+    }
+    var mine = meta.user === 0 ? meta.home : meta.away;
+    var theirs = meta.user === 0 ? meta.away : meta.home;
+    gsSheet = part('cm-dc-sheet');
+    gsSheet.setAttribute('role', 'dialog');
+    gsSheet.setAttribute('aria-label', 'Game stats');
+    var bar = part('cm-dc-bar');
+    bar.innerHTML =
+      '<button class="btn-primary" onclick="coachCloseGameStats()">Back to the game</button>' +
+      '<span>' +
+      esc(quarterLabel(current())) +
+      ' · ' +
+      esc(info(meta.away).abbr) +
+      ' ' +
+      live.view.score[1] +
+      ', ' +
+      esc(info(meta.home).abbr) +
+      ' ' +
+      live.view.score[0] +
+      '</span>';
+    var body = part('cm-dc-body');
+    body.innerHTML =
+      '<h2 class="cm-gs-team">' +
+      esc(mine.city + ' ' + mine.nickname) +
+      '</h2>' +
+      gsTables(mine) +
+      '<h2 class="cm-gs-team">' +
+      esc(theirs.city + ' ' + theirs.nickname) +
+      '</h2>' +
+      gsTables(theirs);
+    gsSheet.appendChild(bar);
+    gsSheet.appendChild(body);
+    root().appendChild(gsSheet);
+  };
+  window.coachCloseGameStats = function () {
+    if (!gsSheet) return;
+    if (gsSheet.parentNode) gsSheet.parentNode.removeChild(gsSheet);
+    gsSheet = null;
+    if (live && mode === 'watch' && paused && !gsWasPaused) window.coachTogglePause();
+  };
+
   window.coachSpeed = function () {
     speed = speed === 1 ? 2 : speed === 2 ? 4 : 1;
     if (viewer && viewer.anim) viewer.anim.speed = speed;
@@ -424,7 +582,7 @@
       feed: part('cm-feed-box'),
       panel: part('cm-panel'),
     };
-    ['top', 'board', 'sit', 'field', 'banner', 'feed', 'panel'].forEach(function (k) {
+    ['top', 'board', 'sit', 'field', 'banner', 'panel', 'feed'].forEach(function (k) {
       wrap.appendChild(parts[k]);
     });
     el.appendChild(wrap);
@@ -459,6 +617,8 @@
   }
   function close() {
     dcTeardown();
+    if (gsSheet && gsSheet.parentNode) gsSheet.parentNode.removeChild(gsSheet);
+    gsSheet = null;
     clearTimeout(timer);
     if (viewer) viewer.destroy();
     viewer = null;
@@ -666,6 +826,7 @@
       '<div class="cm-actions">' +
       '<button onclick="coachAuto()">Coordinator\'s call</button>' +
       '<button onclick="coachDepthChart()">Depth chart</button>' +
+      '<button onclick="coachGameStats()">Game stats</button>' +
       '<button onclick="coachSimDrive()">Sim this drive</button>' +
       '<button onclick="coachWatch()">Watch from here</button>' +
       '<button onclick="coachSimRest()">Sim to the end</button>' +
@@ -687,6 +848,7 @@
       'x</button>' +
       (viewer ? '<button onclick="coachSkipPlay()">Skip play</button>' : '') +
       (watching ? '<button onclick="coachDepthChart()">Depth chart</button>' : '') +
+      '<button onclick="coachGameStats()">Game stats</button>' +
       (watching
         ? '<button onclick="coachTakeOver()">Call the plays</button>' +
           '<button onclick="coachSimRest()">Skip to the end</button>'
