@@ -1670,6 +1670,7 @@
       opts.view.score = score;
       opts.view.quarters = quarters;
       opts.view.totals = tot;
+      opts.view.stats = ps;
     }
 
     /* ── Regulation ── */
