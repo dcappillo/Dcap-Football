@@ -317,10 +317,45 @@
   var dcSheet = null;
   var dcPrevMain = null;
   var dcWasPaused = false;
+  /* The depth chart as saved before the game. Changes made during the
+     game are for this game only: the saved chart comes back when it ends. */
+  var dcSaved = null;
+  function dcSnapshot() {
+    if (dcSaved || typeof getTeamById !== 'function') return;
+    var team = getTeamById(userTeamId);
+    if (!team) return;
+    dcSaved = {
+      teamId: team.id,
+      ranks: team.roster.map(function (p) {
+        return {
+          id: p.id,
+          rank: p.depthChartRank,
+          flex: p.flexRanks ? JSON.parse(JSON.stringify(p.flexRanks)) : null,
+        };
+      }),
+    };
+  }
+  function dcRestore() {
+    if (!dcSaved) return;
+    var team = getTeamById(dcSaved.teamId);
+    if (team) {
+      dcSaved.ranks.forEach(function (r) {
+        var p = team.roster.find(function (x) {
+          return String(x.id) === String(r.id);
+        });
+        if (!p) return;
+        p.depthChartRank = r.rank;
+        if (r.flex) p.flexRanks = r.flex;
+        else delete p.flexRanks;
+      });
+    }
+    dcSaved = null;
+  }
   window.coachDepthChart = function () {
     if (!live || dcSheet || typeof window.renderDepthChart !== 'function') return;
     dcWasPaused = paused;
     if (mode === 'watch' && !paused) window.coachTogglePause();
+    dcSnapshot();
     var el = root();
     dcSheet = part('cm-dc-sheet');
     dcSheet.setAttribute('role', 'dialog');
@@ -328,7 +363,7 @@
     var bar = part('cm-dc-bar');
     bar.innerHTML =
       '<button class="btn-primary" onclick="coachCloseDepthChart()">Back to the game</button>' +
-      '<span>Changes take effect on the next snap.</span>';
+      '<span>Changes start on the next snap and last for this game only.</span>';
     var body = part('cm-dc-body');
     dcSheet.appendChild(bar);
     dcSheet.appendChild(body);
@@ -617,6 +652,7 @@
   }
   function close() {
     dcTeardown();
+    dcRestore();
     if (gsSheet && gsSheet.parentNode) gsSheet.parentNode.removeChild(gsSheet);
     gsSheet = null;
     clearTimeout(timer);
