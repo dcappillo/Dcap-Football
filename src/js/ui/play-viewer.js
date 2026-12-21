@@ -2285,7 +2285,7 @@
         q.gait += Math.hypot(q.vx, q.vy) * dt;
         var dd = Math.hypot(car.x - q.x, car.y - q.y);
         if (dd < 2.2 && q.stun <= 0) swarm++;
-        if (dd < 1.15 && q.stun <= 0 && !(q.blocked > sim.t) && (!hit || dd < hit.dd)) hit = { q: q, dd: dd };
+        if (dd < TACKLE_R && q.stun <= 0 && !(q.blocked > sim.t) && (!hit || dd < hit.dd)) hit = { q: q, dd: dd };
       });
       if (hit && !inAir) {
         var jukeOn = sim.jukeT > 0 || sim.t - (sim.lastJuke || -9) < 0.4;
@@ -2310,6 +2310,8 @@
   }
 
   var LIVE_PACE = 0.8;
+  /* how close a defender has to get to wrap him up, in yards */
+  var TACKLE_R = 1.4;
   /* A spot on the picture (CSS pixels on the canvas) back to the field */
   Viewer.prototype.fieldAt = function (sx, sy) {
     var w = this.win;
