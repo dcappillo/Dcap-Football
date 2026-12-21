@@ -225,6 +225,16 @@
     if (viewer) viewer.targets = null;
     advance(i != null && i >= 0 ? { target: i } : null);
   };
+  window.coachThrowAway = function () {
+    if (!live || !ask || ask.need !== 'target') return;
+    if (viewer) viewer.targets = null;
+    advance({ away: true });
+  };
+  window.coachScramble = function () {
+    if (!live || !ask || ask.need !== 'target') return;
+    if (viewer) viewer.targets = null;
+    advance({ run: true });
+  };
   var carrying = false;
   function startCarry() {
     if (!viewer || mode !== 'coach') {
@@ -946,7 +956,11 @@
         })
         .join('') +
       '</div>' +
-      '<div class="cm-actions"><button onclick="coachTarget(-1)">Let the QB pick</button></div>' +
+      '<div class="cm-actions">' +
+      '<button onclick="coachTarget(-1)">Let the QB pick</button>' +
+      '<button onclick="coachThrowAway()">Throw it away</button>' +
+      '<button onclick="coachScramble()">Take off running</button>' +
+      '</div>' +
       '</div>'
     );
   }

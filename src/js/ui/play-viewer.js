@@ -2066,21 +2066,37 @@
         q.react = Math.min(q.react, 0.2);
       });
     } else {
-      car.x = x0 - d * 3.5;
+      var scramble = info.kind === 'scramble';
+      car.x = x0 - d * (scramble ? 6 : 3.5);
       car.y = C;
-      car.vx = d * car.vmax * 0.6; /* takes the handoff on the move */
-      off[QB] = { x: x0 - d * 3, y: C, vx: 0, vy: 0, gait: 0 };
+      car.vx = d * car.vmax * (scramble ? 0.25 : 0.6); /* takes the handoff on the move */
+      if (cIdx !== QB) off[QB] = { x: x0 - d * 3, y: C, vx: 0, vy: 0, gait: 0 };
       /* the line holds its blocks for a while; a better line holds longer */
       var block = info.block != null ? info.block : 0.5;
-      def.forEach(function (q, i) {
-        if (i < 4) {
-          q.blocked = 0.6 + block * 1.6 + rng() * 0.6;
-          if (rng() > block * 1.3) q.blocked *= 0.45; /* this one gets off his block */
-        } else if (i < 7) {
-          q.blocked = rng() < block ? 0.5 + rng() * 0.8 : 0; /* a lineman climbs to him */
-          q.react = 0.35 + rng() * 0.3; /* he reads run first */
-        } else q.blocked = 0;
-      });
+      if (scramble) {
+        /* the pocket is breaking down and the coverage has dropped deep */
+        off[RB] = { x: x0 - d * 2, y: C + 3, vx: 0, vy: 0, gait: 0 };
+        [7, 8, 9, 10].forEach(function (i) {
+          off[i].x = x0 + d * (6 + rng() * 12); /* still out on their routes */
+        });
+        def.forEach(function (q, i) {
+          if (i < 4) q.blocked = 0.2 + block * 0.8 + rng() * 0.3;
+          else {
+            q.blocked = 0;
+            q.react = 0.35 + rng() * 0.35; /* eyes on the receivers until he runs */
+            q.x = x0 + d * (i < 7 ? 5 + rng() * 3 : i < 9 ? 8 + rng() * 4 : 14 + rng() * 6);
+          }
+        });
+      } else
+        def.forEach(function (q, i) {
+          if (i < 4) {
+            q.blocked = 0.6 + block * 1.6 + rng() * 0.6;
+            if (rng() > block * 1.3) q.blocked *= 0.45; /* this one gets off his block */
+          } else if (i < 7) {
+            q.blocked = rng() < block ? 0.5 + rng() * 0.8 : 0; /* a lineman climbs to him */
+            q.react = 0.35 + rng() * 0.3; /* he reads run first */
+          } else q.blocked = 0;
+        });
     }
     var sim = {
       d: d,
