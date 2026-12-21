@@ -2028,6 +2028,7 @@
       q.stun = 0;
     });
     var car = off[cIdx];
+    var sweepSide = 0;
     car.vmax = speedOf(c.spd) * (c.pos === 'QB' ? 0.95 : 1);
     car.acc = 8 + (clamp(c.acc, 30, 99) - 60) * 0.14;
     car.lat = 3.2 + (clamp(c.agi, 30, 99) - 60) * 0.07;
@@ -2067,8 +2068,14 @@
       });
     } else {
       var scramble = info.kind === 'scramble';
+      var sweep = !scramble && info.lane === 'out';
       car.x = x0 - d * (scramble ? 6 : 3.5);
       car.y = C;
+      if (sweep) {
+        /* an outside run: he heads for the edge on his own, then it's yours */
+        sweepSide = rng() < 0.5 ? -1 : 1;
+        car.y = C + sweepSide * 0.8;
+      }
       car.vx = d * car.vmax * (scramble ? 0.25 : 0.6); /* takes the handoff on the move */
       if (cIdx !== QB) off[QB] = { x: x0 - d * 3, y: C, vx: 0, vy: 0, gait: 0 };
       /* the line holds its blocks for a while; a better line holds longer */
@@ -2099,6 +2106,7 @@
         });
     }
     var sim = {
+      sweep: sweepSide ? { side: sweepSide } : null,
       d: d,
       x0: x0,
       startX: startX,
@@ -2159,6 +2167,12 @@
     sim.runCarrier = function (dt, steerY) {
       sim.jukeCd = Math.max(0, sim.jukeCd - dt);
       sim.jukeT = Math.max(0, (sim.jukeT || 0) - dt);
+      if (sim.sweep) {
+        /* outside run: he bends toward the sideline behind the line until he is
+           clear of the tackles, then the finger takes over */
+        if (Math.abs(car.y - C) >= 6.5 || (car.x - x0) * d > 1.5) sim.sweep = null;
+        else steerY = { x: x0 + d * 0.5, y: C + sim.sweep.side * 10 };
+      }
       /* he cannot change direction in an instant: how fast depends on his agility */
       var cut = (sim.jukeT > 0 ? 30 : 10) + (clamp(c.agi, 30, 99) - 60) * 0.15;
       var wantX, wantY;
