@@ -2159,20 +2159,36 @@
     sim.runCarrier = function (dt, steerY) {
       sim.jukeCd = Math.max(0, sim.jukeCd - dt);
       sim.jukeT = Math.max(0, (sim.jukeT || 0) - dt);
-      /* the carrier: always downfield, steered across by the finger */
-      var lat = 0;
-      if (sim.jukeT > 0) lat = sim.jukeDir * (car.lat + 3);
-      else if (steerY != null) lat = clamp((steerY - car.y) * 3, -car.lat, car.lat);
       /* he cannot change direction in an instant: how fast depends on his agility */
       var cut = (sim.jukeT > 0 ? 30 : 10) + (clamp(c.agi, 30, 99) - 60) * 0.15;
-      car.vy += clamp(lat - car.vy, -cut * dt, cut * dt);
-      var fwd = Math.sqrt(Math.max(0, car.vmax * car.vmax - car.vy * car.vy));
-      car.vx += clamp(d * fwd - car.vx, -car.acc * dt, car.acc * dt);
+      var wantX, wantY;
+      if (steerY != null && typeof steerY === 'object' && sim.jukeT <= 0) {
+        /* the finger is a spot on the field: he runs at it, cutbacks included */
+        var gx = steerY.x - car.x,
+          gy = steerY.y - car.y,
+          gn = Math.hypot(gx, gy);
+        var pace = gn < 1 ? gn : 1; /* eases up as he reaches it */
+        wantX = gn > 0.01 ? (gx / gn) * car.vmax * pace : 0;
+        wantY = gn > 0.01 ? (gy / gn) * car.vmax * pace : 0;
+        car.vy += clamp(wantY - car.vy, -cut * dt, cut * dt);
+        var turn = Math.max(car.acc, cut * 0.8); /* braking to cut back */
+        car.vx += clamp(wantX - car.vx, -turn * dt, turn * dt);
+      } else {
+        /* no finger: he keeps running downfield */
+        var lat = 0;
+        if (sim.jukeT > 0) lat = sim.jukeDir * (car.lat + 3);
+        else if (typeof steerY === 'number') lat = clamp((steerY - car.y) * 3, -car.lat, car.lat);
+        car.vy += clamp(lat - car.vy, -cut * dt, cut * dt);
+        var fwd = Math.sqrt(Math.max(0, car.vmax * car.vmax - car.vy * car.vy));
+        car.vx += clamp(d * fwd - car.vx, -car.acc * dt, car.acc * dt);
+      }
       car.x += car.vx * dt;
       car.y += car.vy * dt;
       car.gait += Math.hypot(car.vx, car.vy) * dt;
       if (car.y < 0.25 || car.y > FIELD_W - 0.25) return end(true, false, null);
       if ((car.x - goalX) * d >= 0) return end(false, true, null);
+      /* run back through his own end zone: down there for a safety */
+      if ((car.x - (goalX - d * 100)) * d <= -1) return end(false, false, null);
     };
     sim.runDefense = function (dt, inAir) {
       /* blockers ride the defenders they are blocking */
@@ -2261,7 +2277,21 @@
     return sim;
   }
 
-  /* Plays the run out on the picture. input: {steerY, juke}. done(result). */
+  var LIVE_PACE = 0.8;
+  /* A spot on the picture (CSS pixels on the canvas) back to the field */
+  Viewer.prototype.fieldAt = function (sx, sy) {
+    var w = this.win;
+    if (w) {
+      sx = sx / w.z + w.left;
+      sy = sy / w.z + w.top;
+    }
+    var z = this.B / Math.max(1, sy - this.A);
+    var y = clamp(FIELD_W + 2 - (z - Z_NEAR) / Z_RATE, 0, FIELD_W);
+    z = Z_NEAR + (FIELD_W + 2 - y) * Z_RATE;
+    var s = this.F / z;
+    return { x: this.cam + (sx - this.W / 2) / s, y: y };
+  };
+  /* Plays the run out on the picture: a finger on the field steers. done(result). */
   Viewer.prototype.live = function (info, st, done) {
     this.cancel();
     this.targets = null;
@@ -2322,8 +2352,11 @@
       last = now;
       if (!sim.over) {
         /* small steps keep the chase steady on a slow phone */
-        var n = Math.ceil(dt / 0.01);
-        for (var k = 0; k < n; k++) sim.step(dt / n, self.liveSteer);
+        /* a touch of slow motion gives a thumb time to steer */
+        var sdt = dt * LIVE_PACE;
+        var n = Math.ceil(sdt / 0.01);
+        var aim = self.liveSteer ? self.fieldAt(self.liveSteer.sx, self.liveSteer.sy) : null;
+        for (var k = 0; k < n; k++) sim.step(sdt / n, aim);
       }
       P._t = sim.t;
       self.anim.t = sim.t;
@@ -2372,30 +2405,33 @@
     if (c.style) c.style.touchAction = 'pan-y';
     this.anim = null;
   };
-  /* Finger or mouse on the picture: hold to steer, a quick tap to juke */
+  /* Finger or mouse on the picture: drag to steer him to that spot, a quick tap to juke */
   Viewer.prototype.listenLive = function () {
     var c = this.canvas,
       self = this;
     if (!c.addEventListener) return;
     if (c.style) c.style.touchAction = 'none';
     var down = null;
-    function fieldY(e) {
+    /* kept as a spot on the screen, so a still finger stays ahead of him as the camera follows */
+    function spot(e) {
       var rc = c.getBoundingClientRect();
-      var w = self.win;
-      var py = e.clientY - rc.top;
-      if (w) py = py / w.z + w.top;
-      /* the inverse of proj's depth for that screen height */
-      var z = self.B / Math.max(1, py - self.A);
-      return clamp(FIELD_W + 2 - (z - Z_NEAR) / Z_RATE, 0, FIELD_W);
+      return { sx: e.clientX - rc.left, sy: e.clientY - rc.top };
     }
     function onDown(e) {
       down = { t: Date.now(), x: e.clientX, y: e.clientY };
-      self.liveSteer = fieldY(e);
+      self.liveSteer = spot(e);
+      if (c.setPointerCapture && e.pointerId != null) {
+        try {
+          c.setPointerCapture(e.pointerId);
+        } catch (err) {
+          /* not every browser allows it */
+        }
+      }
       if (e.cancelable) e.preventDefault();
     }
     function onMove(e) {
       if (!down) return;
-      self.liveSteer = fieldY(e);
+      self.liveSteer = spot(e);
       if (e.cancelable) e.preventDefault();
     }
     function onUp(e) {

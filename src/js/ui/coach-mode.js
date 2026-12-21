@@ -965,18 +965,12 @@
     );
   }
   function carryPanel() {
-    var c = ask.carrier || {};
+    /* nothing to answer: the play is live on the field */
     return (
-      '<div class="cm-calls">' +
-      '<div class="cm-head">' +
-      esc(c.name || 'Ball carrier') +
-      ' has the ball</div>' +
+      '<div class="cm-calls cm-live">' +
       '<p class="cm-hint">' +
-      (viewer
-        ? 'Hold a finger on the field to steer him toward that side. Tap the field to juke.'
-        : 'The play is running.') +
+      (viewer ? 'Drag on the field to run him there. Tap to juke.' : 'The play is running.') +
       '</p>' +
-      '<div class="cm-actions"><button onclick="coachCarryAuto()">Let him run</button></div>' +
       '</div>'
     );
   }
