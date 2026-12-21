@@ -197,6 +197,8 @@
       var e = live.log[shown];
       renderPanel();
       /* a play the user just ran live is already on the field */
+      /* after a pick the ball is thrown from that picture, not from a new snap */
+      if (viewer && e.anim && (e.anim.slot || e.anim.away) && viewer.throwPick(e, speed, playDone)) return;
       if (viewer && e.anim && !e.anim.live && viewer.play(e, speed, playDone)) return;
       later(mode === 'watch' && !viewer ? 1100 : 250, function () {
         reveal(shown + 1);
