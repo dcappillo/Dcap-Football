@@ -1054,6 +1054,7 @@
   /* Distance each player has run so far this play, from his path, built once per play
      so a rewind or a skip lands on the same frame. */
   function gaitDist(p, key, t) {
+    if (p.liveGait) return p.liveGait[key] || 0;
     var list = key.charAt(0) === 'd' ? p.def : p.off,
       i = key.charAt(0) === 'd' ? +key.slice(1) : +key,
       f = list && list[i];
@@ -1313,7 +1314,7 @@
   };
   /* Jump to the end of the play in progress */
   Viewer.prototype.skip = function () {
-    if (!this.anim) return;
+    if (!this.anim || this.liveState) return;
     this.cancel();
     this.anim.t = 1;
     this.draw();
@@ -1322,6 +1323,7 @@
     if (cb) cb();
   };
   Viewer.prototype.destroy = function () {
+    if (this.liveOff) this.liveOff();
     this.cancel();
     this.anim = null;
     this.dead = true;
@@ -1568,6 +1570,7 @@
     sprDpr = d * z;
     if (z === 1 || !b) {
       this.fx = this.fy = null;
+      this.win = null;
       this.ctx.setTransform(d, 0, 0, d, 0, 0);
       return;
     }
@@ -1582,6 +1585,7 @@
     /* up into the sky for a high kick, but never below the near sideline */
     var left = clamp(X - w / 2, 0, this.W - w),
       top = clamp(Y - h / 2, -this.H * 0.6, this.H - h);
+    this.win = { left: left, top: top, z: z };
     this.ctx.setTransform(d * z, 0, 0, d * z, -left * d * z, -top * d * z);
   };
   Viewer.prototype.draw = function () {
@@ -1637,6 +1641,18 @@
       offPos = lu.off;
       defPos = lu.def;
       ball = { x: absX(st.poss, st.yard), y: C, h: 0 };
+      if (this.targets) {
+        var tg = this.targetSpots(st);
+        offPos[QB] = tg.qb;
+        ball = { x: tg.qb.x, y: tg.qb.y, h: 0, held: true, holder: String(QB) };
+        tg.spots.forEach(function (sp) {
+          offPos[sp.idx] = { x: sp.x, y: sp.y };
+          if (sp.cover != null) defPos[sp.cover] = sp.cov;
+        });
+        defPos.slice(0, 4).forEach(function (q, i) {
+          defPos[i] = { x: lerp(q.x, tg.qb.x, 0.45), y: q.y };
+        });
+      }
     }
 
     if (offPos) {
@@ -1854,6 +1870,7 @@
 
       /* A ball in the air goes over everyone */
       drawBall();
+      if (!p && st && this.targets) this.drawTargets(st);
     }
 
     /* A word on how the play ended, drawn at normal size over the zoomed picture */
@@ -1871,6 +1888,519 @@
     }
   };
 
+  /* ── Pick your receiver ─────────────────────────────────────
+     The picture freezes at the throw: each receiver stands at the spot
+     his route takes him, with a ring that shows how open he is. */
+  var SLOT_SPOT = {
+    WR1: { idx: 7, y: C - 20, cover: 7 },
+    WR2: { idx: 8, y: C + 20, cover: 8 },
+    WR3: { idx: 9, y: C - 12, cover: 9 },
+    TE: { idx: 10, y: C + 6.5, cover: 6 },
+    RB: { idx: RB, y: C - 9, cover: 4 },
+  };
+  function openColor(open) {
+    return open >= 0.6 ? '#4ade80' : open >= 0.35 ? '#facc15' : '#f87171';
+  }
+  Viewer.prototype.showTargets = function (st, targets) {
+    this.anim = null;
+    this.state = st;
+    this.targets = targets && targets.length ? targets : null;
+    this.big = '';
+    this.draw();
+  };
+  Viewer.prototype.clearTargets = function () {
+    this.targets = null;
+    this.draw();
+  };
+  Viewer.prototype.targetSpots = function (st) {
+    var x0 = absX(st.poss, st.yard),
+      d = st.poss === 1 ? 1 : -1;
+    var spots = [];
+    (this.targets || []).forEach(function (t, n) {
+      var sl = SLOT_SPOT[t.slot];
+      if (!sl) return;
+      var x = clamp(x0 + d * Math.max(t.air, -2), -9, 109);
+      var y = clamp(sl.y, 2, FIELD_W - 2);
+      /* his defender is close when he is covered, a few steps off when open */
+      var gapY = 1 + t.open * 5;
+      spots.push({
+        n: n,
+        idx: sl.idx,
+        x: x,
+        y: y,
+        open: t.open,
+        cover: sl.cover,
+        cov: { x: x + d * (0.6 + t.open * 2.5), y: clamp(y + (y < C ? gapY : -gapY), 1, FIELD_W - 1) },
+      });
+    });
+    return { spots: spots, qb: { x: x0 - d * 6, y: C } };
+  };
+  Viewer.prototype.drawTargets = function (st) {
+    var g = this.ctx,
+      self = this;
+    this.targetSpots(st).spots.forEach(function (sp) {
+      var at = self.proj(sp.x, sp.y);
+      var r = Math.max(3.5, at.s * 0.95);
+      g.strokeStyle = openColor(sp.open);
+      g.lineWidth = Math.max(2, r * 0.22);
+      g.beginPath();
+      g.ellipse(at.X, at.Y, r * 1.6, r * 0.6, 0, 0, Math.PI * 2);
+      g.stroke();
+      var ly = at.Y - r * 3.3;
+      g.fillStyle = openColor(sp.open);
+      g.beginPath();
+      g.arc(at.X, ly, Math.max(7, r * 0.75), 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#111';
+      g.font = '800 ' + Math.round(Math.max(9, r * 0.95)) + 'px system-ui, sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(String(sp.n + 1), at.X, ly + 0.5);
+    });
+  };
+  /* Which receiver a tap on the picture landed on, or null */
+  Viewer.prototype.pickAt = function (clientX, clientY) {
+    if (!this.targets || !this.state || !this.canvas.getBoundingClientRect) return null;
+    var rc = this.canvas.getBoundingClientRect();
+    var w = this.win;
+    var px = clientX - rc.left,
+      py = clientY - rc.top;
+    if (w) {
+      px = px / w.z + w.left;
+      py = py / w.z + w.top;
+    }
+    var best = null,
+      bd = 1e9,
+      self = this;
+    this.targetSpots(this.state).spots.forEach(function (sp) {
+      var at = self.proj(sp.x, sp.y);
+      var dd = Math.hypot(at.X - px, at.Y - at.s * 1.5 - py);
+      if (dd < bd) {
+        bd = dd;
+        best = sp.n;
+      }
+    });
+    return bd < Math.max(36, this.W / 8) ? best : null;
+  };
+
+  /* ── Run with the ball ──────────────────────────────────────
+     After a catch or a handoff the user steers the ball carrier: he runs
+     downfield on his own, a finger held on the field pulls him toward
+     that spot across the field, and a quick tap jukes. The nearest
+     defenders chase him at speeds from their ratings; when one reaches
+     him, his break-tackle rating against the defender's tackling decides
+     whether he slips free. All in yards and seconds. */
+  var DEF_SLOT = { dl: [0, 1, 2, 3], lb: [4, 5, 6], cb: [7, 8], s: [9, 10] };
+  function liveSim(info, st, rng) {
+    rng = rng || Math.random;
+    var d = st.poss === 1 ? 1 : -1;
+    var x0 = absX(st.poss, st.yard);
+    var goalX = absX(st.poss, 100);
+    var c = info.carrier;
+    var catchKind = info.kind === 'catch';
+    var slot = catchKind ? info.slot : null;
+    var cIdx = catchKind ? (SLOT_SPOT[slot] || SLOT_SPOT.WR1).idx : c.pos === 'QB' ? QB : RB;
+    var startX = catchKind ? x0 + d * info.air : x0;
+    var lu = lineup(x0, d, 'play');
+    var off = lu.off.map(function (q) {
+      return { x: q.x, y: q.y, vx: 0, vy: 0, gait: 0 };
+    });
+    var def = lu.def.map(function (q) {
+      return { x: q.x, y: q.y, vx: 0, vy: 0, gait: 0, on: false };
+    });
+    function speedOf(spd) {
+      return 5.6 + (clamp(spd, 30, 99) - 60) * 0.075;
+    }
+    /* who is who on defense */
+    var used = { dl: 0, lb: 0, cb: 0, s: 0 };
+    (info.defenders || []).forEach(function (dd) {
+      var list = DEF_SLOT[dd.role];
+      if (!list) return;
+      var i = list[used[dd.role]++];
+      if (i == null) return;
+      var q = def[i];
+      q.on = true;
+      q.id = dd.id;
+      q.vmax = speedOf(dd.spd);
+      q.acc = 7 + (clamp(dd.acc, 30, 99) - 60) * 0.12;
+      q.tkl = dd.tkl;
+      q.react = 0.12 + rng() * 0.3 + (dd.role === 's' ? 0.15 : 0);
+      q.stun = 0;
+    });
+    var car = off[cIdx];
+    car.vmax = speedOf(c.spd) * (c.pos === 'QB' ? 0.95 : 1);
+    car.acc = 8 + (clamp(c.acc, 30, 99) - 60) * 0.14;
+    car.lat = 3.2 + (clamp(c.agi, 30, 99) - 60) * 0.07;
+    if (catchKind) {
+      var sl = SLOT_SPOT[slot] || SLOT_SPOT.WR1;
+      car.x = startX;
+      car.y = clamp(sl.y, 2, FIELD_W - 2);
+      car.vx = d * car.vmax * 0.8;
+      off[QB] = { x: x0 - d * 6, y: C, vx: 0, vy: 0, gait: 0 };
+      /* the other receivers are downfield on their routes */
+      [7, 8, 9, 10].forEach(function (i) {
+        if (i === cIdx) return;
+        off[i].x = x0 + d * (4 + rng() * 10);
+      });
+      /* By the time the ball arrives the defense has closed on him: his own
+         man as close as the coverage was tight, the rest rallying from
+         around the catch, closer on a deep ball where the safeties sit. */
+      var open = info.open != null ? info.open : 0.5;
+      var deepBall = info.air >= 16;
+      function around(q, rMin, rMax, aMin, aMax) {
+        var r = rMin + rng() * (rMax - rMin);
+        var a = ((aMin + rng() * (aMax - aMin)) * Math.PI) / 180;
+        q.x = car.x + d * Math.cos(a) * r;
+        q.y = clamp(car.y + Math.sin(a) * r * (rng() < 0.5 ? -1 : 1), 0.5, FIELD_W - 0.5);
+      }
+      def.forEach(function (q, i) {
+        if (i === sl.cover) {
+          q.x = car.x + d * (0.6 + open * 3.5);
+          q.y = clamp(car.y + (car.y < C ? 1 : -1) * (0.4 + open * 2.5), 0.5, FIELD_W - 0.5);
+        } else if (i < 4) {
+          q.x = x0 - d * 2; /* the pass rush is back by the quarterback */
+          q.y = C + (i - 1.5) * 3;
+        } else if (i < 7) around(q, 4 + open * 3, 9 + open * 4, 100, 170); /* underneath, coming from behind */
+        else if (i < 9) around(q, 6 + open * 4, 14 + open * 6, 20, 120);
+        else around(q, deepBall ? 3 + open * 4 : 7 + open * 4, deepBall ? 9 + open * 6 : 15 + open * 6, 0, 70);
+        q.react = Math.min(q.react, 0.2);
+      });
+    } else {
+      car.x = x0 - d * 3.5;
+      car.y = C;
+      car.vx = d * car.vmax * 0.6; /* takes the handoff on the move */
+      off[QB] = { x: x0 - d * 3, y: C, vx: 0, vy: 0, gait: 0 };
+      /* the line holds its blocks for a while; a better line holds longer */
+      var block = info.block != null ? info.block : 0.5;
+      def.forEach(function (q, i) {
+        if (i < 4) {
+          q.blocked = 0.6 + block * 1.6 + rng() * 0.6;
+          if (rng() > block * 1.3) q.blocked *= 0.45; /* this one gets off his block */
+        } else if (i < 7) {
+          q.blocked = rng() < block ? 0.5 + rng() * 0.8 : 0; /* a lineman climbs to him */
+          q.react = 0.35 + rng() * 0.3; /* he reads run first */
+        } else q.blocked = 0;
+      });
+    }
+    var sim = {
+      d: d,
+      x0: x0,
+      startX: startX,
+      cIdx: cIdx,
+      off: off,
+      def: def,
+      t: 0,
+      over: false,
+      result: null,
+      juke: 0,
+      jukeCd: 0,
+      jukeDir: 0,
+      flight: catchKind ? 0.35 + Math.max(0, info.air) * 0.022 : 0,
+      ballFrom: catchKind ? { x: off[QB].x, y: off[QB].y } : null,
+      broken: 0,
+    };
+    function end(oob, td, tackler) {
+      sim.over = true;
+      var x = td ? goalX : car.x + (oob || td ? 0 : d * 0.6); /* falls forward */
+      sim.result = {
+        yards: Math.round((x - startX) * d),
+        oob: !!oob,
+        td: !!td,
+        tackler: tackler != null ? tackler.id : null,
+        tacklerIdx: tackler != null ? def.indexOf(tackler) : null,
+      };
+    }
+    sim.juke = function () {
+      if (sim.over || sim.jukeCd > 0 || sim.t < sim.flight) return false;
+      /* juke away from the closest defender */
+      var near = null,
+        nd = 1e9;
+      def.forEach(function (q) {
+        if (!q.on) return;
+        var dd = Math.hypot(q.x - car.x, q.y - car.y);
+        if (dd < nd) {
+          nd = dd;
+          near = q;
+        }
+      });
+      sim.jukeDir = near ? (near.y > car.y ? -1 : 1) : 1;
+      if (car.y < 4) sim.jukeDir = 1;
+      if (car.y > FIELD_W - 4) sim.jukeDir = -1;
+      sim.jukeT = 0.32;
+      sim.jukeCd = 1.4 - (clamp(c.agi, 30, 99) - 60) * 0.012;
+      return true;
+    };
+    sim.step = function (dt, steerY) {
+      if (sim.over) return;
+      sim.t += dt;
+      /* while the ball is in the air the defense breaks on it */
+      var inAir = sim.t < sim.flight;
+      if (!inAir) sim.runCarrier(dt, steerY);
+      if (sim.over) return;
+      sim.runDefense(dt, inAir);
+      if (sim.t > 20) end(false, false, null);
+    };
+    sim.runCarrier = function (dt, steerY) {
+      sim.jukeCd = Math.max(0, sim.jukeCd - dt);
+      sim.jukeT = Math.max(0, (sim.jukeT || 0) - dt);
+      /* the carrier: always downfield, steered across by the finger */
+      var lat = 0;
+      if (sim.jukeT > 0) lat = sim.jukeDir * (car.lat + 3);
+      else if (steerY != null) lat = clamp((steerY - car.y) * 3, -car.lat, car.lat);
+      /* he cannot change direction in an instant: how fast depends on his agility */
+      var cut = (sim.jukeT > 0 ? 30 : 10) + (clamp(c.agi, 30, 99) - 60) * 0.15;
+      car.vy += clamp(lat - car.vy, -cut * dt, cut * dt);
+      var fwd = Math.sqrt(Math.max(0, car.vmax * car.vmax - car.vy * car.vy));
+      car.vx += clamp(d * fwd - car.vx, -car.acc * dt, car.acc * dt);
+      car.x += car.vx * dt;
+      car.y += car.vy * dt;
+      car.gait += Math.hypot(car.vx, car.vy) * dt;
+      if (car.y < 0.25 || car.y > FIELD_W - 0.25) return end(true, false, null);
+      if ((car.x - goalX) * d >= 0) return end(false, true, null);
+    };
+    sim.runDefense = function (dt, inAir) {
+      /* blockers ride the defenders they are blocking */
+      off.forEach(function (q, i) {
+        if (i === cIdx || i === QB) return;
+        if (i < 5) {
+          var dl = def[i < 4 ? i : 3];
+          if (dl && dl.blocked > sim.t) {
+            q.x = dl.x - d * 0.9;
+            q.y = dl.y;
+          }
+        } else if (i > 6) {
+          q.vx = d * 3;
+          q.x += q.vx * dt;
+          q.gait += 3 * dt;
+        }
+      });
+      /* defenders: chase the spot he is running to */
+      var hit = null;
+      var swarm = 0;
+      def.forEach(function (q) {
+        if (!q.on) return;
+        if (q.stun > 0) {
+          q.stun -= dt;
+          q.vx *= 0.9;
+          q.vy *= 0.9;
+        } else if (q.blocked && q.blocked > sim.t) {
+          q.vx = 0;
+          q.vy = 0;
+        } else if (sim.t > q.react) {
+          /* run to where he will meet the carrier: the earliest time T
+             that the carrier, holding his course, is vmax * T away */
+          var rx = car.x - q.x,
+            ry = car.y - q.y;
+          var A = car.vx * car.vx + car.vy * car.vy - q.vmax * q.vmax,
+            Bq = 2 * (rx * car.vx + ry * car.vy),
+            Cq = rx * rx + ry * ry;
+          var T = 0;
+          if (Math.abs(A) < 1e-6) T = Bq < 0 ? -Cq / Bq : 0;
+          else {
+            var disc = Bq * Bq - 4 * A * Cq;
+            if (disc >= 0) {
+              var r1 = (-Bq - Math.sqrt(disc)) / (2 * A),
+                r2 = (-Bq + Math.sqrt(disc)) / (2 * A);
+              T = Math.min(r1 > 0 ? r1 : 1e9, r2 > 0 ? r2 : 1e9);
+              if (T > 1e8) T = 0;
+            }
+          }
+          T = clamp(T, 0, 1.5);
+          if (rx * rx + ry * ry < 16) T = 0.12; /* close: go straight at him */
+          /* half way between where he is and where he is going, so a cutback still finds him */
+          var tx = car.x + car.vx * T * 0.6,
+            ty = car.y + car.vy * T * 0.5;
+          var dx = tx - q.x,
+            dy = ty - q.y,
+            dn = Math.hypot(dx, dy) || 1;
+          q.vx += clamp((dx / dn) * q.vmax - q.vx, -q.acc * dt, q.acc * dt);
+          q.vy += clamp((dy / dn) * q.vmax - q.vy, -q.acc * dt, q.acc * dt);
+        }
+        q.x += q.vx * dt;
+        q.y = clamp(q.y + q.vy * dt, 0.3, FIELD_W - 0.3);
+        q.gait += Math.hypot(q.vx, q.vy) * dt;
+        var dd = Math.hypot(car.x - q.x, car.y - q.y);
+        if (dd < 2.2 && q.stun <= 0) swarm++;
+        if (dd < 1.15 && q.stun <= 0 && !(q.blocked > sim.t) && (!hit || dd < hit.dd)) hit = { q: q, dd: dd };
+      });
+      if (hit && !inAir) {
+        var jukeOn = sim.jukeT > 0 || sim.t - (sim.lastJuke || -9) < 0.45;
+        var pBreak = 0.14 + (c.brk - hit.q.tkl) * 0.008 - (swarm - 1) * 0.12;
+        if (jukeOn) pBreak += 0.28 + (c.elu - 60) * 0.008;
+        if (rng() < clamp(pBreak, 0.03, 0.75)) {
+          hit.q.stun = 0.9;
+          hit.q.vx *= -0.3;
+          hit.q.vy *= -0.3;
+          car.vx *= 0.7;
+          sim.broken++;
+        } else end(false, false, hit.q);
+      }
+    };
+    var jk = sim.juke;
+    sim.juke = function () {
+      var ok = jk();
+      if (ok) sim.lastJuke = sim.t;
+      return ok;
+    };
+    return sim;
+  }
+
+  /* Plays the run out on the picture. input: {steerY, juke}. done(result). */
+  Viewer.prototype.live = function (info, st, done) {
+    this.cancel();
+    this.targets = null;
+    this.state = st;
+    var self = this;
+    var sim = liveSim(info, st);
+    var keyOf = function (i, isDef) {
+      return (isDef ? 'd' : '') + i;
+    };
+    var P = {
+      poss: st.poss,
+      d: sim.d,
+      x0: sim.x0,
+      yard: st.yard,
+      dur: 1,
+      liveGait: {},
+      off: sim.off.map(function (q, i) {
+        return function (tt) {
+          return tt >= P._t ? { x: q.x, y: q.y } : { x: q.x - q.vx * 0.02, y: q.y - q.vy * 0.02 };
+        };
+      }),
+      def: sim.def.map(function (q) {
+        return function (tt) {
+          return tt >= P._t ? { x: q.x, y: q.y } : { x: q.x - q.vx * 0.02, y: q.y - q.vy * 0.02 };
+        };
+      }),
+      ball: [],
+      carrier: sim.cIdx,
+      catchBy: info.kind === 'catch' ? sim.cIdx : null,
+      tThrow: info.kind === 'catch' ? 0.001 : null,
+      tCatch: sim.flight,
+      depth: info.air || 0,
+      tKick: null,
+      tackleAt: null,
+      tackleT: null,
+      text: '',
+      big: '',
+      _t: 0,
+    };
+    var car = sim.off[sim.cIdx];
+    if (info.kind === 'catch')
+      P.ball.push({
+        t0: 0,
+        t1: sim.flight,
+        from: sim.ballFrom,
+        to: { x: car.x, y: car.y },
+        arc: Math.min(1.6, 0.3 + Math.max(0, info.air) * 0.05),
+        pass: true,
+      });
+    P.ball.push({ t0: sim.flight, t1: 1e9, holder: sim.cIdx });
+    this.liveState = { sim: sim };
+    this.anim = { p: P, t: 0, speed: 1 };
+    var last = 0,
+      endAt = null;
+    function frame(now) {
+      if (self.dead || !self.anim || self.anim.p !== P) return;
+      var dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+      last = now;
+      if (!sim.over) {
+        /* small steps keep the chase steady on a slow phone */
+        var n = Math.ceil(dt / 0.01);
+        for (var k = 0; k < n; k++) sim.step(dt / n, self.liveSteer);
+      }
+      P._t = sim.t;
+      self.anim.t = sim.t;
+      sim.off.forEach(function (q, i) {
+        P.liveGait[keyOf(i)] = q.gait;
+      });
+      sim.def.forEach(function (q, i) {
+        P.liveGait[keyOf(i, true)] = q.gait;
+      });
+      if (sim.over && endAt == null) {
+        endAt = sim.t;
+        var r = sim.result;
+        if (r.tacklerIdx != null) {
+          P.tackleAt = { x: car.x, y: car.y };
+          P.tackleT = sim.t;
+          P.tackler = r.tacklerIdx;
+        }
+        P.big = r.td ? 'Touchdown' : '';
+        P.text = r.td ? '' : r.oob ? 'Out of bounds' : '';
+      }
+      if (endAt != null) {
+        /* the clock in the picture keeps going so the tackle plays out */
+        sim.t += dt;
+        P._t = sim.t;
+        self.anim.t = sim.t;
+      }
+      self.draw();
+      if (endAt != null && sim.t - endAt > 0.8) {
+        self.raf = 0;
+        self.endLive();
+        if (done) done(sim.result);
+        return;
+      }
+      self.raf = window.requestAnimationFrame(frame);
+    }
+    this.listenLive();
+    this.raf = window.requestAnimationFrame(frame);
+    return sim;
+  };
+  Viewer.prototype.endLive = function () {
+    var c = this.canvas;
+    if (this.liveOff) this.liveOff();
+    this.liveOff = null;
+    this.liveSteer = null;
+    this.liveState = null;
+    if (c.style) c.style.touchAction = 'pan-y';
+    this.anim = null;
+  };
+  /* Finger or mouse on the picture: hold to steer, a quick tap to juke */
+  Viewer.prototype.listenLive = function () {
+    var c = this.canvas,
+      self = this;
+    if (!c.addEventListener) return;
+    if (c.style) c.style.touchAction = 'none';
+    var down = null;
+    function fieldY(e) {
+      var rc = c.getBoundingClientRect();
+      var w = self.win;
+      var py = e.clientY - rc.top;
+      if (w) py = py / w.z + w.top;
+      /* the inverse of proj's depth for that screen height */
+      var z = self.B / Math.max(1, py - self.A);
+      return clamp(FIELD_W + 2 - (z - Z_NEAR) / Z_RATE, 0, FIELD_W);
+    }
+    function onDown(e) {
+      down = { t: Date.now(), x: e.clientX, y: e.clientY };
+      self.liveSteer = fieldY(e);
+      if (e.cancelable) e.preventDefault();
+    }
+    function onMove(e) {
+      if (!down) return;
+      self.liveSteer = fieldY(e);
+      if (e.cancelable) e.preventDefault();
+    }
+    function onUp(e) {
+      if (down && Date.now() - down.t < 220 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14) {
+        if (self.liveState) self.liveState.sim.juke();
+      }
+      down = null;
+      self.liveSteer = null;
+    }
+    c.addEventListener('pointerdown', onDown);
+    c.addEventListener('pointermove', onMove);
+    c.addEventListener('pointerup', onUp);
+    c.addEventListener('pointercancel', onUp);
+    this.liveOff = function () {
+      c.removeEventListener('pointerdown', onDown);
+      c.removeEventListener('pointermove', onMove);
+      c.removeEventListener('pointerup', onUp);
+      c.removeEventListener('pointercancel', onUp);
+    };
+  };
+
   window.CapPlayViewer = {
     supported: function () {
       return (
@@ -1882,5 +2412,7 @@
       return v.ctx ? v : null;
     },
     plan: plan,
+    /* the run-with-the-ball physics on its own, for testing */
+    liveSim: liveSim,
   };
 })();
