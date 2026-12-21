@@ -1699,7 +1699,9 @@
           runLive = false;
         /* a stuffed run is stopped at the line; otherwise the user takes the handoff */
         if (call && call.live && rp.carrier && rp.yards > 0) {
-          var rAns = yield ask('carry', carryInfo(o, rp.carrier, 'run', 0));
+          var rInfo = carryInfo(o, rp.carrier, 'run', 0);
+          rInfo.lane = call.off === 'run_out' ? 'out' : 'in';
+          var rAns = yield ask('carry', rInfo);
           var rr2 = carryResult(rAns, o, 0);
           if (rr2) {
             rp.yards = rr2.yards;
