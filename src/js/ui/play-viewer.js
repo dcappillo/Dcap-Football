@@ -1797,7 +1797,13 @@
         /* face the way he runs, but a drop back or a backpedal keeps his eyes on the play,
            and the QB always looks downfield, squared up to his target when he lets it go */
         var vk = vx > 0 ? 1 : -1;
-        var k = Math.abs(vx) > 4.5 && (vk === q.face || (Math.abs(vx) > 7.5 && q.i !== QB)) ? vk : q.face;
+        /* in a live run everyone turns and runs the way he is going, so a chase never looks like a backpedal */
+        var liveRun = !!(p && p.liveGait);
+        var k =
+          Math.abs(vx) > (liveRun ? 1.2 : 4.5) &&
+          (vk === q.face || (Math.abs(vx) > (liveRun ? 1.2 : 7.5) && q.i !== QB))
+            ? vk
+            : q.face;
         if (q.i === QB && p && p.catchBy != null && t <= p.tThrow) {
           var tgt = people.filter(function (z) {
             return z.key === String(p.catchBy);
@@ -2285,16 +2291,21 @@
         q.gait += Math.hypot(q.vx, q.vy) * dt;
         var dd = Math.hypot(car.x - q.x, car.y - q.y);
         if (dd < 2.2 && q.stun <= 0) swarm++;
-        if (dd < TACKLE_R && q.stun <= 0 && !(q.blocked > sim.t) && (!hit || dd < hit.dd)) hit = { q: q, dd: dd };
+        /* a blocked defender can still reach out and grab him if he runs right past */
+        var held = q.blocked > sim.t;
+        var reach = held ? TACKLE_R * 0.65 : TACKLE_R;
+        if (dd < reach && q.stun <= 0 && (!hit || dd < hit.dd)) hit = { q: q, dd: dd, arm: held };
       });
       if (hit && !inAir) {
         var jukeOn = sim.jukeT > 0 || sim.t - (sim.lastJuke || -9) < 0.4;
         var pBreak = 0.14 + (c.brk - hit.q.tkl) * 0.008 - (swarm - 1) * 0.12;
         if (jukeOn) pBreak += 0.14 + (c.elu - 60) * 0.005;
-        if (rng() < clamp(pBreak, 0.03, 0.55)) {
+        if (hit.arm) pBreak += 0.3; /* only an arm free */
+        if (rng() < clamp(pBreak, 0.03, hit.arm ? 0.8 : 0.55)) {
           hit.q.stun = 0.6;
-          hit.q.vx *= -0.3;
-          hit.q.vy *= -0.3;
+          /* he stumbles to a stop rather than bouncing backwards */
+          hit.q.vx *= 0.2;
+          hit.q.vy *= 0.2;
           car.vx *= 0.7;
           sim.broken++;
         } else end(false, false, hit.q);
