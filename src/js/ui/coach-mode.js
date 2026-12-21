@@ -111,7 +111,7 @@
       away,
       userHome ? userStrat : cpuStrategy(home),
       userHome ? cpuStrategy(away) : userStrat,
-      { isPlayoff: !!g.isPlayoff, control: userHome ? 0 : 1 },
+      { isPlayoff: !!g.isPlayoff, control: userHome ? 0 : 1, interactive: true },
     );
     meta = { game: g, home: home, away: away, user: userHome ? 0 : 1 };
     mode = startMode === 'watch' ? 'watch' : 'coach';
@@ -196,7 +196,8 @@
       }
       var e = live.log[shown];
       renderPanel();
-      if (viewer && e.anim && viewer.play(e, speed, playDone)) return;
+      /* a play the user just ran live is already on the field */
+      if (viewer && e.anim && !e.anim.live && viewer.play(e, speed, playDone)) return;
       later(mode === 'watch' && !viewer ? 1100 : 250, function () {
         reveal(shown + 1);
         render();
@@ -209,8 +210,52 @@
       later(viewer ? 350 : 600, function () {
         advance(null);
       });
+      return;
     }
+    if (ask && ask.need === 'target') startTarget();
+    if (ask && ask.need === 'carry') startCarry();
   }
+
+  /* ── Live plays: pick the receiver, then run with the ball ── */
+  function startTarget() {
+    if (viewer) viewer.showTargets(current(), ask.targets);
+  }
+  window.coachTarget = function (i) {
+    if (!live || !ask || ask.need !== 'target') return;
+    if (viewer) viewer.targets = null;
+    advance(i != null && i >= 0 ? { target: i } : null);
+  };
+  window.coachThrowAway = function () {
+    if (!live || !ask || ask.need !== 'target') return;
+    if (viewer) viewer.targets = null;
+    advance({ away: true });
+  };
+  window.coachScramble = function () {
+    if (!live || !ask || ask.need !== 'target') return;
+    if (viewer) viewer.targets = null;
+    advance({ run: true });
+  };
+  var carrying = false;
+  function startCarry() {
+    if (!viewer || mode !== 'coach') {
+      advance(null); /* no field to run on: the play resolves on its own */
+      return;
+    }
+    if (carrying) return;
+    carrying = true;
+    var info = ask;
+    viewer.live(info, current(), function (r) {
+      if (!carrying || !live || ask !== info) return;
+      carrying = false;
+      advance({ yards: r.yards, tackler: r.tackler, oob: r.oob });
+    });
+  }
+  window.coachCarryAuto = function () {
+    if (!live || !ask || ask.need !== 'carry') return;
+    carrying = false;
+    if (viewer) viewer.endLive();
+    advance(null);
+  };
   function playDone() {
     reveal(shown + 1);
     render();
@@ -640,8 +685,14 @@
       var canvas = document.createElement('canvas');
       canvas.className = 'cm-canvas';
       canvas.setAttribute('aria-label', 'Field showing each play. Tap to skip a play, pinch to zoom.');
-      canvas.addEventListener('click', function () {
+      canvas.addEventListener('click', function (e) {
         if (viewer && viewer.recentZoom && viewer.recentZoom()) return;
+        if (ask && ask.need === 'carry') return; /* taps are jukes */
+        if (ask && ask.need === 'target' && viewer && !busy()) {
+          var n = viewer.pickAt(e.clientX, e.clientY);
+          if (n != null) window.coachTarget(n);
+          return;
+        }
         window.coachSkipPlay();
       });
       parts.field.appendChild(canvas);
@@ -651,6 +702,7 @@
     }
   }
   function close() {
+    carrying = false;
     dcTeardown();
     dcRestore();
     if (gsSheet && gsSheet.parentNode) gsSheet.parentNode.removeChild(gsSheet);
@@ -871,6 +923,64 @@
     );
   }
 
+  function targetPanel() {
+    function look(open) {
+      return open >= 0.6 ? ['open', 'Open'] : open >= 0.35 ? ['tight', 'Tight'] : ['covered', 'Covered'];
+    }
+    return (
+      '<div class="cm-calls">' +
+      '<div class="cm-head">Pick your receiver</div>' +
+      '<div class="cm-grid">' +
+      (ask.targets || [])
+        .map(function (t, i) {
+          var l = look(t.open);
+          var depth = t.air >= 18 ? 'Deep' : t.air >= 9 ? 'Medium' : t.air > 0 ? 'Short' : 'Behind the line';
+          return (
+            '<button class="cm-card cm-target ' +
+            l[0] +
+            '" onclick="coachTarget(' +
+            i +
+            ')"><b>' +
+            (i + 1) +
+            '. ' +
+            esc(t.name) +
+            ' <small>' +
+            esc(t.pos) +
+            '</small></b><span><i class="cm-dot"></i>' +
+            l[1] +
+            ' · ' +
+            depth +
+            (t.air > 0 ? ', ' + t.air + ' yds' : '') +
+            '</span></button>'
+          );
+        })
+        .join('') +
+      '</div>' +
+      '<div class="cm-actions">' +
+      '<button onclick="coachTarget(-1)">Let the QB pick</button>' +
+      '<button onclick="coachThrowAway()">Throw it away</button>' +
+      '<button onclick="coachScramble()">Take off running</button>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+  function carryPanel() {
+    var c = ask.carrier || {};
+    return (
+      '<div class="cm-calls">' +
+      '<div class="cm-head">' +
+      esc(c.name || 'Ball carrier') +
+      ' has the ball</div>' +
+      '<p class="cm-hint">' +
+      (viewer
+        ? 'Hold a finger on the field to steer him toward that side. Tap the field to juke.'
+        : 'The play is running.') +
+      '</p>' +
+      '<div class="cm-actions"><button onclick="coachCarryAuto()">Let him run</button></div>' +
+      '</div>'
+    );
+  }
+
   /* While plays are being shown, and the whole time in watch mode */
   function watchBar() {
     var watching = mode === 'watch';
@@ -930,6 +1040,8 @@
     if (!live || !parts) return;
     var html;
     if (busy() || (mode === 'watch' && ask)) html = watchBar();
+    else if (ask && ask.need === 'target') html = targetPanel();
+    else if (ask && ask.need === 'carry') html = carryPanel();
     else if (ask) html = callPanel();
     else html = finalPanel();
     parts.panel.innerHTML = html;

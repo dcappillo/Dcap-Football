@@ -1268,8 +1268,127 @@
       return { carrier: c, yards: y };
     }
 
+    /* ── Live plays (coach mode) ──────────────────────────────
+       When the user calls a play in coach mode, the snap pauses twice:
+       at the throw, so the user picks the receiver ('target'), and once
+       a ball carrier has the ball, so the user runs with it ('carry').
+       The screen plays out the run and answers with the yards gained.
+       A null answer at either pause plays the snap the normal way. */
+    function rate(p, key) {
+      return p ? attr(p, key, ovr(p)) : 55;
+    }
+    var LIVE_AIR = {
+      pass_quick: { WR1: 6, WR2: 5, WR3: 4, TE: 5, RB: 2 },
+      pass_med: { WR1: 13, WR2: 11, WR3: 9, TE: 10, RB: 3 },
+      pass_deep: { WR1: 28, WR2: 24, WR3: 14, TE: 12, RB: 3 },
+      play_action: { WR1: 22, WR2: 14, WR3: 10, TE: 9, RB: 2 },
+      screen: { WR1: 3, WR2: 2, WR3: 1, TE: 2, RB: -1 },
+    };
+    function passTargets(o, call) {
+      var off = sides[o],
+        def = sides[1 - o];
+      var air = LIVE_AIR[call.off] || { WR1: 10, WR2: 8, WR3: 6, TE: 7, RB: 2 };
+      var slots = [
+        { g: 'WR', i: 0, slot: 'WR1', vs: def.CB[0] },
+        { g: 'WR', i: 1, slot: 'WR2', vs: def.CB[1] },
+        { g: 'WR', i: 2, slot: 'WR3', vs: def.CB[2] || def.SS[0] },
+        { g: 'TE', i: 0, slot: 'TE', vs: def.LB[0] || def.SS[0] },
+        { g: 'RB', i: 0, slot: 'RB', vs: def.LB[1] || def.LB[0] },
+      ];
+      var seen = {};
+      var out = [];
+      slots.forEach(function (sl) {
+        var p = off[sl.g][sl.i];
+        if (!p || seen[p.id]) return;
+        seen[p.id] = true;
+        var rec = (rate(p, 'routeRunning') + rate(p, 'release') + rate(p, 'speed')) / 3;
+        var cov = sl.vs
+          ? (Math.max(rate(sl.vs, 'manCoverage'), rate(sl.vs, 'zoneCoverage')) + rate(sl.vs, 'speed')) / 2
+          : 55;
+        var a = Math.round(air[sl.slot] + (rnd() - 0.5) * 4);
+        var depthCost = a >= 18 ? -0.12 : a >= 10 ? -0.04 : 0.06;
+        var open = clamp(0.58 + (rec - cov) * 0.015 + depthCost + (rnd() - 0.5) * 0.6, 0.05, 0.95);
+        out.push({ p: p, slot: sl.slot, air: Math.min(a, 100 - st.yard), open: open, vs: sl.vs });
+      });
+      return out;
+    }
+    function carryInfo(o, c, kind, air) {
+      var off = sides[o],
+        def = sides[1 - o];
+      var list = [];
+      function push(p, role) {
+        if (!p) return;
+        list.push({
+          id: p.id,
+          name: nm(p),
+          role: role,
+          spd: rate(p, 'speed'),
+          acc: rate(p, 'acceleration'),
+          tkl: (rate(p, 'tackle') + rate(p, 'pursuit')) / 2,
+        });
+      }
+      push(def.EDGE[0], 'dl');
+      push(def.DT[0], 'dl');
+      push(def.DT[1], 'dl');
+      push(def.EDGE[1], 'dl');
+      def.LB.slice(0, 3).forEach(function (p) {
+        push(p, 'lb');
+      });
+      def.CB.slice(0, 2).forEach(function (p) {
+        push(p, 'cb');
+      });
+      push(def.FS[0], 's');
+      push(def.SS[0], 's');
+      return {
+        kind: kind,
+        air: air,
+        yard: st.yard,
+        togo: st.togo,
+        /* how well the line is blocking: more free defenders when it is losing */
+        block: clamp(0.5 + (off.u.ol - def.u.runD) * 0.025, 0.15, 0.85),
+        carrier: {
+          id: c.id,
+          name: nm(c),
+          pos: c.positions[0],
+          spd: rate(c, 'speed'),
+          acc: rate(c, 'acceleration'),
+          agi: rate(c, 'agility'),
+          elu: (rate(c, 'elusiveness') + rate(c, 'jukeMoves')) / 2,
+          brk: (rate(c, 'trucking') + rate(c, 'carrying')) / 2,
+        },
+        defenders: list,
+      };
+    }
+    /* The screen's answer: yards past the spot the carrier started */
+    function carryResult(ans, o, start) {
+      if (!ans || typeof ans.yards !== 'number' || isNaN(ans.yards)) return null;
+      var y = Math.round(clamp(ans.yards, -15, 110));
+      var tackler = null;
+      if (ans.tackler != null) {
+        var def = sides[1 - o];
+        ['EDGE', 'DT', 'LB', 'CB', 'FS', 'SS'].forEach(function (g) {
+          (def[g] || []).forEach(function (p) {
+            if (String(p.id) === String(ans.tackler)) tackler = p;
+          });
+        });
+      }
+      return { yards: Math.max(y, -(st.yard + start)), tackler: tackler, oob: !!ans.oob };
+    }
+    function slotOf(off, p) {
+      var w = off.WR.indexOf(p);
+      if (w >= 0 && w < 3) return 'WR' + (w + 1);
+      if (off.TE.indexOf(p) >= 0) return 'TE';
+      if (off.RB.indexOf(p) >= 0) return 'RB';
+      return 'WR1';
+    }
+    function tackleBy(def, o, onPass, p) {
+      if (!p) return creditTackle(def, o, onPass);
+      add(p, 'tackles');
+      tot[o].teamTackles++;
+    }
+
     /* One snap. Returns nothing; updates state. */
-    function snap(call) {
+    function* snap(call) {
       var o = st.poss,
         off = sides[o],
         def = sides[1 - o],
@@ -1343,128 +1462,251 @@
           creditTackle(def, o, false);
           note(o, 'play', nm(qb) + ' scrambles for ' + yds(gain), call, { type: 'scramble', gain: gain });
         } else {
-          t.passAtt++;
-          add(qb, 'passAttempts');
-          var target = chooseTarget(off);
-          add(target, 'targets');
-          var intP = clamp(T.intBase * Math.exp(-T.intSlope * m.pass) * M.int, 0.008, M === NEUTRAL ? 0.05 : 0.09);
-          if (rnd() < intP) {
-            t.intThrown++;
-            add(qb, 'interceptionsThrown');
-            var picker = interceptor(def);
-            add(picker, 'interceptions');
-            var air = 8 + expo(9);
-            var at = st.yard + air;
-            spend(h ? 8 : 10);
-            if (at >= 100) {
-              note(o, 'turnover', nm(qb) + ' intercepted in the end zone by ' + nm(picker) + '. Touchback.', call, {
-                type: 'int',
-                air: Math.round(air),
-                ret: 0,
+          var picked = null,
+            scrambled = false;
+          if (call && call.live) {
+            var choices = passTargets(o, call);
+            if (choices.length) {
+              var pickAns = yield ask('target', {
+                targets: choices.map(function (c) {
+                  return {
+                    id: c.p.id,
+                    name: nm(c.p),
+                    pos: c.p.positions[0],
+                    slot: c.slot,
+                    air: c.air,
+                    open: Math.round(c.open * 100) / 100,
+                  };
+                }),
               });
-              changePossession(20); /* intercepted in the end zone: touchback */
-              return;
+              if (pickAns && pickAns.target != null && choices[pickAns.target]) picked = choices[pickAns.target];
+              else if (pickAns && pickAns.away) {
+                /* nobody open: he throws it away. An incompletion, never a pick. */
+                t.passAtt++;
+                add(qb, 'passAttempts');
+                gain = 0;
+                clockSec = T.secIncomplete;
+                note(o, 'play', nm(qb) + ' throws it away', call, { type: 'incomplete', depth: null });
+                scrambled = true; /* the snap is over: the down advances below */
+              } else if (pickAns && pickAns.run) {
+                /* he tucks it and takes off */
+                var sAns = yield ask('carry', carryInfo(o, qb, 'scramble', 0));
+                var sr = carryResult(sAns, o, 0);
+                var sy = sr ? sr.yards : Math.max(0, runPlay(o, qb).yards) + 2;
+                clockSec = h ? T.secHurryRun : T.secRun;
+                if (sy < 0) {
+                  /* brought down behind the line: a sack */
+                  t.sacksTaken++;
+                  t.sackYds -= sy;
+                  add(qb, 'sacksTaken');
+                  if (sr && sr.tackler) add(sr.tackler, 'sacks');
+                  gain = sy;
+                  note(o, 'sack', nm(qb) + ' scrambles and is brought down for ' + yds(sy), call, {
+                    type: 'sack',
+                    gain: sy,
+                    live: !!sr,
+                  });
+                } else {
+                  gain = Math.min(sy, 100 - st.yard);
+                  t.rushAtt++;
+                  add(qb, 'rushAttempts');
+                  t.rushYds += gain;
+                  add(qb, 'rushingYards', gain);
+                  if (st.yard + gain >= 100) {
+                    t.rushTDs++;
+                    add(qb, 'rushingTD');
+                    spend(clockSec);
+                    note(o, 'td', nm(qb) + ' scrambles ' + gain + ' yards for a touchdown', call, {
+                      type: 'scramble',
+                      gain: gain,
+                      live: !!sr,
+                    });
+                    touchdown(o);
+                    return;
+                  }
+                  tackleBy(def, o, false, sr && sr.tackler);
+                  note(o, 'play', nm(qb) + ' scrambles for ' + yds(gain), call, {
+                    type: 'scramble',
+                    gain: gain,
+                    live: !!sr,
+                  });
+                }
+                scrambled = true;
+              }
             }
-            var retY = expo(9);
-            if (rnd() < 0.065) {
-              note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call, {
-                type: 'int',
-                air: Math.round(air),
-                six: true,
-              });
-              st.poss = 1 - o;
-              touchdown(1 - o, null, 'return');
-              return;
-            }
-            note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call, {
-              type: 'int',
-              air: Math.round(air),
-              ret: Math.round(retY),
-            });
-            changePossession(100 - at + retY);
-            return;
           }
-          var recOvr = target ? ovr(target) : 60;
-          var compP = clamp(
-            T.compBase + T.compSlope * m.pass + (recOvr - 75) * 0.002 + M.comp,
-            M === NEUTRAL ? 0.45 : 0.22,
-            M === NEUTRAL ? 0.82 : 0.9,
-          );
-          if (rnd() < compP) {
-            var rr = rnd();
-            var deep =
-              M.deep != null ? M.deep : clamp(0.1 + 0.004 * m.pass + m.bigPlay + (off.qbArm - 75) * 0.002, 0.04, 0.2);
-            var med = M.med != null ? M.med : 0.33;
-            var y;
-            var depth = M.screen ? 'screen' : rr < deep ? 'deep' : rr < deep + med ? 'med' : 'short';
-            if (M.screen) y = rnd() < 0.12 ? -ri(1, 4) : 1 + expo(4.2 + M.yac);
-            else if (rr < deep) y = 20 + expo(12.5) + M.deepYds;
-            else if (rr < deep + med) y = 8 + expo(5.5);
-            else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.6 + M.yac);
-            /* a flash of greatness: he breaks a tackle and keeps going */
-            if (flashes(target)) y = Math.max(y, 0) + 8 + expo(10);
-            /* On third and fourth down, receivers run their routes to the
+          if (scrambled) {
+            /* he threw it away or ran: the ball advances below */
+          } else {
+            t.passAtt++;
+            add(qb, 'passAttempts');
+            var target = picked ? picked.p : chooseTarget(off);
+            add(target, 'targets');
+            var intP = clamp(T.intBase * Math.exp(-T.intSlope * m.pass) * M.int, 0.008, M === NEUTRAL ? 0.05 : 0.09);
+            /* throwing into coverage is how picks happen; an open man is safe */
+            if (picked) intP = clamp(intP * (picked.open < 0.3 ? 2.6 : picked.open < 0.55 ? 1.1 : 0.45), 0.004, 0.25);
+            if (rnd() < intP) {
+              t.intThrown++;
+              add(qb, 'interceptionsThrown');
+              var picker = picked && picked.vs && rnd() < 0.7 ? picked.vs : interceptor(def);
+              add(picker, 'interceptions');
+              var air = picked ? Math.max(3, picked.air) : 8 + expo(9);
+              var at = st.yard + air;
+              spend(h ? 8 : 10);
+              if (at >= 100) {
+                note(o, 'turnover', nm(qb) + ' intercepted in the end zone by ' + nm(picker) + '. Touchback.', call, {
+                  type: 'int',
+                  air: Math.round(air),
+                  ret: 0,
+                });
+                changePossession(20); /* intercepted in the end zone: touchback */
+                return;
+              }
+              var retY = expo(9);
+              if (rnd() < 0.065) {
+                note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call, {
+                  type: 'int',
+                  air: Math.round(air),
+                  six: true,
+                });
+                st.poss = 1 - o;
+                touchdown(1 - o, null, 'return');
+                return;
+              }
+              note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call, {
+                type: 'int',
+                air: Math.round(air),
+                ret: Math.round(retY),
+              });
+              changePossession(100 - at + retY);
+              return;
+            }
+            var recOvr = target ? ovr(target) : 60;
+            var compP = clamp(
+              T.compBase + T.compSlope * m.pass + (recOvr - 75) * 0.002 + M.comp,
+              M === NEUTRAL ? 0.45 : 0.22,
+              M === NEUTRAL ? 0.82 : 0.9,
+            );
+            if (picked) compP = clamp(compP + (picked.open - 0.55) * 0.7, 0.08, 0.96);
+            var liveTackler = null,
+              liveOob = null,
+              livePlay = false;
+            if (rnd() < compP) {
+              var rr = rnd();
+              var deep =
+                M.deep != null ? M.deep : clamp(0.1 + 0.004 * m.pass + m.bigPlay + (off.qbArm - 75) * 0.002, 0.04, 0.2);
+              var med = M.med != null ? M.med : 0.33;
+              var y;
+              var depth = M.screen ? 'screen' : rr < deep ? 'deep' : rr < deep + med ? 'med' : 'short';
+              if (M.screen) y = rnd() < 0.12 ? -ri(1, 4) : 1 + expo(4.2 + M.yac);
+              else if (rr < deep) y = 20 + expo(12.5) + M.deepYds;
+              else if (rr < deep + med) y = 8 + expo(5.5);
+              else y = rnd() < 0.08 ? -ri(1, 3) : 1.2 + expo(4.6 + M.yac);
+              /* a flash of greatness: he breaks a tackle and keeps going */
+              if (flashes(target)) y = Math.max(y, 0) + 8 + expo(10);
+              /* On third and fourth down, receivers run their routes to the
                sticks, so many short throws land past the marker. */
-            if (st.down >= 3 && st.togo >= 3 && st.togo <= 12 && y < st.togo && rnd() < 0.45) y = st.togo + ri(0, 2);
-            y = Math.round(y * (1 + 0.008 * m.pass) * M.yards);
-            if (st.yard >= 90) y = Math.min(y, 100 - st.yard);
-            gain = y;
-            t.passCmp++;
-            add(qb, 'passCompletions');
-            add(target, 'receptions');
-            var outOfBounds = rnd() < (h ? 0.55 : 0.22);
-            clockSec = h ? (outOfBounds ? 8 : T.secHurryComplete) : outOfBounds ? 9 : T.secComplete;
-            if (st.yard + gain >= 100) {
-              gain = 100 - st.yard;
+              if (st.down >= 3 && st.togo >= 3 && st.togo <= 12 && y < st.togo && rnd() < 0.45) y = st.togo + ri(0, 2);
+              y = Math.round(y * (1 + 0.008 * m.pass) * M.yards);
+              if (st.yard >= 90) y = Math.min(y, 100 - st.yard);
+              if (call && call.live) {
+                /* the ball arrives at the catch point, then the user runs with it */
+                var airY = picked
+                  ? picked.air
+                  : depth === 'deep'
+                    ? 20 + ri(0, 8)
+                    : depth === 'med'
+                      ? 9 + ri(0, 5)
+                      : depth === 'screen'
+                        ? ri(-2, 1)
+                        : 3 + ri(0, 4);
+                airY = Math.min(airY, 100 - st.yard);
+                if (st.yard + airY < 100) {
+                  var cInfo = carryInfo(o, target, 'catch', airY);
+                  cInfo.slot = picked ? picked.slot : slotOf(off, target);
+                  cInfo.open = picked ? Math.round(picked.open * 100) / 100 : 0.5;
+                  var cAns = yield ask('carry', cInfo);
+                  var cr = carryResult(cAns, o, airY);
+                  if (cr) {
+                    y = airY + cr.yards;
+                    liveTackler = cr.tackler;
+                    liveOob = cr.oob;
+                    livePlay = true;
+                  }
+                } else y = airY;
+              }
+              gain = y;
+              t.passCmp++;
+              add(qb, 'passCompletions');
+              add(target, 'receptions');
+              var outOfBounds = liveOob != null ? liveOob : rnd() < (h ? 0.55 : 0.22);
+              clockSec = h ? (outOfBounds ? 8 : T.secHurryComplete) : outOfBounds ? 9 : T.secComplete;
+              if (st.yard + gain >= 100) {
+                gain = 100 - st.yard;
+                t.passYds += gain;
+                t.passTDs++;
+                add(qb, 'passingYards', gain);
+                add(qb, 'passingTD');
+                add(target, 'receivingYards', gain);
+                add(target, 'receivingTD');
+                spend(clockSec);
+                note(o, 'td', nm(qb) + ' throws ' + gain + ' yards to ' + nm(target) + ' for a touchdown', call, {
+                  type: 'pass',
+                  depth: depth,
+                  gain: gain,
+                  live: livePlay,
+                });
+                touchdown(o);
+                return;
+              }
               t.passYds += gain;
-              t.passTDs++;
               add(qb, 'passingYards', gain);
-              add(qb, 'passingTD');
               add(target, 'receivingYards', gain);
-              add(target, 'receivingTD');
-              spend(clockSec);
-              note(o, 'td', nm(qb) + ' throws ' + gain + ' yards to ' + nm(target) + ' for a touchdown', call, {
+              if (!livePlay && rnd() < T.fumbleCatch) {
+                t.fumbles++;
+                creditTackle(def, o, true);
+                spend(clockSec);
+                note(
+                  o,
+                  'turnover',
+                  nm(target) + ' catches it for ' + yds(gain) + ' but fumbles. The defense recovers.',
+                  call,
+                  { type: 'pass', depth: depth, gain: gain, fumble: true },
+                );
+                changePossession(100 - (st.yard + gain));
+                return;
+              }
+              tackleBy(def, o, true, liveTackler);
+              note(o, 'play', nm(qb) + ' to ' + nm(target) + ' for ' + yds(gain), call, {
                 type: 'pass',
                 depth: depth,
                 gain: gain,
+                live: livePlay,
               });
-              touchdown(o);
-              return;
+            } else {
+              clockSec = T.secIncomplete;
+              note(o, 'play', nm(qb) + ' incomplete, intended for ' + nm(target), call, {
+                type: 'incomplete',
+                depth: call && call.off === 'pass_deep' ? 'deep' : call && call.off === 'screen' ? 'screen' : null,
+              });
             }
-            t.passYds += gain;
-            add(qb, 'passingYards', gain);
-            add(target, 'receivingYards', gain);
-            if (rnd() < T.fumbleCatch) {
-              t.fumbles++;
-              creditTackle(def, o, true);
-              spend(clockSec);
-              note(
-                o,
-                'turnover',
-                nm(target) + ' catches it for ' + yds(gain) + ' but fumbles. The defense recovers.',
-                call,
-                { type: 'pass', depth: depth, gain: gain, fumble: true },
-              );
-              changePossession(100 - (st.yard + gain));
-              return;
-            }
-            creditTackle(def, o, true);
-            note(o, 'play', nm(qb) + ' to ' + nm(target) + ' for ' + yds(gain), call, {
-              type: 'pass',
-              depth: depth,
-              gain: gain,
-            });
-          } else {
-            clockSec = T.secIncomplete;
-            note(o, 'play', nm(qb) + ' incomplete, intended for ' + nm(target), call, {
-              type: 'incomplete',
-              depth: call && call.off === 'pass_deep' ? 'deep' : call && call.off === 'screen' ? 'screen' : null,
-            });
           }
         }
       } else {
         /* ── Run play ── */
         var rp = runPlay(o, null, M);
+        var runTackler = null,
+          runLive = false;
+        /* a stuffed run is stopped at the line; otherwise the user takes the handoff */
+        if (call && call.live && rp.carrier && rp.yards > 0) {
+          var rAns = yield ask('carry', carryInfo(o, rp.carrier, 'run', 0));
+          var rr2 = carryResult(rAns, o, 0);
+          if (rr2) {
+            rp.yards = rr2.yards;
+            runTackler = rr2.tackler;
+            runLive = true;
+          }
+        }
         gain = rp.yards;
         t.rushAtt++;
         add(rp.carrier, 'rushAttempts');
@@ -1472,6 +1714,7 @@
         var how = M !== NEUTRAL && call.off === 'run_out' ? ' runs outside' : M !== NEUTRAL ? ' runs inside' : ' runs';
         var runAnim = {
           type: 'run',
+          live: runLive,
           gain: gain,
           lane: M !== NEUTRAL ? (call.off === 'run_out' ? 'out' : 'in') : null,
         };
@@ -1497,7 +1740,7 @@
         }
         t.rushYds += gain;
         add(rp.carrier, 'rushingYards', gain);
-        if (rnd() < T.fumbleRun) {
+        if (!runLive && rnd() < T.fumbleRun) {
           t.fumbles++;
           creditTackle(def, o, false);
           spend(clockSec);
@@ -1512,7 +1755,7 @@
           changePossession(100 - (st.yard + gain));
           return;
         }
-        creditTackle(def, o, false);
+        tackleBy(def, o, false, runTackler);
         note(o, 'play', nm(rp.carrier) + how + ' for ' + yds(gain), call, runAnim);
       }
 
@@ -1552,14 +1795,19 @@
     }
 
     /* What a coach mode game pauses to ask for */
-    function ask(need) {
+    function ask(need, extra) {
       var o = st.poss;
-      return {
+      var a = {
         need: need,
         fourth: st.down === 4,
         canKick: canKick(o),
         fgDistance: 100 - st.yard + 17,
       };
+      if (extra)
+        Object.keys(extra).forEach(function (k) {
+          a[k] = extra[k];
+        });
+      return a;
     }
 
     /* Before each snap: second units in a fourth-quarter blowout, then a
@@ -1651,7 +1899,7 @@
         if (userOff) {
           if (!asked) answer = yield ask('offense');
           if (answer && answer.play && OFF_CALLS[answer.play]) {
-            call = { off: answer.play, def: cpuDefCall(o) };
+            call = { off: answer.play, def: cpuDefCall(o), live: !!opts.interactive };
             remember(userOffCalls, answer.play);
           }
         } else if (userDef) {
@@ -1661,7 +1909,7 @@
             remember(userDefCalls, answer.play);
           }
         }
-        snap(call);
+        yield* snap(call);
       }
     }
 
@@ -1765,6 +2013,7 @@
       log: log,
       view: view,
       hooks: hooks,
+      interactive: !!opts.interactive,
     });
     var result = null;
     function step(answer) {
