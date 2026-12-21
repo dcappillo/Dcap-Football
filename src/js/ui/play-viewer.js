@@ -1292,6 +1292,7 @@
   Viewer.prototype.setState = function (st, opts) {
     this.state = st;
     this.anim = null;
+    this.throwing = null;
     this.big = opts && opts.final ? 'Final' : '';
     if (st) this.cam = this.aim(absX(st.poss, st.yard));
     this.draw();
@@ -1332,6 +1333,11 @@
   /* Jump to the end of the play in progress */
   Viewer.prototype.skip = function () {
     if (!this.anim || this.liveState) return;
+    if (this.throwing) {
+      this.cancel();
+      this.endThrow();
+      return;
+    }
     this.cancel();
     this.anim.t = 1;
     this.draw();
@@ -1669,6 +1675,7 @@
         defPos.slice(0, 4).forEach(function (q, i) {
           defPos[i] = { x: lerp(q.x, tg.qb.x, 0.45), y: q.y };
         });
+        if (this.throwing) ball = this.throwBallAt();
       }
     }
 
@@ -1893,7 +1900,7 @@
 
       /* A ball in the air goes over everyone */
       drawBall();
-      if (!p && st && this.targets) this.drawTargets(st);
+      if (!p && st && this.targets && !this.throwing) this.drawTargets(st);
     }
 
     /* A word on how the play ended, drawn at normal size over the zoomed picture */
@@ -1928,8 +1935,101 @@
     this.anim = null;
     this.state = st;
     this.targets = targets && targets.length ? targets : null;
+    /* kept so the throw can start from this picture once a receiver is picked */
+    this.lastPick = this.targets ? { st: st, targets: this.targets } : null;
     this.big = '';
     this.draw();
+  };
+  /* The pass after a pick that falls incomplete, is picked off or is thrown away:
+     the ball leaves the quarterback in the same picture, with no new snap. */
+  Viewer.prototype.throwPick = function (entry, speed, done) {
+    var a = entry.anim || {},
+      lp = this.lastPick;
+    if (!lp || this.dead) return false;
+    var st = lp.st,
+      d = st.poss === 1 ? 1 : -1;
+    this.targets = lp.targets;
+    var tg = this.targetSpots(st);
+    var spot = null;
+    tg.spots.forEach(function (sp, i) {
+      if (lp.targets[i] && lp.targets[i].slot === a.slot) spot = sp;
+    });
+    var from = { x: tg.qb.x, y: tg.qb.y },
+      to,
+      after = null;
+    if (a.away || !spot) {
+      /* out over the sideline, nowhere near anyone */
+      to = { x: from.x + d * 10, y: from.y < C ? -3 : FIELD_W + 3 };
+    } else if (a.type === 'int') {
+      to = { x: spot.cov.x, y: spot.cov.y };
+      after = { holder: 'd' + spot.cover };
+    } else {
+      to = { x: spot.x + d * 2.5, y: spot.y + (spot.y < C ? -1.2 : 1.2) };
+      after = { bounce: d };
+    }
+    var flight = clamp(0.35 + Math.hypot(to.x - from.x, to.y - from.y) / 45, 0.4, 1.1);
+    var total = flight + 0.7;
+    var self = this;
+    this.cancel();
+    this.state = st;
+    this.throwing = { from: from, to: to, flight: flight, after: after, t: 0 };
+    this.anim = { throwPick: true, done: done };
+    var start = 0;
+    function frame(now) {
+      if (self.dead || !self.throwing || !self.anim || !self.anim.throwPick) return;
+      if (!start) start = now;
+      var t = ((now - start) / 1000) * (speed || 1);
+      self.throwing.t = t;
+      self.draw();
+      if (t >= total) {
+        self.raf = 0;
+        self.endThrow();
+        return;
+      }
+      self.raf = window.requestAnimationFrame(frame);
+    }
+    this.raf = window.requestAnimationFrame(frame);
+    return true;
+  };
+  Viewer.prototype.endThrow = function () {
+    var cb = this.anim && this.anim.done;
+    this.throwing = null;
+    this.targets = null;
+    this.lastPick = null;
+    this.anim = null;
+    if (cb) cb();
+  };
+  /* Where the ball is during that throw */
+  Viewer.prototype.throwBallAt = function () {
+    var w = this.throwing,
+      t = w.t;
+    if (t < w.flight) {
+      var u = t / w.flight;
+      return {
+        x: lerp(w.from.x, w.to.x, u),
+        y: lerp(w.from.y, w.to.y, u),
+        h: Math.sin(Math.PI * u) * 0.8,
+        air: true,
+        spin: u * 9,
+        pass: true,
+        vx: (w.to.x - w.from.x) / w.flight,
+        vy: (w.to.y - w.from.y) / w.flight,
+        vh: (Math.cos(Math.PI * u) * Math.PI * 0.8) / w.flight,
+        tAir: t,
+        flight: w.flight,
+      };
+    }
+    if (w.after && w.after.holder) return { x: w.to.x, y: w.to.y, h: 0, held: true, holder: w.after.holder };
+    if (w.after && w.after.bounce) {
+      var uu = Math.min(1, (t - w.flight) / 0.14);
+      return {
+        x: w.to.x + w.after.bounce * 1.8 * uu,
+        y: w.to.y,
+        h: Math.abs(Math.sin(uu * Math.PI * 2)) * 0.3 * (1 - uu),
+        spin: uu * 6,
+      };
+    }
+    return { x: w.to.x, y: w.to.y, h: 0 };
   };
   Viewer.prototype.clearTargets = function () {
     this.targets = null;
@@ -2340,6 +2440,8 @@
   Viewer.prototype.live = function (info, st, done) {
     this.cancel();
     this.targets = null;
+    this.lastPick = null;
+    this.throwing = null;
     this.state = st;
     var self = this;
     var sim = liveSim(info, st);

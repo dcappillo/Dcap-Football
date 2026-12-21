@@ -1486,7 +1486,7 @@
                 add(qb, 'passAttempts');
                 gain = 0;
                 clockSec = T.secIncomplete;
-                note(o, 'play', nm(qb) + ' throws it away', call, { type: 'incomplete', depth: null });
+                note(o, 'play', nm(qb) + ' throws it away', call, { type: 'incomplete', depth: null, away: true });
                 scrambled = true; /* the snap is over: the down advances below */
               } else if (pickAns && pickAns.run) {
                 /* he tucks it and takes off */
