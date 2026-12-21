@@ -250,6 +250,12 @@
       var pool =
         depth === 'screen' ? [RB] : depth === 'deep' ? [7, 8, 9] : depth === 'med' ? [7, 8, 9, 10] : [9, 10, RB, 7, 8];
       var target = pool[h % pool.length];
+      /* a receiver the user picked: the ball goes to him, where his ring was */
+      var picked = a.slot && SLOT_SPOT[a.slot];
+      if (picked) {
+        target = picked.idx;
+        if (type === 'incomplete' && a.air != null) air = a.air;
+      }
       var drop = depth === 'deep' ? 4 : depth === 'med' ? 2.5 : 1.2;
       var tThrow = depth === 'deep' ? 0.42 : depth === 'med' ? 0.36 : 0.3;
       tThrowAt = tThrow;
@@ -259,6 +265,7 @@
       var pull = depth === 'deep' ? 0.15 : depth === 'med' ? 0.3 : 0.4;
       var catchPt = { x: x0 + d * air, y: lerp(off[target].y, C, pull) };
       if (target === RB) catchPt.y = C + side * (depth === 'screen' ? 9 : 5);
+      if (picked) catchPt.y = picked.y;
       O(QB, tThrow, qbSpot.x, qbSpot.y);
       O(QB, endT, qbSpot.x + d * 1, qbSpot.y);
       /* The target's route: release, break, catch spot */
@@ -270,7 +277,17 @@
         return i === RB ? 3 : 7 + ((h >> (n + 2)) % 4) * 3;
       });
       /* The defender who is on the target */
-      var cover = target === 7 ? 7 : target === 8 ? 8 : target === 9 ? 9 : target === 10 ? 6 : 5;
+      var cover = picked
+        ? picked.cover
+        : target === 7
+          ? 7
+          : target === 8
+            ? 8
+            : target === 9
+              ? 9
+              : target === 10
+                ? 6
+                : 5;
       coverage(cover);
       D(cover, tCatch, catchPt.x + d * (type === 'int' ? 0 : 1.2), catchPt.y + (type === 'int' ? 0 : side * 0.8));
       ball.push({ t0: 0, t1: 0.1, holder: 'snap' });
