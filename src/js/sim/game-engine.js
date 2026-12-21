@@ -1567,6 +1567,7 @@
                 note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call, {
                   type: 'int',
                   air: Math.round(air),
+                  slot: picked ? picked.slot : null,
                   six: true,
                 });
                 st.poss = 1 - o;
@@ -1576,6 +1577,7 @@
               note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call, {
                 type: 'int',
                 air: Math.round(air),
+                slot: picked ? picked.slot : null,
                 ret: Math.round(retY),
               });
               changePossession(100 - at + retY);
@@ -1688,6 +1690,9 @@
               note(o, 'play', nm(qb) + ' incomplete, intended for ' + nm(target), call, {
                 type: 'incomplete',
                 depth: call && call.off === 'pass_deep' ? 'deep' : call && call.off === 'screen' ? 'screen' : null,
+                /* the receiver the user picked, so the picture throws to him */
+                slot: picked ? picked.slot : null,
+                air: picked ? picked.air : null,
               });
             }
           }

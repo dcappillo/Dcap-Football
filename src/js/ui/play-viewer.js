@@ -250,6 +250,12 @@
       var pool =
         depth === 'screen' ? [RB] : depth === 'deep' ? [7, 8, 9] : depth === 'med' ? [7, 8, 9, 10] : [9, 10, RB, 7, 8];
       var target = pool[h % pool.length];
+      /* a receiver the user picked: the ball goes to him, where his ring was */
+      var picked = a.slot && SLOT_SPOT[a.slot];
+      if (picked) {
+        target = picked.idx;
+        if (type === 'incomplete' && a.air != null) air = a.air;
+      }
       var drop = depth === 'deep' ? 4 : depth === 'med' ? 2.5 : 1.2;
       var tThrow = depth === 'deep' ? 0.42 : depth === 'med' ? 0.36 : 0.3;
       tThrowAt = tThrow;
@@ -259,6 +265,7 @@
       var pull = depth === 'deep' ? 0.15 : depth === 'med' ? 0.3 : 0.4;
       var catchPt = { x: x0 + d * air, y: lerp(off[target].y, C, pull) };
       if (target === RB) catchPt.y = C + side * (depth === 'screen' ? 9 : 5);
+      if (picked) catchPt.y = picked.y;
       O(QB, tThrow, qbSpot.x, qbSpot.y);
       O(QB, endT, qbSpot.x + d * 1, qbSpot.y);
       /* The target's route: release, break, catch spot */
@@ -270,7 +277,17 @@
         return i === RB ? 3 : 7 + ((h >> (n + 2)) % 4) * 3;
       });
       /* The defender who is on the target */
-      var cover = target === 7 ? 7 : target === 8 ? 8 : target === 9 ? 9 : target === 10 ? 6 : 5;
+      var cover = picked
+        ? picked.cover
+        : target === 7
+          ? 7
+          : target === 8
+            ? 8
+            : target === 9
+              ? 9
+              : target === 10
+                ? 6
+                : 5;
       coverage(cover);
       D(cover, tCatch, catchPt.x + d * (type === 'int' ? 0 : 1.2), catchPt.y + (type === 'int' ? 0 : side * 0.8));
       ball.push({ t0: 0, t1: 0.1, holder: 'snap' });
@@ -2150,8 +2167,9 @@
       sim.jukeDir = near ? (near.y > car.y ? -1 : 1) : 1;
       if (car.y < 4) sim.jukeDir = 1;
       if (car.y > FIELD_W - 4) sim.jukeDir = -1;
-      sim.jukeT = 0.32;
-      sim.jukeCd = 1.4 - (clamp(c.agi, 30, 99) - 60) * 0.012;
+      sim.jukeT = 0.28;
+      /* a juke takes a moment to reset, so it has to be timed, not tapped over and over */
+      sim.jukeCd = 2 - (clamp(c.agi, 30, 99) - 60) * 0.015;
       return true;
     };
     sim.step = function (dt, steerY) {
@@ -2190,7 +2208,7 @@
       } else {
         /* no finger: he keeps running downfield */
         var lat = 0;
-        if (sim.jukeT > 0) lat = sim.jukeDir * (car.lat + 3);
+        if (sim.jukeT > 0) lat = sim.jukeDir * (car.lat + 2);
         else if (typeof steerY === 'number') lat = clamp((steerY - car.y) * 3, -car.lat, car.lat);
         car.vy += clamp(lat - car.vy, -cut * dt, cut * dt);
         var fwd = Math.sqrt(Math.max(0, car.vmax * car.vmax - car.vy * car.vy));
@@ -2270,11 +2288,11 @@
         if (dd < 1.15 && q.stun <= 0 && !(q.blocked > sim.t) && (!hit || dd < hit.dd)) hit = { q: q, dd: dd };
       });
       if (hit && !inAir) {
-        var jukeOn = sim.jukeT > 0 || sim.t - (sim.lastJuke || -9) < 0.45;
+        var jukeOn = sim.jukeT > 0 || sim.t - (sim.lastJuke || -9) < 0.4;
         var pBreak = 0.14 + (c.brk - hit.q.tkl) * 0.008 - (swarm - 1) * 0.12;
-        if (jukeOn) pBreak += 0.28 + (c.elu - 60) * 0.008;
-        if (rng() < clamp(pBreak, 0.03, 0.75)) {
-          hit.q.stun = 0.9;
+        if (jukeOn) pBreak += 0.14 + (c.elu - 60) * 0.005;
+        if (rng() < clamp(pBreak, 0.03, 0.55)) {
+          hit.q.stun = 0.6;
           hit.q.vx *= -0.3;
           hit.q.vy *= -0.3;
           car.vx *= 0.7;
