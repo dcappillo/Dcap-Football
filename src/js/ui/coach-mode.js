@@ -277,7 +277,13 @@
   /* Skip whatever is still playing out */
   function flush() {
     clearTimeout(timer);
-    if (viewer) viewer.destroy();
+    carrying = false;
+    if (viewer) {
+      /* a fresh field: the old one is finished with and won't run a live play */
+      viewer.destroy();
+      viewer = null;
+      buildField();
+    }
     reveal(live.log.length);
   }
   function simUntil(stop) {
