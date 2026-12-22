@@ -211,7 +211,11 @@ function renderWeekResults(week) {
     }
 
     /* Expand/collapse toggle for full player box score */
-    var gameId = g.homeTeamId + '_' + g.awayTeamId + '_W' + week.weekNumber;
+    var gameId = g.homeTeamId + '_' + g.awayTeamId + (week.isPlayoff ? '_P' : '_W') + week.weekNumber;
+    /* Keep this exact game, so its player stats are the ones shown. A playoff
+       rematch has the same home and away teams as a regular-season game. */
+    window._boxGames = window._boxGames || {};
+    window._boxGames[gameId] = g;
     var playerBtn = isUser
       ? '<button onclick="togglePlayerBoxScore(\'' +
         gameId +
@@ -284,10 +288,10 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
   var oppTeam = isHomeUser ? away : home;
 
   /* ── Look up stored per-game player stats from the game object ── */
-  var gameObj = null;
+  var gameObj = (window._boxGames && window._boxGames[gameId]) || null;
 
   /* Search regular season schedule */
-  if (typeof schedule !== 'undefined' && schedule) {
+  if (!gameObj && typeof schedule !== 'undefined' && schedule) {
     for (var _wi = 0; _wi < schedule.length; _wi++) {
       var _wk = schedule[_wi];
       if (!_wk.games) continue;
