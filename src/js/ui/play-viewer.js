@@ -1963,6 +1963,10 @@
     } else if (a.type === 'int') {
       to = { x: spot.cov.x, y: spot.cov.y };
       after = { holder: 'd' + spot.cover };
+    } else if (a.type === 'pass') {
+      /* caught, in the end zone */
+      to = { x: spot.x, y: spot.y };
+      after = { holder: String(spot.idx) };
     } else {
       to = { x: spot.x + d * 2.5, y: spot.y + (spot.y < C ? -1.2 : 1.2) };
       after = { bounce: d };
@@ -1980,6 +1984,7 @@
       if (!start) start = now;
       var t = ((now - start) / 1000) * (speed || 1);
       self.throwing.t = t;
+      if (entry.kind === 'td' && t >= flight) self.big = 'Touchdown';
       self.draw();
       if (t >= total) {
         self.raf = 0;
@@ -2191,7 +2196,7 @@
       });
     } else {
       var scramble = info.kind === 'scramble';
-      var sweep = !scramble && info.lane === 'out';
+      var sweep = scramble || info.lane === 'out'; /* a scramble rolls out to the edge like an outside run */
       car.x = x0 - d * (scramble ? 6 : 3.5);
       car.y = C;
       if (sweep) {
