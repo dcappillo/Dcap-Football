@@ -421,7 +421,8 @@
     }
     if (/begin playoffs/i.test(raw)) return { kind: 'playoffs', label: 'Begin Playoffs' };
     if (/begin offseason/i.test(raw)) return { kind: 'offseason', label: 'Begin the offseason' };
-    return { kind: 'round', label: raw.replace(/^sim\b/i, 'Play') };
+    /* a playoff round: "Sim Wild Card" and so on, since Play Game is how you play it */
+    return { kind: 'round', label: raw.replace(/^sim\b/i, 'Sim') };
   };
 
   window.capRunPrimary = function () {
