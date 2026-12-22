@@ -1541,6 +1541,19 @@
             t.passAtt++;
             add(qb, 'passAttempts');
             var target = picked ? picked.p : chooseTarget(off);
+            /* where the picture shows this throw going: the user's pick, or the
+               QB's own choice among the receivers on the pick screen */
+            var shown = picked;
+            if (!shown && call && call.live && choices && choices.length) {
+              choices.forEach(function (c) {
+                if (c.p === target) shown = c;
+              });
+              if (!shown) {
+                shown = choices[0];
+                target = shown.p;
+              }
+            }
+            var shownSlot = shown ? shown.slot : null;
             add(target, 'targets');
             var intP = clamp(T.intBase * Math.exp(-T.intSlope * m.pass) * M.int, 0.008, M === NEUTRAL ? 0.05 : 0.09);
             /* throwing into coverage is how picks happen; an open man is safe */
@@ -1557,6 +1570,7 @@
                 note(o, 'turnover', nm(qb) + ' intercepted in the end zone by ' + nm(picker) + '. Touchback.', call, {
                   type: 'int',
                   air: Math.round(air),
+                  slot: shownSlot,
                   ret: 0,
                 });
                 changePossession(20); /* intercepted in the end zone: touchback */
@@ -1567,7 +1581,7 @@
                 note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker) + ', returned for a touchdown', call, {
                   type: 'int',
                   air: Math.round(air),
-                  slot: picked ? picked.slot : null,
+                  slot: shownSlot,
                   six: true,
                 });
                 st.poss = 1 - o;
@@ -1577,7 +1591,7 @@
               note(o, 'turnover', nm(qb) + ' intercepted by ' + nm(picker), call, {
                 type: 'int',
                 air: Math.round(air),
-                slot: picked ? picked.slot : null,
+                slot: shownSlot,
                 ret: Math.round(retY),
               });
               changePossession(100 - at + retY);
@@ -1657,6 +1671,8 @@
                   depth: depth,
                   gain: gain,
                   live: livePlay,
+                  /* caught in the end zone after a pick: thrown from the pick picture */
+                  slot: !livePlay && call && call.live ? shownSlot : null,
                 });
                 touchdown(o);
                 return;
@@ -1691,8 +1707,8 @@
                 type: 'incomplete',
                 depth: call && call.off === 'pass_deep' ? 'deep' : call && call.off === 'screen' ? 'screen' : null,
                 /* the receiver the user picked, so the picture throws to him */
-                slot: picked ? picked.slot : null,
-                air: picked ? picked.air : null,
+                slot: shownSlot,
+                air: shown ? shown.air : null,
               });
             }
           }
