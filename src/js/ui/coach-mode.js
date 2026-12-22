@@ -1,7 +1,7 @@
 /* ============================================================
    COACH MODE: CALL THE PLAYS IN YOUR OWN GAME
 
-   "Coach the game" on the home screen plays your next game one
+   "Play Game" on the home screen plays your next game one
    snap at a time (sim/game-engine.js createLiveGame). Before each
    of your snaps you pick a play on offense or a call on defense;
    the engine resolves it from the players' ratings, your call and
@@ -1079,7 +1079,7 @@
     if (!box || box.querySelector('.cm-start') || !window.coachModeAvailable()) return;
     var b = document.createElement('button');
     b.className = 'cm-start';
-    b.textContent = 'Coach the game';
+    b.textContent = 'Play Game';
     b.setAttribute('onclick', 'startCoachMode()');
     var w = document.createElement('button');
     w.className = 'cm-start cm-watch-start';

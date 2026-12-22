@@ -57,21 +57,27 @@
     var btn = document.getElementById('btnSimWeek');
     if (!btn) return;
     /* Update button label during playoffs */
+    var gold = 'background:var(--gold);border-color:var(--gold);color:#000;font-weight:700';
+    var done = schedule && currentWeekIndex >= schedule.length;
     if (window.gmPhase === 'postseason' && window.playoffs && !window.playoffs.done) {
       var round = window.playoffs.rounds[window.playoffs.roundIdx] || 'Playoff';
       btn.textContent = '⚡ Sim ' + round;
-    } else if (window.gmPhase === 'season' || !window.gmPhase) {
-      btn.textContent = '⚡ Simulate Week';
-    }
-    var done = schedule && currentWeekIndex >= schedule.length;
-    if (done) {
+      btn.style.cssText = '';
+    } else if (window.gmPhase === 'postseason') {
+      /* the offseason starts once the Super Bowl is played */
       btn.textContent = '🏆 Begin Offseason →';
-      btn.style.cssText = 'background:var(--gold);border-color:var(--gold);color:#000;font-weight:700';
+      btn.style.cssText = gold;
+    } else if (done) {
+      btn.textContent = '🏟️ Begin Playoffs →';
+      btn.style.cssText = gold;
     } else {
       btn.textContent = '⚡ Simulate Week';
       btn.style.cssText = '';
     }
   }
+
+  /* the home screen reads this button's label, so it can ask for a fresh one */
+  window.syncSimButton = syncBtn;
 
   var _uwl = window.updateWeekLabel;
   window.updateWeekLabel = function () {
