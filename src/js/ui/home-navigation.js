@@ -30,8 +30,8 @@
       if (!btn) return;
       if (typeof schedule !== 'undefined' && typeof currentWeekIndex !== 'undefined') {
         var done = schedule && currentWeekIndex >= schedule.length;
-        if (done) {
-          btn.textContent = '🏆 Begin Offseason →';
+        if (done && window.gmPhase !== 'postseason') {
+          btn.textContent = '🏟️ Begin Playoffs →';
           btn.style.cssText = 'background:var(--gold);border-color:var(--gold);color:#000;font-weight:700';
         }
       }

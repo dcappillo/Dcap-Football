@@ -401,7 +401,7 @@
     );
   };
 
-  /* ── The one main action (Play week, playoffs, offseason steps) ── */
+  /* ── The one main action (Sim week, playoffs, offseason steps) ── */
   window.capPrimaryAction = function () {
     if (window.gmPhase === 'offseason' && typeof league !== 'undefined' && league) {
       if (league.offseasonStep === 'draft') return { kind: 'draft', label: 'Start the draft' };
@@ -411,12 +411,15 @@
         note: 'Sign players, then sim the free agency period from Front Office.',
       };
     }
+    /* bring the label up to date first: a playoff round may have just ended */
+    if (typeof window.syncSimButton === 'function') window.syncSimButton();
     var btn = el('btnSimWeek');
     var raw = btn ? stripEmoji(btn.textContent).replace(/[→←»]/g, '').trim() : '';
     if (/simulate week/i.test(raw) || !raw) {
       var wk = typeof currentWeekIndex !== 'undefined' ? currentWeekIndex + 1 : 1;
-      return { kind: 'week', label: 'Play week ' + wk };
+      return { kind: 'week', label: 'Sim week ' + wk };
     }
+    if (/begin playoffs/i.test(raw)) return { kind: 'playoffs', label: 'Begin Playoffs' };
     if (/begin offseason/i.test(raw)) return { kind: 'offseason', label: 'Begin the offseason' };
     return { kind: 'round', label: raw.replace(/^sim\b/i, 'Play') };
   };

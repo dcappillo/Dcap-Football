@@ -111,7 +111,7 @@
         'All 17 weeks have been played. Time for the postseason.' +
         '</p>' +
         '<button onclick="beginAwardsPhase()" style="margin-top:10px">' +
-        '🏆 View Awards &amp; Begin Offseason →' +
+        '🏆 View Awards &amp; Begin Playoffs →' +
         '</button>';
       main.appendChild(banner);
     }
