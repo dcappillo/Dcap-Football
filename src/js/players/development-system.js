@@ -172,15 +172,25 @@
         if (p.seasonStartOVR === undefined || p._ovrYear !== yr) {
           p.seasonStartOVR = p.attributes.overall;
           p._ovrYear = yr;
-          /* Snapshot granular attrs for per-attr delta display */
-          if (p.granularAttrs) {
-            p.seasonStartGranular = Object.assign({}, p.granularAttrs);
-          }
         }
+        /* Snapshot granular attrs for per-attr delta display, once a season */
+        window.snapSeasonGranular(p, yr);
       });
     });
   }
   window.initSeasonOVR = initSeasonOVR;
+
+  /* Each attribute at the start of the season, so the player page can show
+     which ones grew. Taken once a season; a player who joins later gets his
+     from the day he first appears. */
+  window.snapSeasonGranular = function (p, yr) {
+    yr = yr || window.simYear || 1;
+    if (!p || p._granYear === yr) return;
+    var g = p.granularAttrs || (typeof window.initGranularAttrs === 'function' ? window.initGranularAttrs(p) : null);
+    if (!g) return;
+    p.seasonStartGranular = Object.assign({}, g);
+    p._granYear = yr;
+  };
 
   var _prevInit = window.initPhase4Core;
   window.initPhase4Core = function () {

@@ -671,6 +671,12 @@
           /* Record new season-start OVR for delta tracking */
           p.seasonStartOVR = p.attributes.overall;
           p._ovrYear = window.simYear;
+          /* and each attribute, so the player page can show what grew this season */
+          var gNow = typeof window.initGranularAttrs === 'function' ? window.initGranularAttrs(p) : p.granularAttrs;
+          if (gNow) {
+            p.seasonStartGranular = Object.assign({}, gNow);
+            p._granYear = window.simYear;
+          }
           p.devAccum = 0; /* reset accumulator for new season */
         });
       });

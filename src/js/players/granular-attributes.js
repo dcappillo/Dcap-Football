@@ -997,6 +997,8 @@
     var g = window.initGranularAttrs(p);
     var pos = p.positions[0];
     var comp = deriveComposites(g);
+    /* an older save kept last season's snapshot (or none): start a fresh one now */
+    if (typeof window.snapSeasonGranular === 'function') window.snapSeasonGranular(p);
     var gStart = p.seasonStartGranular || null;
 
     function bar(label, val, attrKey) {
