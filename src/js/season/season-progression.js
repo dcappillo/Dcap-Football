@@ -127,7 +127,9 @@
       league.seasonClosedYear = year;
       /* Development first, so awards show updated ratings */
       window.runEndOfSeasonProgression();
-      window.accumulateCareerStats();
+      /* Career totals take the season once, when the next season starts
+         (beginNewSeason), playoffs included. Adding it here as well
+         counted every regular season twice. */
     }
 
     if (typeof renderAwards === 'function') renderAwards();
@@ -649,6 +651,8 @@
           ].forEach(function (k) {
             p.careerStats[k] = (p.careerStats[k] || 0) + (s[k] || 0);
           });
+          /* a player with a season behind him is no longer a rookie */
+          if (p.isRookie && (p.careerStats.gamesPlayed || 0) > 0) p.isRookie = false;
 
           /* Wipe season stats */
           p.stats = {
