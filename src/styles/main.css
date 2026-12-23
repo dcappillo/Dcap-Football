@@ -2053,6 +2053,14 @@ body.coach-open {
 #coachMode .cm-breather span {
   color: var(--gold);
 }
+#coachMode .cm-energy {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+#coachMode .cm-energy b {
+  color: var(--text);
+}
 #coachMode .cm-hurt {
   position: fixed;
   inset: 0;
