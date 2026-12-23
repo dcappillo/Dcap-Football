@@ -201,6 +201,18 @@
   /* ══════════════════════════════════════════════════════════
      PLAYER DETAIL SCREEN
      ════════════════════════════════════════════════════════ */
+  /* Career totals on the page: past seasons plus this one so far */
+  function careerWithThisSeason(p) {
+    var past = p.careerStats || {},
+      now = p.stats || {},
+      out = {};
+    Object.keys(past)
+      .concat(Object.keys(now))
+      .forEach(function (k) {
+        if (typeof past[k] === 'number' || typeof now[k] === 'number') out[k] = (past[k] || 0) + (now[k] || 0);
+      });
+    return out;
+  }
   window.renderPlayerDetail = function (playerId) {
     /* Find player across ALL teams */
     var found = null,
@@ -231,7 +243,7 @@
     var p = found,
       team = foundTeam,
       s = p.stats || {},
-      cs = p.careerStats || {},
+      cs = careerWithThisSeason(p),
       a = p.attributes || {};
     var onMyTeam = team.id === activeTeamId();
 

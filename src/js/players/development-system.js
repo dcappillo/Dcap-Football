@@ -175,6 +175,9 @@
         }
         /* Snapshot granular attrs for per-attr delta display, once a season */
         window.snapSeasonGranular(p, yr);
+        /* Older saves never took the ROOKIE tag off: a player with games in
+           past seasons is not a rookie */
+        if (p.isRookie && p.careerStats && (p.careerStats.gamesPlayed || 0) > 0) p.isRookie = false;
       });
     });
   }
