@@ -93,53 +93,84 @@
       return b.attributes.overall - a.attributes.overall;
     });
 
+    var myTeam = typeof getTeamById === 'function' ? getTeamById(userTeamId) : null;
+    /* The same table as a team roster: tap a row for his player page and
+       attributes; scheme fit is against your coordinators */
     var rows = pool
-      .map(function (p) {
+      .map(function (p, i) {
         var mv = typeof calculateMarketValue === 'function' ? calculateMarketValue(p) : { capHitPerYear: 0, years: 1 };
         var ovr = p.attributes ? p.attributes.overall : 70;
         var dev =
           p.devTrait && p.devTrait !== 'Normal'
-            ? ' <span style="font-size:11px;color:#facc15">' + p.devTrait + '</span>'
+            ? ' <span style="font-size:11px;color:' +
+              (p.devTrait === 'X-Factor' ? '#c084fc' : p.devTrait === 'Superstar' ? '#60a5fa' : '#facc15') +
+              '">' +
+              p.devTrait +
+              '</span>'
             : '';
-        var age = p.age || '—';
         var former =
           p.previousTeamId === userTeamId
             ? ' <span style="font-size:11px;color:#60a5fa;border:1px solid #60a5fa;border-radius:4px;padding:0 4px">Your FA</span>'
             : '';
-        var capHit = mv.capHitPerYear ? '$' + mv.capHitPerYear.toLocaleString() + '/yr' : '—';
-
-        /* Offer button — always active now */
-        var offerBtn =
-          '<button onclick="renderNegotiationScreen(\'' +
-          p.id +
-          '\')" ' +
-          'style="font-size:13px;padding:4px 10px;background:rgba(34,197,94,.15);' +
-          'border-color:var(--accent);color:var(--accent2)">Sign</button>';
-
+        var fit = myTeam && typeof window.fitBadge === 'function' ? window.fitBadge(p, myTeam) : '';
+        var hurt = p.injury && p.injury.weeksRemaining > 0;
+        var byPos =
+          p.positions.length > 1 && typeof ovrAtPos === 'function'
+            ? ' data-ovr-by="' +
+              p.positions
+                .map(function (pos) {
+                  return pos + ':' + ovrAtPos(p, pos);
+                })
+                .join(' ') +
+              '"'
+            : '';
+        var pot = typeof ensurePotential === 'function' ? ensurePotential(p) : p.potential;
         return (
-          '<tr>' +
+          '<tr style="cursor:pointer" onclick="renderPlayerDetail(\'' +
+          p.id +
+          '\')">' +
           '<td>' +
+          (i + 1) +
+          '</td>' +
+          '<td>' +
+          (hurt ? '<span title="' + p.injury.type + '" aria-label="Injured">🩹</span> ' : '') +
+          '<span style="color:' +
+          (hurt ? '#f87171' : 'var(--text)') +
+          ';font-weight:600">' +
           p.name +
+          '</span>' +
           dev +
+          fit +
           former +
           '</td>' +
           '<td>' +
-          p.positions[0] +
+          p.positions.join('/') +
           '</td>' +
           '<td>' +
-          age +
+          (p.age || '—') +
           '</td>' +
-          '<td style="color:' +
+          '<td' +
+          byPos +
+          ' style="color:' +
           ovrColor(ovr) +
-          ';font-weight:600">' +
+          ';font-weight:600"><span class="ovr-num">' +
           ovr +
+          '</span></td>' +
+          '<td style="color:' +
+          ovrColor(pot || 0) +
+          '">' +
+          (pot || '—') +
           '</td>' +
           '<td>' +
-          capHit +
-          '</td>' +
+          (mv.years || 1) +
+          'yr</td>' +
           '<td>' +
-          offerBtn +
+          (mv.capHitPerYear ? '$' + mv.capHitPerYear.toLocaleString() : '—') +
           '</td>' +
+          '<td><button onclick="event.stopPropagation();renderNegotiationScreen(\'' +
+          p.id +
+          '\')" style="font-size:13px;padding:4px 10px;background:rgba(34,197,94,.15);' +
+          'border-color:var(--accent);color:var(--accent2)">Sign</button></td>' +
           '</tr>'
         );
       })
@@ -167,7 +198,7 @@
         formerBanner +
         (pool.length
           ? '<table><thead><tr>' +
-            '<th>Name</th><th>Pos</th><th>Age</th><th>OVR</th><th>Est. Value</th><th>Sign</th>' +
+            '<th>#</th><th>Name</th><th>Pos</th><th>Age</th><th>OVR</th><th title="Potential: highest overall he can reach">POT</th><th>Yrs</th><th>Asking</th><th>Sign</th>' +
             '</tr></thead><tbody>' +
             rows +
             '</tbody></table>'
