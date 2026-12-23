@@ -403,12 +403,14 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
       })
       .slice(0, 4);
 
-    function pRow(p, cols) {
+    function pRow(p, cols, wrap) {
       var s = gs(p);
       var ovr = p.attributes ? p.attributes.overall : 70;
       return (
         '<tr>' +
-        '<td style="white-space:nowrap"><span style="font-size:13px;font-weight:600;' +
+        '<td' +
+        (wrap ? '' : ' style="white-space:nowrap"') +
+        '><span style="font-size:13px;font-weight:600;' +
         'color:' +
         ovrColor(ovr) +
         '">' +
@@ -421,14 +423,19 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
           .map(function (c) {
             /* a column can work its number out (rating, yards per carry) */
             var v = c.calc ? c.calc(s) : s[c.key] || 0;
-            return '<td style="text-align:right;font-size:14px">' + (v == null ? '—' : v) + '</td>';
+            return (
+              '<td style="text-align:right;font-size:14px;white-space:nowrap;padding-left:6px">' +
+              (v == null ? '—' : v) +
+              '</td>'
+            );
           })
           .join('') +
         '</tr>'
       );
     }
 
-    function sect(label, players, cols) {
+    /* wrap: a long name may take two lines, so a wide table still fits a phone */
+    function sect(label, players, cols, wrap) {
       if (!players.length) return '';
       return (
         '<div style="margin-bottom:12px">' +
@@ -448,7 +455,7 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
         '</tr></thead><tbody>' +
         players
           .map(function (p) {
-            return pRow(p, cols);
+            return pRow(p, cols, wrap);
           })
           .join('') +
         '</tbody></table>' +
@@ -457,14 +464,23 @@ window.togglePlayerBoxScore = function (gameId, homeId, awayId) {
     }
 
     var inner =
-      sect('Passing', qbs, [
-        { key: 'passCompletions', label: 'C' },
-        { key: 'passAttempts', label: 'A' },
-        { key: 'passingYards', label: 'YDS' },
-        { key: 'passingTD', label: 'TD' },
-        { key: 'interceptionsThrown', label: 'INT' },
-        { label: 'RTG', calc: window.passerRating },
-      ]) +
+      sect(
+        'Passing',
+        qbs,
+        [
+          {
+            label: 'C/A',
+            calc: function (s) {
+              return (s.passCompletions || 0) + '/' + (s.passAttempts || 0);
+            },
+          },
+          { key: 'passingYards', label: 'YDS' },
+          { key: 'passingTD', label: 'TD' },
+          { key: 'interceptionsThrown', label: 'INT' },
+          { label: 'RTG', calc: window.passerRating },
+        ],
+        true,
+      ) +
       sect('Rushing', rushers, [
         { key: 'rushAttempts', label: 'ATT' },
         { key: 'rushingYards', label: 'YDS' },
