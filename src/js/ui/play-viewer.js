@@ -1346,6 +1346,8 @@
     if (cb) cb();
   };
   Viewer.prototype.destroy = function () {
+    if (this.sfxFlight && window.CapSfx) window.CapSfx.throwEnd();
+    this.sfxFlight = null;
     if (this.liveOff) this.liveOff();
     this.cancel();
     this.anim = null;
@@ -1678,6 +1680,7 @@
         if (this.throwing) ball = this.throwBallAt();
       }
     }
+    this.passSound(p, ball);
 
     if (offPos) {
       var possIdx = (p || st).poss,
@@ -1976,7 +1979,7 @@
     var self = this;
     this.cancel();
     this.state = st;
-    this.throwing = { from: from, to: to, flight: flight, after: after, t: 0 };
+    this.throwing = { from: from, to: to, flight: flight, after: after, t: 0, speed: speed || 1 };
     this.anim = { throwPick: true, done: done };
     var start = 0;
     function frame(now) {
@@ -2003,6 +2006,32 @@
     this.lastPick = null;
     this.anim = null;
     if (cb) cb();
+  };
+  /* The whoosh starts when a pass leaves the hand and lasts as long as the ball is in
+     the air; the smack plays when someone catches it. A jump to the end of the play
+     stops the whoosh with no catch. */
+  Viewer.prototype.passSound = function (p, ball) {
+    var S = window.CapSfx;
+    if (!S) return;
+    var key = p || this.throwing,
+      f = this.sfxFlight;
+    if (key && ball && ball.air && ball.pass) {
+      var a = this.anim || {};
+      var scale =
+        this.throwing && !p ? 1 / (this.throwing.speed || 1) : a.pace ? 1 / a.pace : (p.dur || 1) / (a.speed || 1);
+      var sec = ball.flight * scale,
+        gone = ball.tAir * scale;
+      if (!f || f.key !== key || f.flight !== ball.flight) {
+        this.sfxFlight = f = { key: key, flight: ball.flight, sec: sec, seen: gone };
+        S.throwStart(sec, gone);
+      }
+      f.seen = gone;
+      return;
+    }
+    if (!f) return;
+    this.sfxFlight = null;
+    if (f.key === key && f.seen >= f.sec * 0.7 && ball && ball.held) S.caught();
+    else S.throwEnd();
   };
   /* Where the ball is during that throw */
   Viewer.prototype.throwBallAt = function () {
@@ -2495,7 +2524,7 @@
       });
     P.ball.push({ t0: sim.flight, t1: 1e9, holder: sim.cIdx });
     this.liveState = { sim: sim };
-    this.anim = { p: P, t: 0, speed: 1 };
+    this.anim = { p: P, t: 0, speed: 1, pace: LIVE_PACE };
     var last = 0,
       endAt = null;
     function frame(now) {
