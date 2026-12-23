@@ -959,8 +959,10 @@
   }
 
   /* Your tired players: the game makes no subs while you coach, so it tells you */
-  function breather() {
-    var t = (live && live.view && live.view.tired) || [];
+  function breather(unit) {
+    var t = ((live && live.view && live.view.tired) || []).filter(function (p) {
+      return p.unit === unit;
+    });
     var hurtNow = {};
     ((live && live.view && live.view.injured) || []).forEach(function (p) {
       hurtNow[p.id] = true;
@@ -1009,7 +1011,7 @@
       '<div class="cm-head">' +
       esc(head) +
       '</div>' +
-      (off ? breather() : '') +
+      breather(off ? 'off' : 'def') +
       fourth +
       '<div class="cm-grid">' +
       Object.keys(group)

@@ -424,6 +424,11 @@
     target: 0.012,
     dropback: 0.003,
     route: 0.003,
+    /* defenders, every snap on the field: the big men up front tire fastest */
+    snapDL: 0.018,
+    snapLB: 0.01,
+    snapDB: 0.008,
+    tackle: 0.02,
     restBench: 0.07 /* each snap on the sideline */,
     restDefense: 0.05 /* each snap his defense is on the field */,
     floor: 0.5,
@@ -465,35 +470,6 @@
     v.blowout = true;
     return rateSide(v);
   }
-  /* Chance a starter sits out one snap: base share, more when stamina is low */
-  var BREATHER = { DT: 0.22, EDGE: 0.16, RB: 0.1 };
-  function breatherChance(p, group) {
-    var stamina = attr(p, 'stamina', 70);
-    return clamp(BREATHER[group] * (1 + (75 - stamina) / 25), 0.03, 0.45);
-  }
-  function rotateSnap(s, groups, starters) {
-    var v = null;
-    groups.forEach(function (g) {
-      var list = s[g] || [];
-      var n = starters[g];
-      var next = n;
-      for (var i = 0; i < n && next < list.length; i++) {
-        if (!list[i] || rnd() >= breatherChance(list[i], g)) continue;
-        if (!v) {
-          v = {};
-          Object.keys(s).forEach(function (k) {
-            v[k] = s[k];
-          });
-        }
-        if (v[g] === list) v[g] = list.slice();
-        v[g][i] = list[next];
-        v[g][next] = list[i];
-        next++;
-      }
-    });
-    return v || s;
-  }
-
   /* ── Coaching and strategy, in rating points ─────────────── */
   function realCoach(c, key) {
     return c && typeof c[key] === 'number' ? c[key] : 70;
@@ -726,6 +702,7 @@
       if (key === 'rushAttempts') tire(p, FATIGUE.carry);
       else if (key === 'receptions') tire(p, FATIGUE.catch);
       else if (key === 'targets') tire(p, FATIGUE.target);
+      else if (key === 'tackles' || key === 'sacks') tire(p, FATIGUE.tackle);
       else if (key === 'passAttempts') {
         tire(p, FATIGUE.dropback);
         /* everyone out on a route */
@@ -829,20 +806,21 @@
           w.push(weights[i] * talent(p, 0.8, group));
         });
       }
+      /* only the eleven on the field: backups get in through subs */
       if (onPass) {
-        push('CB', [1.3, 1.15, 0.8, 0.2]);
-        push('FS', [1.1, 0.15]);
-        push('SS', [1.1, 0.15]);
-        push('LB', [1.0, 0.75, 0.35, 0.1]);
-        push('EDGE', [0.12, 0.12, 0.05]);
-        push('DT', [0.06, 0.06, 0.03, 0.02]);
+        push('CB', [1.3, 1.15, 0.8]);
+        push('FS', [1.1]);
+        push('SS', [1.1]);
+        push('LB', [1.0, 0.75, 0.35]);
+        push('EDGE', [0.12, 0.12]);
+        push('DT', [0.06, 0.06]);
       } else {
-        push('LB', [1.35, 1.2, 0.65, 0.2]);
-        push('SS', [1.15, 0.15]);
-        push('FS', [0.8, 0.1]);
-        push('DT', [0.6, 0.55, 0.25, 0.15]);
-        push('EDGE', [0.6, 0.55, 0.25]);
-        push('CB', [0.5, 0.45, 0.25, 0.05]);
+        push('LB', [1.35, 1.2, 0.65]);
+        push('SS', [1.15]);
+        push('FS', [0.8]);
+        push('DT', [0.6, 0.55]);
+        push('EDGE', [0.6, 0.55]);
+        push('CB', [0.5, 0.45, 0.25]);
       }
       return list.length ? pick(list, w) : null;
     }
@@ -870,8 +848,8 @@
           w.push(weights[i] * talent(p, 1.0, group));
         });
       }
-      push('EDGE', [1.3, 1.1, 0.45]);
-      push('DT', [0.9, 0.75, 0.3, 0.2]);
+      push('EDGE', [1.3, 1.1]);
+      push('DT', [0.9, 0.75]);
       push('LB', [0.5, 0.3, 0.12]);
       push('SS', [0.15]);
       push('CB', [0.05, 0.05]);
@@ -887,9 +865,9 @@
           w.push(weights[i] * talent(p, 1.0, group));
         });
       }
-      push('CB', [1.2, 1.1, 0.7, 0.15]);
-      push('FS', [1.2, 0.1]);
-      push('SS', [0.75, 0.1]);
+      push('CB', [1.2, 1.1, 0.7]);
+      push('FS', [1.2]);
+      push('SS', [0.75]);
       push('LB', [0.35, 0.25, 0.1]);
       return list.length ? pick(list, w) : null;
     }
@@ -1330,7 +1308,13 @@
         def = sides[1 - o],
         m = mu[o];
       var c = carrierOverride || chooseCarrier(off);
-      var edge = m.run + M.runEdge - tiredPts(c);
+      /* a tired runner loses a step; a tired front seven gives up a few yards */
+      var front = defTired(def, [
+        ['DT', 2],
+        ['EDGE', 2],
+        ['LB', 3],
+      ]);
+      var edge = m.run + M.runEdge - tiredPts(c) + front;
       if (M !== NEUTRAL && c && M.carrierAttr) edge += (attr(c, M.carrierAttr) - 75) * 0.12;
       var y;
       var r = rnd();
@@ -1678,7 +1662,13 @@
               changePossession(100 - at + retY);
               return;
             }
-            var recOvr = (target ? ovr(target) - tiredPts(target) : 60) - tiredPts(qb) * 0.5;
+            /* tired receivers and quarterbacks miss more; tired coverage misses more too */
+            var cover = defTired(def, [
+              ['CB', 3],
+              ['FS', 1],
+              ['SS', 1],
+            ]);
+            var recOvr = (target ? ovr(target) - tiredPts(target) : 60) - tiredPts(qb) * 0.5 + cover;
             var compP = clamp(
               T.compBase + T.compSlope * m.pass + (recOvr - 75) * 0.002 + M.comp,
               M === NEUTRAL ? 0.45 : 0.22,
@@ -1953,6 +1943,25 @@
       });
       return out;
     }
+    /* Every defender on the field for the snap wears down a little */
+    function tireDefense(o) {
+      snapCrew(sides[1 - o], false).forEach(function (p) {
+        var g = p.positions[0];
+        tire(p, g === 'DT' || g === 'EDGE' ? FATIGUE.snapDL : g === 'LB' ? FATIGUE.snapLB : FATIGUE.snapDB);
+      });
+    }
+    /* How tired a defense's front or its coverage is, in rating points */
+    function defTired(def, groups) {
+      var n = 0,
+        sum = 0;
+      groups.forEach(function (x) {
+        (def[x[0]] || []).slice(0, x[1]).forEach(function (p) {
+          n++;
+          sum += tiredPts(p);
+        });
+      });
+      return n ? sum / n : 0;
+    }
     /* Did anyone get hurt on the snap that was just run? */
     function injuryCheck(o) {
       var any = false;
@@ -2006,7 +2015,7 @@
       return manual && (control === 0 || control === 1) ? control : -1;
     }
     /* Auto subs: a tired starter sits a snap or more for a fresher backup */
-    function freshSubs(s) {
+    function freshSubs(s, defense) {
       var v = null;
       function swap(g, i, j) {
         var list = s[g] || [];
@@ -2023,14 +2032,27 @@
         v[g][i] = b;
         v[g][j] = a;
       }
-      swap('RB', 0, 1);
-      swap('TE', 0, 1);
-      var spare = 3;
-      [0, 1, 2].forEach(function (i) {
-        var before = v && v.WR;
-        swap('WR', i, spare);
-        if (v && v.WR !== before) spare++;
-      });
+      /* starters 0..n-1 trade places with the backups behind them */
+      function group(g, n) {
+        var spare = n;
+        for (var i = 0; i < n; i++) {
+          var before = v && v[g];
+          swap(g, i, spare);
+          if (v && v[g] !== before) spare++;
+        }
+      }
+      if (defense) {
+        group('EDGE', 2);
+        group('DT', 2);
+        group('LB', 3);
+        group('CB', 3);
+        group('FS', 1);
+        group('SS', 1);
+      } else {
+        group('RB', 1);
+        group('TE', 1);
+        group('WR', 3);
+      }
       return v || s;
     }
     /* Who is out there for this snap's offense */
@@ -2081,7 +2103,7 @@
       }
       var o = st.poss;
       sides[o] = mine === o ? lineup[o] : freshSubs(lineup[o]);
-      sides[1 - o] = mine === 1 - o ? lineup[1 - o] : rotateSnap(lineup[1 - o], ['DT', 'EDGE'], { DT: 2, EDGE: 2 });
+      sides[1 - o] = mine === 1 - o ? lineup[1 - o] : freshSubs(lineup[1 - o], true);
       mu[0] = m[0];
       mu[1] = m[1];
       /* Rest: the offense's backups catch their breath on the sideline,
@@ -2098,19 +2120,45 @@
           rest(p, FATIGUE.restDefense);
         });
       });
+      /* and the same for defenders: the offense's defense rests, and the
+         defense's backups rest on the sideline */
+      var dOut = {};
+      snapCrew(sides[1 - o], false).forEach(function (p) {
+        dOut[p.id] = true;
+      });
+      ['EDGE', 'DT', 'LB', 'CB', 'FS', 'SS'].forEach(function (g) {
+        lineup[o][g].forEach(function (p) {
+          rest(p, FATIGUE.restDefense);
+        });
+        lineup[1 - o][g].forEach(function (p) {
+          if (!dOut[p.id]) rest(p, FATIGUE.restBench);
+        });
+      });
       /* The user's tired players, for a breather alert on his screen */
       if (opts.view && (control === 0 || control === 1)) {
         var who = base[control];
         var seen = {};
-        opts.view.tired = onField(who)
+        var offIds = {};
+        onField(who)
           .concat(who.RB.slice(1, 2), who.WR.slice(3, 4))
+          .forEach(function (p) {
+            if (p) offIds[p.id] = true;
+          });
+        opts.view.tired = onField(who)
+          .concat(who.RB.slice(1, 2), who.WR.slice(3, 4), snapCrew(who, false))
           .filter(function (p) {
             if (!p || seen[p.id]) return false;
             seen[p.id] = true;
             return en(p) < FATIGUE.tired;
           })
           .map(function (p) {
-            return { id: p.id, name: p.name, pos: p.positions[0], energy: Math.round(en(p) * 100) };
+            return {
+              id: p.id,
+              name: p.name,
+              pos: p.positions[0],
+              energy: Math.round(en(p) * 100),
+              unit: offIds[p.id] ? 'off' : 'def',
+            };
           });
         opts.view.energy = function (id) {
           return energy[id] != null ? Math.round(energy[id] * 100) : 100;
@@ -2175,6 +2223,7 @@
         }
         touched = {};
         yield* snap(call);
+        tireDefense(o);
         injuryCheck(o);
       }
     }
