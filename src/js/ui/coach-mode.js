@@ -116,7 +116,8 @@
     meta = { game: g, home: home, away: away, user: userHome ? 0 : 1 };
     mode = startMode === 'watch' ? 'watch' : 'coach';
     hurtQueue = [];
-    /* coaching: you make every sub; watching: the game subs for you */
+    /* coaching: you make every sub, for the whole game, simmed drives too;
+       a game you only watch: the game subs for you */
     live.setManual(mode === 'coach');
     paused = false;
     banner = '';
@@ -358,13 +359,10 @@
   function simUntil(stop) {
     flush();
     var guard = 0;
-    /* a simmed stretch runs like any sim: the game subs tired players */
-    live.setManual(false);
     do {
       step(null);
       guard++;
     } while (ask && !stop() && guard < 400);
-    live.setManual(mode === 'coach');
     flush();
     banner = '';
     render();
@@ -411,7 +409,7 @@
   window.coachWatch = function () {
     if (!live) return;
     mode = 'watch';
-    live.setManual(false);
+    /* once you have taken charge of this game, your lineup stays yours */
     paused = false;
     render();
     pump();
@@ -959,6 +957,21 @@
   }
 
   /* Your tired players: the game makes no subs while you coach, so it tells you */
+  /* The three most tired of your players on the field, so you can see it coming */
+  function energyLine(unit) {
+    var l = ((live && live.view && live.view.lineup) || {})[unit] || [];
+    if (!l.length) return '';
+    return (
+      '<div class="cm-energy">Energy: ' +
+      l
+        .slice(0, 3)
+        .map(function (p) {
+          return esc(p.pos + ' ' + p.name) + ' <b>' + p.energy + '%</b>';
+        })
+        .join(' · ') +
+      '</div>'
+    );
+  }
   function breather(unit) {
     var t = ((live && live.view && live.view.tired) || []).filter(function (p) {
       return p.unit === unit;
@@ -1012,6 +1025,7 @@
       esc(head) +
       '</div>' +
       breather(off ? 'off' : 'def') +
+      energyLine(off ? 'off' : 'def') +
       fourth +
       '<div class="cm-grid">' +
       Object.keys(group)

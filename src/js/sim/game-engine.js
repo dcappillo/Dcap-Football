@@ -432,8 +432,10 @@
     restBench: 0.07 /* each snap on the sideline */,
     restDefense: 0.05 /* each snap his defense is on the field */,
     floor: 0.5,
+    wear: 0.2 /* share of each drain that lasts the whole game */,
     points: 12 /* rating points lost when fully spent */,
     tired: 0.75 /* below this he needs a breather */,
+    autoSub: 0.85 /* a coach running the team himself sits a player a bit sooner */,
   };
   function blowoutSide(s) {
     /* Garbage time rests the starters, so a flex player who starts at
@@ -680,6 +682,7 @@
        player plays a few rating points below himself. */
     var energy = {}; /* playerId -> 0.5..1 */
     var touched = {}; /* playerId -> how hard he was in on this snap */
+    var energyCap = {}; /* playerId -> the most he can get back to this game */
     function en(p) {
       return p && energy[p.id] != null ? energy[p.id] : 1;
     }
@@ -688,9 +691,16 @@
       /* stamina 90 tires about a third slower than stamina 60 */
       var k = clamp(1.25 - (attr(p, 'stamina', 70) - 60) * 0.012, 0.6, 1.5);
       energy[p.id] = Math.max(FATIGUE.floor, en(p) - amt * k);
+      /* part of it stays all game: a workhorse back comes back to the
+         huddle a little less fresh each series */
+      var cap = energyCap[p.id] != null ? energyCap[p.id] : 1;
+      energyCap[p.id] = Math.max(FATIGUE.floor + 0.15, cap - amt * k * FATIGUE.wear);
     }
     function rest(p, amt) {
-      if (p && energy[p.id] != null) energy[p.id] = Math.min(1, energy[p.id] + amt);
+      if (p && energy[p.id] != null) {
+        var cap = energyCap[p.id] != null ? energyCap[p.id] : 1;
+        energy[p.id] = Math.min(cap, energy[p.id] + amt);
+      }
     }
     function tiredPts(p) {
       return (1 - en(p)) * FATIGUE.points;
@@ -759,7 +769,8 @@
     function chooseTarget(s) {
       var list = [],
         w = [];
-      var slotW = { WR: [0.9, 0.75, 0.55, 0.32], TE: [0.6, 0.15], RB: [0.38, 0.12] };
+      /* only the players on the field: a backup gets the ball once he is subbed in */
+      var slotW = { WR: [0.9, 0.75, 0.55], TE: [0.6], RB: [0.38] };
       Object.keys(slotW).forEach(function (g) {
         s[g].forEach(function (p, i) {
           if (slotW[g][i] == null) return;
@@ -779,13 +790,11 @@
     function chooseCarrier(s) {
       var list = [],
         w = [];
-      var rbW = [0.62, 0.3, 0.05];
-      s.RB.forEach(function (p, i) {
-        list.push(p);
-        /* a backup who starts somewhere else only spells the RB now and then */
-        var elsewhere = i > 0 && s.startsAt && s.startsAt[p.id] && s.startsAt[p.id] !== 'RB';
-        w.push(rbW[i] * talent(p, 1.2, 'RB') * (elsewhere ? 0.8 : 1));
-      });
+      /* the back on the field gets the handoff; his backup spells him through subs */
+      if (s.RB[0]) {
+        list.push(s.RB[0]);
+        w.push(0.97);
+      }
       if (s.QB[0]) {
         list.push(s.QB[0]);
         w.push(0.035 + Math.max(0, s.qbMobility - 70) * 0.004);
@@ -2021,7 +2030,7 @@
         var list = s[g] || [];
         var a = list[i],
           b = list[j];
-        if (!a || !b || en(a) >= FATIGUE.tired || en(b) < en(a) + 0.08) return;
+        if (!a || !b || en(a) >= FATIGUE.autoSub || en(b) < en(a) + 0.08) return;
         if (!v) {
           v = {};
           Object.keys(s).forEach(function (k) {
@@ -2160,6 +2169,21 @@
               unit: offIds[p.id] ? 'off' : 'def',
             };
           });
+        /* everyone of his on the field, freshest last, for the energy line */
+        opts.view.lineup = {
+          off: onField(who),
+          def: snapCrew(who, false),
+        };
+        Object.keys(opts.view.lineup).forEach(function (u) {
+          opts.view.lineup[u] = opts.view.lineup[u]
+            .filter(Boolean)
+            .map(function (p) {
+              return { name: p.name, pos: p.positions[0], energy: Math.round(en(p) * 100) };
+            })
+            .sort(function (a, b) {
+              return a.energy - b.energy;
+            });
+        });
         opts.view.energy = function (id) {
           return energy[id] != null ? Math.round(energy[id] * 100) : 100;
         };
