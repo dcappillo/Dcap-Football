@@ -394,6 +394,21 @@
      Fatigue: each snap, a starting DT, EDGE or RB may take a breather and
      the next man up plays that snap. Lower stamina means more breathers. */
   var BLOWOUT_MARGIN = 21;
+  /* Fatigue, per touch (before stamina). Ten straight carries leave an
+     average back near 0.55, about five rating points down; a few snaps on
+     the sideline or a defensive series brings him back. */
+  var FATIGUE = {
+    carry: 0.04,
+    catch: 0.03,
+    target: 0.012,
+    dropback: 0.003,
+    route: 0.003,
+    restBench: 0.07 /* each snap on the sideline */,
+    restDefense: 0.05 /* each snap his defense is on the field */,
+    floor: 0.5,
+    points: 12 /* rating points lost when fully spent */,
+    tired: 0.75 /* below this he needs a breather */,
+  };
   function blowoutSide(s) {
     /* Garbage time rests the starters, so a flex player who starts at
        another position does not lead the second unit here either. */
@@ -655,8 +670,42 @@
     var played = {};
 
     var lastGain = {}; /* playerId -> yards on his latest carry or catch */
+
+    /* ── Fatigue ──
+       Every player starts the game fresh (1). Carries, catches, scrambles and
+       routes wear him down; snaps on the sideline bring him back. A tired
+       player plays a few rating points below himself. */
+    var energy = {}; /* playerId -> 0.5..1 */
+    function en(p) {
+      return p && energy[p.id] != null ? energy[p.id] : 1;
+    }
+    function tire(p, amt) {
+      if (!p) return;
+      /* stamina 90 tires about a third slower than stamina 60 */
+      var k = clamp(1.25 - (attr(p, 'stamina', 70) - 60) * 0.012, 0.6, 1.5);
+      energy[p.id] = Math.max(FATIGUE.floor, en(p) - amt * k);
+    }
+    function rest(p, amt) {
+      if (p && energy[p.id] != null) energy[p.id] = Math.min(1, energy[p.id] + amt);
+    }
+    function tiredPts(p) {
+      return (1 - en(p)) * FATIGUE.points;
+    }
     function add(p, key, n) {
       if (!p) return;
+      if (key === 'rushAttempts') tire(p, FATIGUE.carry);
+      else if (key === 'receptions') tire(p, FATIGUE.catch);
+      else if (key === 'targets') tire(p, FATIGUE.target);
+      else if (key === 'passAttempts') {
+        tire(p, FATIGUE.dropback);
+        /* everyone out on a route */
+        var on = sides[st.poss];
+        on.WR.slice(0, 3)
+          .concat(on.TE.slice(0, 1), on.RB.slice(0, 1))
+          .forEach(function (r) {
+            tire(r, FATIGUE.route);
+          });
+      }
       var s = ps[p.id] || (ps[p.id] = {});
       s[key] = (s[key] || 0) + (n == null ? 1 : n);
       played[p.id] = true;
@@ -1251,7 +1300,7 @@
         def = sides[1 - o],
         m = mu[o];
       var c = carrierOverride || chooseCarrier(off);
-      var edge = m.run + M.runEdge;
+      var edge = m.run + M.runEdge - tiredPts(c);
       if (M !== NEUTRAL && c && M.carrierAttr) edge += (attr(c, M.carrierAttr) - 75) * 0.12;
       var y;
       var r = rnd();
@@ -1350,11 +1399,13 @@
           id: c.id,
           name: nm(c),
           pos: c.positions[0],
-          spd: rate(c, 'speed'),
-          acc: rate(c, 'acceleration'),
-          agi: rate(c, 'agility'),
-          elu: (rate(c, 'elusiveness') + rate(c, 'jukeMoves')) / 2,
-          brk: (rate(c, 'trucking') + rate(c, 'carrying')) / 2,
+          /* a tired carrier is a step slower */
+          spd: rate(c, 'speed') - tiredPts(c),
+          acc: rate(c, 'acceleration') - tiredPts(c),
+          agi: rate(c, 'agility') - tiredPts(c),
+          elu: (rate(c, 'elusiveness') + rate(c, 'jukeMoves')) / 2 - tiredPts(c),
+          brk: (rate(c, 'trucking') + rate(c, 'carrying')) / 2 - tiredPts(c),
+          energy: Math.round(en(c) * 100),
         },
         defenders: list,
       };
@@ -1597,7 +1648,7 @@
               changePossession(100 - at + retY);
               return;
             }
-            var recOvr = target ? ovr(target) : 60;
+            var recOvr = (target ? ovr(target) - tiredPts(target) : 60) - tiredPts(qb) * 0.5;
             var compP = clamp(
               T.compBase + T.compSlope * m.pass + (recOvr - 75) * 0.002 + M.comp,
               M === NEUTRAL ? 0.45 : 0.22,
@@ -1835,22 +1886,65 @@
 
     /* Before each snap: second units in a fourth-quarter blowout, then a
        breather or two for tired DL, EDGE and RB starters */
+    /* The team the user coaches while he is in charge: the game makes no
+       subs for it (no breathers, no blowout backups). Watching or simming,
+       the game subs for him as it does for everyone. */
+    function userSide() {
+      var manual = opts.manual && opts.manual.on; /* the user is coaching: he makes every sub himself */
+      return manual && (control === 0 || control === 1) ? control : -1;
+    }
+    /* Auto subs: a tired starter sits a snap or more for a fresher backup */
+    function freshSubs(s) {
+      var v = null;
+      function swap(g, i, j) {
+        var list = s[g] || [];
+        var a = list[i],
+          b = list[j];
+        if (!a || !b || en(a) >= FATIGUE.tired || en(b) < en(a) + 0.08) return;
+        if (!v) {
+          v = {};
+          Object.keys(s).forEach(function (k) {
+            v[k] = s[k];
+          });
+        }
+        if (v[g] === list) v[g] = list.slice();
+        v[g][i] = b;
+        v[g][j] = a;
+      }
+      swap('RB', 0, 1);
+      swap('TE', 0, 1);
+      var spare = 3;
+      [0, 1, 2].forEach(function (i) {
+        var before = v && v.WR;
+        swap('WR', i, spare);
+        if (v && v.WR !== before) spare++;
+      });
+      return v || s;
+    }
+    /* Who is out there for this snap's offense */
+    function onField(s) {
+      return s.QB.slice(0, 1).concat(s.RB.slice(0, 1), s.WR.slice(0, 3), s.TE.slice(0, 1));
+    }
     function setLineups() {
       var garbage = st.q === 4 && !st.ot && Math.abs(score[0] - score[1]) >= BLOWOUT_MARGIN;
+      var mine = userSide();
       var lineup = base,
         m = baseMu;
       if (garbage) {
         if (!blow) {
           blow = [blowoutSide(base[0]), blowoutSide(base[1])];
-          /* the team the user coaches keeps his depth chart: he sends in
-             the backups himself if he wants them */
-          if (control === 0 || control === 1) blow[control] = base[control];
           blowMu = [matchup(blow[0], blow[1]), matchup(blow[1], blow[0])];
         }
         lineup = blow;
         m = blowMu;
+        if (mine >= 0) {
+          /* his team keeps his depth chart; the other team rests its starters */
+          lineup = blow.slice();
+          lineup[mine] = base[mine];
+          m = [matchup(lineup[0], lineup[1]), matchup(lineup[1], lineup[0])];
+        }
         [0, 1].forEach(function (k) {
-          var v = blow[k];
+          var v = lineup[k];
           v.QB.slice(0, 1)
             .concat(
               v.RB.slice(0, 2),
@@ -1874,10 +1968,42 @@
         });
       }
       var o = st.poss;
-      sides[o] = rotateSnap(lineup[o], ['RB'], { RB: 1 });
-      sides[1 - o] = rotateSnap(lineup[1 - o], ['DT', 'EDGE'], { DT: 2, EDGE: 2 });
+      sides[o] = mine === o ? lineup[o] : freshSubs(lineup[o]);
+      sides[1 - o] = mine === 1 - o ? lineup[1 - o] : rotateSnap(lineup[1 - o], ['DT', 'EDGE'], { DT: 2, EDGE: 2 });
       mu[0] = m[0];
       mu[1] = m[1];
+      /* Rest: the offense's backups catch their breath on the sideline,
+         and the other team's offense rests while its defense is out there */
+      var out = {};
+      onField(sides[o]).forEach(function (p) {
+        out[p.id] = true;
+      });
+      ['QB', 'RB', 'WR', 'TE'].forEach(function (g) {
+        lineup[o][g].forEach(function (p) {
+          if (!out[p.id]) rest(p, FATIGUE.restBench);
+        });
+        lineup[1 - o][g].forEach(function (p) {
+          rest(p, FATIGUE.restDefense);
+        });
+      });
+      /* The user's tired players, for a breather alert on his screen */
+      if (opts.view && (control === 0 || control === 1)) {
+        var who = base[control];
+        var seen = {};
+        opts.view.tired = onField(who)
+          .concat(who.RB.slice(1, 2), who.WR.slice(3, 4))
+          .filter(function (p) {
+            if (!p || seen[p.id]) return false;
+            seen[p.id] = true;
+            return en(p) < FATIGUE.tired;
+          })
+          .map(function (p) {
+            return { id: p.id, name: p.name, pos: p.positions[0], energy: Math.round(en(p) * 100) };
+          });
+        opts.view.energy = function (id) {
+          return energy[id] != null ? Math.round(energy[id] * 100) : 100;
+        };
+      }
     }
 
     function* playPeriod() {
@@ -2033,7 +2159,9 @@
     var log = [];
     var view = {};
     var hooks = {};
+    var manual = { on: false };
     var g = playGame(home, away, homeStrat, awayStrat, {
+      manual: manual,
       isPlayoff: !!opts.isPlayoff,
       control: opts.control,
       log: log,
@@ -2057,6 +2185,10 @@
       next: step,
       offCalls: OFF_CALLS,
       defCalls: DEF_CALLS,
+      /* the user takes charge (true) or lets the game run his team (false) */
+      setManual: function (on) {
+        manual.on = !!on;
+      },
       /* after a depth chart change: the new lineup plays from the next snap */
       relineup: function () {
         if (hooks.relineup && !result) hooks.relineup();

@@ -115,6 +115,8 @@
     );
     meta = { game: g, home: home, away: away, user: userHome ? 0 : 1 };
     mode = startMode === 'watch' ? 'watch' : 'coach';
+    /* coaching: you make every sub; watching: the game subs for you */
+    live.setManual(mode === 'coach');
     paused = false;
     banner = '';
     shown = 0;
@@ -291,10 +293,13 @@
   function simUntil(stop) {
     flush();
     var guard = 0;
+    /* a simmed stretch runs like any sim: the game subs tired players */
+    live.setManual(false);
     do {
       step(null);
       guard++;
     } while (ask && !stop() && guard < 400);
+    live.setManual(mode === 'coach');
     flush();
     banner = '';
     render();
@@ -341,6 +346,7 @@
   window.coachWatch = function () {
     if (!live) return;
     mode = 'watch';
+    live.setManual(false);
     paused = false;
     render();
     pump();
@@ -348,6 +354,7 @@
   window.coachTakeOver = function () {
     if (!live) return;
     mode = 'coach';
+    live.setManual(true);
     paused = false;
     clearTimeout(timer);
     render();
@@ -886,6 +893,25 @@
     );
   }
 
+  /* Your tired players: the game makes no subs while you coach, so it tells you */
+  function breather() {
+    var t = (live && live.view && live.view.tired) || [];
+    if (!t.length) return '';
+    return (
+      '<button class="cm-breather" onclick="coachDepthChart()">' +
+      '<b>' +
+      (t.length === 1 ? 'Needs a breather' : 'Need a breather') +
+      '</b> ' +
+      t
+        .map(function (p) {
+          return esc(p.pos + ' ' + p.name) + ' <span>' + p.energy + '%</span>';
+        })
+        .join(', ') +
+      '<em>Tap to open the depth chart</em>' +
+      '</button>'
+    );
+  }
+
   function callPanel() {
     var calls = window.COACH_CALLS || { offense: {}, defense: {} };
     var off = ask.need === 'offense';
@@ -911,6 +937,7 @@
       '<div class="cm-head">' +
       esc(head) +
       '</div>' +
+      (off ? breather() : '') +
       fourth +
       '<div class="cm-grid">' +
       Object.keys(group)
