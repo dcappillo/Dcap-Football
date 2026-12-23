@@ -1842,6 +1842,9 @@
       if (garbage) {
         if (!blow) {
           blow = [blowoutSide(base[0]), blowoutSide(base[1])];
+          /* the team the user coaches keeps his depth chart: he sends in
+             the backups himself if he wants them */
+          if (control === 0 || control === 1) blow[control] = base[control];
           blowMu = [matchup(blow[0], blow[1]), matchup(blow[1], blow[0])];
         }
         lineup = blow;
