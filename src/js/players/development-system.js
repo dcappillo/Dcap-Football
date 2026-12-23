@@ -266,6 +266,24 @@
               '</span>'
             : '';
 
+        /* an injured player: a bandage before his name, and his name in red;
+           a suspended one: chains (there is no handcuffs emoji), in purple */
+        var hurt = p.injury && p.injury.weeksRemaining > 0;
+        var susp = !hurt && p.suspension && p.suspension.weeksRemaining > 0;
+        var outFor = hurt ? p.injury.weeksRemaining : susp ? p.suspension.weeksRemaining : 0;
+        var outMark = hurt
+          ? '<span title="' +
+            p.injury.type +
+            ', ' +
+            outFor +
+            (outFor === 1 ? ' week' : ' weeks') +
+            ' left" aria-label="Injured">🩹</span> '
+          : susp
+            ? '<span title="Suspended, ' +
+              outFor +
+              (outFor === 1 ? ' week' : ' weeks') +
+              ' left" aria-label="Suspended">⛓️</span> '
+            : '';
         return (
           '<tr style="cursor:pointer" onclick="renderPlayerDetail(\'' +
           p.id +
@@ -273,7 +291,11 @@
           '<td>' +
           (i + 1) +
           '</td>' +
-          '<td><span style="color:var(--text);font-weight:600">' +
+          '<td>' +
+          outMark +
+          '<span style="color:' +
+          (hurt ? '#f87171' : susp ? '#c084fc' : 'var(--text)') +
+          ';font-weight:600">' +
           p.name +
           '</span>' +
           dev +
