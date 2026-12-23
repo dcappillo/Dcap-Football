@@ -81,6 +81,17 @@
     return Math.max(0.005, Math.min(0.08, base));
   }
 
+  /* The game engine rolls injuries snap by snap (sim/game-engine.js): it
+     asks how injury-prone a player is (1 = average) and, when he gets hurt,
+     what he hurt and for how long. */
+  window.capInjuryRisk = function (player) {
+    return injuryProbability(player);
+  };
+  window.capInjuryRoll = function (player) {
+    var sev = rollSeverity();
+    return { type: randomInjuryType(player.positions[0]), severity: sev, weeks: weeksForSeverity(sev) };
+  };
+
   /* ── Suspension roll — rare, ~1-2 per league per season ───── */
   var SUSPENSION_REASONS = ['PED violation', 'Conduct detrimental', 'Unsportsmanlike act', 'DUI arrest'];
   function suspensionProbability(player) {
@@ -91,7 +102,10 @@
   }
 
   /* ── Apply injuries & suspensions after a game ────────────── */
-  function processTeamInjuries(team) {
+  /* hurtInGame: injuries from the game just played, when the engine ran
+     it ({ playerId: {type, severity, weeks} }); without it, the old
+     once-a-game roll decides. */
+  function processTeamInjuries(team, hurtInGame) {
     if (!team || !team.roster) return [];
     var events = [];
     team.roster.forEach(function (p) {
@@ -118,12 +132,19 @@
         return;
       }
 
-      /* Roll for new injury */
-      if (Math.random() < injuryProbability(p)) {
+      /* New injury: the one he got during the game, or the old roll */
+      var got = hurtInGame ? hurtInGame[p.id] : null;
+      if (!hurtInGame && Math.random() < injuryProbability(p)) {
         var sev = rollSeverity();
-        var weeks = weeksForSeverity(sev);
-        var itype = randomInjuryType(p.positions[0]);
-        p.injury = { type: itype, severity: sev, weeksRemaining: weeks, weeksSustained: window.simYear || 1 };
+        got = { type: randomInjuryType(p.positions[0]), severity: sev, weeks: weeksForSeverity(sev) };
+      }
+      if (got) {
+        p.injury = {
+          type: got.type,
+          severity: got.severity,
+          weeksRemaining: got.weeks,
+          weeksSustained: window.simYear || 1,
+        };
         events.push({ player: p, type: 'new_injury', injury: p.injury });
         return;
       }
@@ -217,17 +238,26 @@
     }
     /* Run the game */
     var result = typeof _prevSimGame === 'function' ? _prevSimGame.call(this, game, tMap, userStrat, uid) : undefined;
-    /* Roll injuries for both teams post-game */
+    /* Injuries: the ones from the game itself, then the weekly countdown */
     if (tMapRef && game) {
       var ht2 = tMapRef[game.homeTeamId];
       var at2 = tMapRef[game.awayTeamId];
+      var byTeam = null;
+      if (Array.isArray(game.engineInjuries)) {
+        byTeam = {};
+        byTeam[game.homeTeamId] = {};
+        byTeam[game.awayTeamId] = {};
+        game.engineInjuries.forEach(function (i) {
+          if (byTeam[i.teamId]) byTeam[i.teamId][i.id] = i;
+        });
+      }
       if (ht2) {
-        var evH = processTeamInjuries(ht2);
+        var evH = processTeamInjuries(ht2, byTeam ? byTeam[ht2.id] : null);
         game._injuryEvents = game._injuryEvents || {};
         game._injuryEvents[ht2.id] = evH;
       }
       if (at2) {
-        var evA = processTeamInjuries(at2);
+        var evA = processTeamInjuries(at2, byTeam ? byTeam[at2.id] : null);
         game._injuryEvents = game._injuryEvents || {};
         game._injuryEvents[at2.id] = evA;
       }

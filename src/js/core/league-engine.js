@@ -831,6 +831,8 @@ function simulateGame(game, teamMap, userStrategy, userTeamId) {
     homeScore = engine.homeScore;
     awayScore = engine.awayScore;
     game.overtime = engine.overtime;
+    /* who got hurt during the game (applied in players/injuries.js) */
+    game.engineInjuries = engine.injuries || null;
   } else {
     /* Strength multipliers relative to league average (75) */
     var homeMult = homeRating / 75;

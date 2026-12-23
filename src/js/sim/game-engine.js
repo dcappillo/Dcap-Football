@@ -257,10 +257,11 @@
   /* Healthy players at a position, in depth-chart order. Flex players
      (listed at the position as a secondary role) sit wherever the depth
      chart ranks them there. */
-  function depth(team, pos, n, used) {
+  function depth(team, pos, n, used, outFn) {
+    var gone = outFn || isOut;
     var out = depthOrderAt(team, pos)
       .filter(function (p) {
-        return !isOut(p) && !used[p.id];
+        return !gone(p) && !used[p.id];
       })
       .slice(0, n);
     out.forEach(function (p) {
@@ -305,10 +306,12 @@
     K: 1,
     P: 1,
   };
-  function buildSide(team) {
+  /* outFn: who can't play (injured or suspended, or hurt earlier in this game) */
+  function buildSide(team, outFn) {
+    var gone = outFn || isOut;
     /* Starters exactly as the depth chart page shows them: a flex player
        starts at only one position (the first one filled). */
-    var lineup = startingLineup(team, GROUP_STARTERS, isOut);
+    var lineup = startingLineup(team, GROUP_STARTERS, gone);
     var startsAt = {};
     Object.keys(lineup).forEach(function (g) {
       lineup[g].forEach(function (p) {
@@ -326,7 +329,7 @@
       /* Backups in depth-chart order. A flex player who starts somewhere else
          still backs up here, so a slot receiver listed RB2 spells the RB. */
       depthOrderAt(team, g).forEach(function (p) {
-        if (list.length >= GROUP_SIZE[g] || inList[p.id] || isOut(p)) return;
+        if (list.length >= GROUP_SIZE[g] || inList[p.id] || gone(p)) return;
         list.push(p);
         inList[p.id] = true;
       });
@@ -338,7 +341,7 @@
     /* Next men up, for blowouts: the backups not already listed above */
     s.bench = {};
     ['QB', 'RB', 'WR', 'T', 'G', 'C', 'EDGE', 'DT', 'LB', 'CB'].forEach(function (g) {
-      s.bench[g] = depth(team, g, 1, listed);
+      s.bench[g] = depth(team, g, 1, listed, gone);
     });
     return rateSide(s);
   }
@@ -397,6 +400,24 @@
   /* Fatigue, per touch (before stamina). Ten straight carries leave an
      average back near 0.55, about five rating points down; a few snaps on
      the sideline or a defensive series brings him back. */
+  /* In-game injuries. Only the 22 players on the field for a snap can get
+     hurt; the ball carrier, the receiver and the tacklers most of all.
+     A player below the breather line (75% energy) is more at risk, more so
+     the more tired he is. Tuned to about the injury count of the old
+     once-a-week roll (players/injuries.js). */
+  var INJURY = {
+    perSnap: 0.0008,
+    tiredSlope: 6 /* at 60% energy: about twice the risk */,
+  };
+  var INJ_TOUCH = {
+    rushAttempts: 7,
+    receptions: 5,
+    sacksTaken: 3,
+    tackles: 3,
+    sacks: 3,
+    targets: 1.5,
+    passAttempts: 1.2,
+  };
   var FATIGUE = {
     carry: 0.04,
     catch: 0.03,
@@ -653,7 +674,13 @@
   /* ── The game ────────────────────────────────────────────── */
   function* playGame(home, away, homeStrat, awayStrat, opts) {
     var control = opts.control === 0 || opts.control === 1 ? opts.control : -1;
-    var base = [buildSide(home), buildSide(away)];
+    /* Players hurt during this game: out from the next snap on */
+    var hurt = {};
+    var injuries = [];
+    function outNow(p) {
+      return isOut(p) || !!hurt[p.id];
+    }
+    var base = [buildSide(home, outNow), buildSide(away, outNow)];
     var strats = [homeStrat || {}, awayStrat || {}];
     base[0].edge = coachingEdges(base[0], base[1], strats[0], strats[1], true);
     base[1].edge = coachingEdges(base[1], base[0], strats[1], strats[0], false);
@@ -676,6 +703,7 @@
        routes wear him down; snaps on the sideline bring him back. A tired
        player plays a few rating points below himself. */
     var energy = {}; /* playerId -> 0.5..1 */
+    var touched = {}; /* playerId -> how hard he was in on this snap */
     function en(p) {
       return p && energy[p.id] != null ? energy[p.id] : 1;
     }
@@ -693,6 +721,8 @@
     }
     function add(p, key, n) {
       if (!p) return;
+      /* who was in on the play, for injuries: the ball and the hits */
+      if (INJ_TOUCH[key] && !(touched[p.id] >= INJ_TOUCH[key])) touched[p.id] = INJ_TOUCH[key];
       if (key === 'rushAttempts') tire(p, FATIGUE.carry);
       else if (key === 'receptions') tire(p, FATIGUE.catch);
       else if (key === 'targets') tire(p, FATIGUE.target);
@@ -737,7 +767,7 @@
        from the depth charts as they stand now, starting with this snap. */
     if (opts.hooks) {
       opts.hooks.relineup = function () {
-        base = [buildSide(home), buildSide(away)];
+        base = [buildSide(home, outNow), buildSide(away, outNow)];
         base[0].edge = coachingEdges(base[0], base[1], strats[0], strats[1], true);
         base[1].edge = coachingEdges(base[1], base[0], strats[1], strats[0], false);
         baseMu = [matchup(base[0], base[1]), matchup(base[1], base[0])];
@@ -1886,6 +1916,88 @@
 
     /* Before each snap: second units in a fourth-quarter blowout, then a
        breather or two for tired DL, EDGE and RB starters */
+    /* After an injury: the next man up takes his spot from the next snap */
+    function rebuild() {
+      base = [buildSide(home, outNow), buildSide(away, outNow)];
+      base[0].edge = coachingEdges(base[0], base[1], strats[0], strats[1], true);
+      base[1].edge = coachingEdges(base[1], base[0], strats[1], strats[0], false);
+      baseMu = [matchup(base[0], base[1]), matchup(base[1], base[0])];
+      blow = null;
+      blowMu = null;
+      base.forEach(suitUp);
+    }
+    function snapCrew(s, offense) {
+      var g = offense
+        ? [
+            ['QB', 1],
+            ['RB', 1],
+            ['WR', 3],
+            ['TE', 1],
+            ['T', 2],
+            ['G', 2],
+            ['C', 1],
+          ]
+        : [
+            ['EDGE', 2],
+            ['DT', 2],
+            ['LB', 3],
+            ['CB', 3],
+            ['FS', 1],
+            ['SS', 1],
+          ];
+      var out = [];
+      g.forEach(function (x) {
+        (s[x[0]] || []).slice(0, x[1]).forEach(function (p) {
+          if (p && out.indexOf(p) < 0) out.push(p);
+        });
+      });
+      return out;
+    }
+    /* Did anyone get hurt on the snap that was just run? */
+    function injuryCheck(o) {
+      var any = false;
+      [o, 1 - o].forEach(function (k) {
+        var team = k === 0 ? home : away;
+        snapCrew(sides[k], k === o).forEach(function (p) {
+          if (hurt[p.id]) return;
+          var risk = typeof window.capInjuryRisk === 'function' ? window.capInjuryRisk(p) / 0.025 : 1;
+          var tired = en(p) < FATIGUE.tired ? 1 + (FATIGUE.tired - en(p)) * INJURY.tiredSlope : 1;
+          if (rnd() >= INJURY.perSnap * risk * tired * (touched[p.id] || 1)) return;
+          hurt[p.id] = true;
+          any = true;
+          var inj = typeof window.capInjuryRoll === 'function' ? window.capInjuryRoll(p) : null;
+          inj = inj || { type: 'Undisclosed', severity: 'minor', weeks: 1 };
+          injuries.push({
+            id: p.id,
+            teamId: team.id,
+            name: p.name,
+            pos: p.positions[0],
+            type: inj.type,
+            severity: inj.severity,
+            weeks: inj.weeks,
+          });
+          var line = nm(p) + ' is hurt on the play (' + inj.type.toLowerCase() + ') and is out for the game.';
+          if (LOG && LOG.length) {
+            var last = LOG[LOG.length - 1];
+            last.text += ' ' + line;
+            /* the screen pops up a notice when it shows this play */
+            (last.hurt = last.hurt || []).push({
+              id: p.id,
+              name: p.name,
+              pos: p.positions[0],
+              side: k,
+              type: inj.type,
+            });
+          }
+          if (opts.view) {
+            opts.view.injured = opts.view.injured || [];
+            opts.view.injured.push({ id: p.id, name: p.name, pos: p.positions[0], side: k, type: inj.type });
+          }
+        });
+      });
+      if (any) rebuild();
+    }
+
     /* The team the user coaches while he is in charge: the game makes no
        subs for it (no breathers, no blowout backups). Watching or simming,
        the game subs for him as it does for everyone. */
@@ -2061,7 +2173,9 @@
             remember(userDefCalls, answer.play);
           }
         }
+        touched = {};
         yield* snap(call);
+        injuryCheck(o);
       }
     }
 
@@ -2130,6 +2244,7 @@
       overtime: overtime,
       playerStats: ps,
       played: played,
+      injuries: injuries,
       units: [base[0].u, base[1].u],
       matchups: baseMu,
       edges: [base[0].edge, base[1].edge],

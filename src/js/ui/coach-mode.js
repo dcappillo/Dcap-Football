@@ -115,6 +115,7 @@
     );
     meta = { game: g, home: home, away: away, user: userHome ? 0 : 1 };
     mode = startMode === 'watch' ? 'watch' : 'coach';
+    hurtQueue = [];
     /* coaching: you make every sub; watching: the game subs for you */
     live.setManual(mode === 'coach');
     paused = false;
@@ -265,13 +266,77 @@
     render();
     later(650, pump);
   }
+  /* One of your players got hurt: a short notice; the depth chart already
+     has the next man in, and you can change it from here */
+  var hurtQueue = [];
+  var hurtBox = null;
+  var hurtWasPaused = false;
+  function showHurt() {
+    if (hurtBox || !hurtQueue.length) return;
+    var h = hurtQueue.shift();
+    hurtWasPaused = paused;
+    if (mode === 'watch' && !paused) window.coachTogglePause();
+    hurtBox = part('cm-hurt');
+    hurtBox.setAttribute('role', 'alertdialog');
+    hurtBox.innerHTML =
+      '<div class="cm-hurt-card"><p><b>' +
+      esc(h.name) +
+      '</b> has been injured: ' +
+      esc(String(h.type).toLowerCase()) +
+      '. Depth chart updated.</p>' +
+      '<div class="cm-hurt-btns"><button class="btn-primary" onclick="coachHurtOk()">OK</button>' +
+      '<button onclick="coachHurtOk(true)">Change depth chart</button></div></div>';
+    root().appendChild(hurtBox);
+  }
+  /* Drop the hurt player to the bottom of the depth chart for the rest of
+     the game (put back as it was when the game ends, like your own changes) */
+  function benchHurt(id) {
+    var team = typeof getTeamById === 'function' ? getTeamById(userTeamId) : null;
+    var p =
+      team &&
+      team.roster.find(function (x) {
+        return String(x.id) === String(id);
+      });
+    if (!p) return;
+    dcSnapshot();
+    /* rank everyone at his spot in their current order, with him last */
+    var pos = p.positions[0];
+    var order = typeof depthOrderAt === 'function' ? depthOrderAt(team, pos) : [];
+    order
+      .filter(function (x) {
+        return x !== p;
+      })
+      .concat([p])
+      .forEach(function (x, i) {
+        if (typeof setDepthRankAt === 'function') setDepthRankAt(x, pos, i);
+        else if (x.positions[0] === pos) x.depthChartRank = i;
+      });
+    if (p.flexRanks) delete p.flexRanks;
+  }
+  window.coachHurtOk = function (toDepth) {
+    if (hurtBox && hurtBox.parentNode) hurtBox.parentNode.removeChild(hurtBox);
+    hurtBox = null;
+    if (hurtQueue.length) return showHurt();
+    if (toDepth) {
+      /* the depth chart pauses the game itself, and picks up again after */
+      if (live && mode === 'watch' && paused && !hurtWasPaused) window.coachTogglePause();
+      return window.coachDepthChart();
+    }
+    if (live && mode === 'watch' && paused && !hurtWasPaused) window.coachTogglePause();
+  };
   function reveal(upTo) {
     for (var i = shown; i < upTo && i < live.log.length; i++) {
       var e = live.log[i];
       if (e.kind === 'td') banner = 'Touchdown';
       else if (e.kind === 'turnover') banner = 'Turnover';
       else if (e.before && e.kind !== 'score') banner = '';
+      (e.hurt || []).forEach(function (h) {
+        if (h.side !== meta.user) return;
+        benchHurt(h.id);
+        hurtQueue.push(h);
+      });
     }
+    if (hurtQueue.length) showHurt();
     shown = Math.min(upTo, live.log.length);
     if (viewer) {
       var D = current();
@@ -896,6 +961,13 @@
   /* Your tired players: the game makes no subs while you coach, so it tells you */
   function breather() {
     var t = (live && live.view && live.view.tired) || [];
+    var hurtNow = {};
+    ((live && live.view && live.view.injured) || []).forEach(function (p) {
+      hurtNow[p.id] = true;
+    });
+    t = t.filter(function (p) {
+      return !hurtNow[p.id];
+    });
     if (!t.length) return '';
     return (
       '<button class="cm-breather" onclick="coachDepthChart()">' +
