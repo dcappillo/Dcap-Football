@@ -213,6 +213,19 @@
         }
       });
     });
+    /* A free agent has the same page, with a Sign button in place of the
+       roster moves */
+    var isFA = false;
+    if (!found && typeof freeAgents !== 'undefined') {
+      freeAgents.forEach(function (x) {
+        if (String(x.id) === String(playerId)) found = x;
+      });
+      if (found) {
+        isFA = true;
+        foundTeam = { id: null, city: 'Free', nickname: 'agent' };
+        if (typeof window.initGranularAttrs === 'function') window.initGranularAttrs(found);
+      }
+    }
     if (!found) return;
 
     var p = found,
@@ -278,37 +291,56 @@
             ? '#facc15'
             : 'var(--muted2)';
     var moraleC = (p.morale || 70) >= 80 ? '#4ade80' : (p.morale || 70) >= 60 ? '#facc15' : '#f87171';
-    var contract = p.contract
-      ? '<strong>$' +
-        p.contract.capHitPerYear.toLocaleString() +
+    var ask = isFA && typeof calculateMarketValue === 'function' ? calculateMarketValue(p) : null;
+    var contract = ask
+      ? 'Asking <strong>$' +
+        (ask.capHitPerYear || 0).toLocaleString() +
         '</strong>/yr · ' +
-        p.contract.years +
+        (ask.years || 1) +
         ' yr' +
-        (p.contract.years !== 1 ? 's' : '') +
-        ' left'
-      : '<em style="color:var(--muted)">Expiring</em>';
+        ((ask.years || 1) !== 1 ? 's' : '')
+      : p.contract
+        ? '<strong>$' +
+          p.contract.capHitPerYear.toLocaleString() +
+          '</strong>/yr · ' +
+          p.contract.years +
+          ' yr' +
+          (p.contract.years !== 1 ? 's' : '') +
+          ' left'
+        : '<em style="color:var(--muted)">Expiring</em>';
 
-    var actions = onMyTeam
-      ? '<div class="pd-actions" data-mine="1" style="display:flex;gap:8px;margin-top:14px">' +
-        '<button onclick="confirmCutPlayer(\'' +
+    var actions = isFA
+      ? '<div class="pd-actions" data-mine="0" style="display:flex;gap:8px;margin-top:14px">' +
+        '<button onclick="renderNegotiationScreen(\'' +
         p.id +
-        '\')" style="flex:1;background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;font-size:14px">✂ Cut</button>' +
-        '<button onclick="window.renderTradeOffers&&window.renderTradeOffers(\'' +
+        '\')" style="flex:1;background:rgba(34,197,94,.15);border-color:var(--accent);color:var(--accent2);font-size:14px">✍ Sign</button>' +
+        '<button class="attrs-btn" onclick="renderAttributesScreen(\'' +
         p.id +
-        '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade</button>' +
+        '\')" style="flex:1;background:rgba(168,85,247,.15);border-color:#a855f7;color:#c084fc;font-size:14px">📊 Attributes</button>' +
         '</div>'
-      : '<div class="pd-actions" data-mine="0" style="display:flex;gap:8px;margin-top:14px">' +
-        '<button onclick="window.renderTradeFor&&window.renderTradeFor(\'' +
-        p.id +
-        '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade for him</button>' +
-        '</div>';
+      : onMyTeam
+        ? '<div class="pd-actions" data-mine="1" style="display:flex;gap:8px;margin-top:14px">' +
+          '<button onclick="confirmCutPlayer(\'' +
+          p.id +
+          '\')" style="flex:1;background:rgba(239,68,68,.15);border-color:#ef4444;color:#ef4444;font-size:14px">✂ Cut</button>' +
+          '<button onclick="window.renderTradeOffers&&window.renderTradeOffers(\'' +
+          p.id +
+          '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade</button>' +
+          '</div>'
+        : '<div class="pd-actions" data-mine="0" style="display:flex;gap:8px;margin-top:14px">' +
+          '<button onclick="window.renderTradeFor&&window.renderTradeFor(\'' +
+          p.id +
+          '\')" style="flex:1;background:rgba(59,130,246,.15);border-color:#3b82f6;color:#60a5fa;font-size:14px">🔄 Trade for him</button>' +
+          '</div>';
 
     setMainContent(
-      '<button onclick="renderRoster(' +
-        (onMyTeam ? '' : "'" + team.id + "'") +
-        ')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← ' +
-        (onMyTeam ? 'Roster' : team.nickname) +
-        '</button>' +
+      (isFA
+        ? '<button onclick="renderFreeAgencyScreen()" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← Free agents</button>'
+        : '<button onclick="renderRoster(' +
+          (onMyTeam ? '' : "'" + team.id + "'") +
+          ')" style="width:auto;padding:5px 14px;margin-bottom:14px;font-size:14px">← ' +
+          (onMyTeam ? 'Roster' : team.nickname) +
+          '</button>') +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">' +
         /* Identity card */
         '<div style="background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px">' +
