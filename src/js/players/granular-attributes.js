@@ -1013,18 +1013,19 @@
           deltaHtml = '<span style="font-size:11px;color:#f87171;margin-left:3px;font-weight:700">' + d + '</span>';
       }
       return (
-        '<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">' +
-        '<div style="width:118px;font-size:13px;color:var(--muted2);white-space:nowrap;flex-shrink:0">' +
+        /* on a phone's half-width card the bar gives way first, then the label */
+        '<div style="display:flex;align-items:center;gap:6px;margin-bottom:5px">' +
+        '<div style="flex:0 1 118px;min-width:0;font-size:13px;color:var(--muted2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' +
         label +
         '</div>' +
-        '<div style="flex:1;height:5px;background:var(--surface3);border-radius:3px">' +
+        '<div style="flex:1;min-width:0;height:5px;background:var(--surface3);border-radius:3px">' +
         '<div style="height:5px;width:' +
         val +
         '%;background:' +
         c +
         ';border-radius:3px"></div>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;justify-content:flex-end;width:52px;flex-shrink:0">' +
+        '<div style="display:flex;align-items:center;justify-content:flex-end;min-width:26px;flex-shrink:0;white-space:nowrap">' +
         '<span style="font-size:14px;font-weight:700;color:' +
         c +
         '">' +
@@ -1116,14 +1117,14 @@
         p.attributes.overall +
         '</span></div>' +
         /* Top row: composites + position OVR side-by-side */
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px">' +
+        '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:4px">' +
         compCard +
         posCard +
         '</div>' +
         /* Physical — full width */
         groupCard('Physical', ATTR_GROUPS['Physical']) +
         /* Specialist groups in two columns */
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">' +
+        '<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px">' +
         '<div>' +
         groupCard('Passing', ATTR_GROUPS['Passing']) +
         groupCard('Ball Carrier', ATTR_GROUPS['Ball Carrier']) +
