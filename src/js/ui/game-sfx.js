@@ -61,6 +61,9 @@
   /* the menu and loading soundtrack: Derek's 16-second loop, played as is */
   var MUSIC = 'blitz_protocol_loop';
   var MUSIC_FADE = 0.75;
+  /* during a game the music keeps playing, turned well down under the crowd, the
+     announcer and every play sound */
+  var MUSIC_IN_GAME = 0.4;
   /* the menu sounds are fetched as soon as the page loads; the rest when a game opens */
   var MENU = ['menu_move', 'menu_confirm', MUSIC];
   /* the menu sounds sit this much under their own volumes, so they stay well below
@@ -336,10 +339,8 @@
     }
   }
   function onSnap(hold) {
-    /* the field is up: the menu music is long gone, and certainly gone now */
+    /* the field is up: the music is at its low game level by now */
     if (!inGame) gameScreen(true);
-    if (music) fadeOut(music, 0.02);
-    music = null;
     play('qb_hike');
     lineStart(hold);
   }
@@ -397,8 +398,9 @@
 
   /* ── menu and loading music ──
      One copy only, started on the first tap (browsers allow sound only after one),
-     looping on its own sample-exact loop. Screen changes never touch it. It fades
-     out over 0.75 s when a game's field opens and back in when the player leaves. */
+     looping on its own sample-exact loop. Screen changes never touch it. When a
+     game's field opens it turns down over 0.75 s to a low level under every game
+     sound, and comes back up over 0.75 s when the player leaves. */
   function musicMuted() {
     try {
       return window.localStorage.getItem('capMusicMuted') === '1';
@@ -418,15 +420,26 @@
     if (!ctx) return;
     /* started even while the browser still holds sound back: it plays the instant
        sound is allowed, without waiting for the page to finish what it is doing */
-    var want = !inGame && !musicMuted();
+    var want = !musicMuted();
     var secs = fade == null ? MUSIC_FADE : fade;
     if (!want) {
       if (music) fadeOut(music, secs);
       music = null;
       return;
     }
+    if (music) {
+      /* already playing: just move to the menu or game level */
+      var g = music.amp.gain,
+        t = ctx.currentTime;
+      try {
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(g.value, 0.0001), t);
+        g.linearRampToValueAtTime(musicLevel(), t + secs);
+      } catch (e) {}
+      return;
+    }
     var b = bufs[MUSIC];
-    if (music || !b) return;
+    if (!b) return;
     var src = ctx.createBufferSource(),
       amp = ctx.createGain(),
       now = ctx.currentTime;
@@ -435,23 +448,27 @@
     src.loopStart = 0;
     src.loopEnd = b.buf.duration;
     amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.linearRampToValueAtTime(1, now + secs);
+    amp.gain.linearRampToValueAtTime(musicLevel(), now + secs);
     src.connect(amp);
     amp.connect(groups.music);
     src.start(now);
     music = { src: src, amp: amp, name: MUSIC };
   }
+  function musicLevel() {
+    return inGame ? MUSIC_IN_GAME : 1;
+  }
   /* the music steps back a little under a menu sound so the tap is heard */
   function musicDip() {
     if (!music || !ctx) return;
     var g = music.amp.gain,
-      now = ctx.currentTime;
+      now = ctx.currentTime,
+      lv = musicLevel();
     try {
       g.cancelScheduledValues(now);
       g.setValueAtTime(g.value, now);
-      g.linearRampToValueAtTime(0.5, now + 0.02);
-      g.setValueAtTime(0.5, now + 0.2);
-      g.linearRampToValueAtTime(1, now + 0.45);
+      g.linearRampToValueAtTime(lv * 0.5, now + 0.02);
+      g.setValueAtTime(lv * 0.5, now + 0.2);
+      g.linearRampToValueAtTime(lv, now + 0.45);
     } catch (e) {}
   }
   /* run next once the music is decoded (or after maxMs), so a heavy step right after
@@ -469,29 +486,82 @@
     musicUpdate();
   }
   /* the Sound settings page */
+  /* ── Sound options: one slider each for music, game sounds, the announcer and the
+     crowd, plus switches. The same controls show on Office > Sound and in a panel
+     that opens from the speaker button in the header and on the game screen. ── */
+  var SLIDERS = [
+    ['music', 'Music'],
+    ['gameplay', 'Game sounds'],
+    ['voice', 'Announcer'],
+    ['stadium', 'Crowd'],
+  ];
+  function sliderValue(key) {
+    return Math.round((key === 'music' ? musicVolume() : groupVolume(key)) * 100);
+  }
+  function soundControlsHTML(prefix) {
+    return (
+      SLIDERS.map(function (sl) {
+        var id = prefix + sl[0],
+          v = sliderValue(sl[0]);
+        return (
+          '<label class="snd-row" for="' +
+          id +
+          '"><span>' +
+          sl[1] +
+          '</span><span class="snd-pct" id="' +
+          id +
+          'Pct">' +
+          v +
+          '%</span></label>' +
+          '<input type="range" class="snd-range" id="' +
+          id +
+          '" min="0" max="100" step="5" value="' +
+          v +
+          '" oninput="CapSfx.setLevel(\'' +
+          sl[0] +
+          "',this.value/100);document.getElementById('" +
+          id +
+          "Pct').textContent=this.value+'%'\">"
+        );
+      }).join('') +
+      '<label class="toggle-row"><input type="checkbox"' +
+      (musicMuted() ? '' : ' checked') +
+      ' onchange="CapSfx.setMusicMuted(!this.checked)"> Music on</label>' +
+      '<label class="toggle-row"><input type="checkbox"' +
+      (muted() ? '' : ' checked') +
+      ' onchange="CapSfx.setMuted(!this.checked)"> Game and menu sounds on</label>'
+    );
+  }
   window.capRenderSoundSettings = function () {
     if (typeof window.setMainContent !== 'function') return;
-    var vol = Math.round(musicVolume() * 100);
     window.setMainContent(
-      '<h2>Sound</h2><p class="small">Saved on this device.</p>' +
-        '<div class="cap-card" style="max-width:420px">' +
-        '<h3>Music</h3>' +
-        '<label class="toggle-row"><input type="checkbox" id="capMusicOn"' +
-        (musicMuted() ? '' : ' checked') +
-        ' onchange="CapSfx.setMusicMuted(!this.checked)"> Menu music</label>' +
-        '<label for="capMusicVol">Music volume <span id="capMusicVolPct">' +
-        vol +
-        '%</span></label>' +
-        '<input type="range" id="capMusicVol" min="0" max="100" step="5" value="' +
-        vol +
-        "\" oninput=\"CapSfx.setMusicVolume(this.value/100);document.getElementById('capMusicVolPct').textContent=this.value+'%'\">" +
-        '<h3>Effects</h3>' +
-        '<label class="toggle-row"><input type="checkbox" id="capSfxOn"' +
-        (muted() ? '' : ' checked') +
-        ' onchange="CapSfx.setMuted(!this.checked)"> Game and menu sounds</label>' +
+      '<h2>Sound</h2><p class="small">Saved on this device. In a game the music plays lower, under everything else.</p>' +
+        '<div class="cap-card snd-card">' +
+        soundControlsHTML('sndPage_') +
         '</div>',
     );
   };
+  function closeSoundPanel() {
+    var el = document.getElementById('capSoundPanel');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function openSoundPanel() {
+    closeSoundPanel();
+    var el = document.createElement('div');
+    el.id = 'capSoundPanel';
+    el.className = 'snd-overlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Sound options');
+    el.innerHTML =
+      '<div class="snd-panel cap-card"><h3>Sound</h3>' +
+      soundControlsHTML('sndPanel_') +
+      '<button class="btn-primary" onclick="CapSfx.closeSoundPanel()">Done</button></div>';
+    /* a tap outside the panel closes it */
+    el.addEventListener('click', function (e) {
+      if (e.target === el) closeSoundPanel();
+    });
+    document.body.appendChild(el);
+  }
 
   /* ── menus ── */
   function menu(kind) {
@@ -629,6 +699,14 @@
     },
     isMuted: muted,
     gameScreen: gameScreen,
+    openSoundPanel: openSoundPanel,
+    closeSoundPanel: closeSoundPanel,
+    /* music, gameplay (also the menu sounds), voice or stadium, 0 to 1, saved */
+    setLevel: function (key, v) {
+      if (key === 'music') return window.CapSfx.setMusicVolume(v);
+      window.CapSfx.setVolume(key, v);
+      if (key === 'gameplay') window.CapSfx.setVolume('ui', v);
+    },
     whenMusicReady: whenMusicReady,
     setMusicMuted: function (on) {
       try {

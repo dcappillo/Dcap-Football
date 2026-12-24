@@ -2228,11 +2228,69 @@ body.coach-open {
   height: 22px;
   accent-color: var(--accent, currentColor);
 }
-#capMusicVol {
+/* sliders on the Sound page and in the sound panel */
+.snd-card {
+  max-width: 440px;
+}
+.snd-row {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0;
+}
+.snd-pct {
+  color: var(--text, inherit);
+  font-variant-numeric: tabular-nums;
+}
+.snd-range {
   width: 100%;
-  min-height: 44px;
-  margin-bottom: 12px;
+  min-height: 40px;
+  margin: 0 0 6px;
   accent-color: var(--accent, currentColor);
+}
+.snd-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  background: rgba(0, 0, 0, 0.55);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+.snd-panel {
+  width: 100%;
+  max-width: 400px;
+  max-height: 90vh;
+  overflow: auto;
+}
+.snd-panel h3 {
+  margin-top: 0;
+}
+.snd-panel .btn-primary {
+  width: 100%;
+  margin-top: 12px;
+}
+#coachMode .cm-soundbtn {
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  margin: 0 0 0 auto;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: none;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.2));
+  color: var(--muted2);
+  flex-shrink: 0;
+}
+#coachMode .cm-soundbtn svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .home-splash .cap-resume small {
   display: block;
@@ -2240,4 +2298,7 @@ body.coach-open {
   font-weight: 500;
   opacity: 0.85;
   margin-top: 2px;
+}
+#coachMode .cm-soundbtn + .cm-fieldtoggle {
+  margin-left: 0;
 }

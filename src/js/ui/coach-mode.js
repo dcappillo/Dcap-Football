@@ -1186,6 +1186,8 @@
       (mode === 'watch' ? 'Watching' : 'Coach mode') +
       '</span>' +
       (meta.game.isPlayoff ? '<span class="cm-tagline">Playoffs</span>' : '') +
+      '<button class="cm-soundbtn" onclick="window.CapSfx&&CapSfx.openSoundPanel()" aria-label="Sound options">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-sound"/></svg></button>' +
       (canDraw
         ? '<button class="cm-fieldtoggle" onclick="coachToggleField()">' +
           (viewer ? 'Simple field' : '2D field') +
