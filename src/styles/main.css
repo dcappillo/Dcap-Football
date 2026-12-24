@@ -2234,3 +2234,10 @@ body.coach-open {
   margin-bottom: 12px;
   accent-color: var(--accent, currentColor);
 }
+.home-splash .cap-resume small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.85;
+  margin-top: 2px;
+}
