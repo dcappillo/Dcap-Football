@@ -27,9 +27,9 @@
   var BASE = 'assets/audio/';
   /* name: [file, volume from the manifest, group] */
   var CUES = {
-    throw_short: ['throw_short.mp3', 0.68, 'gameplay'],
-    throw_medium: ['throw_medium.mp3', 0.72, 'gameplay'],
-    throw_long: ['throw_long.mp3', 0.76, 'gameplay'],
+    throw_short: ['throw_short.wav', 0.44, 'gameplay'],
+    throw_medium: ['throw_medium.wav', 0.46, 'gameplay'],
+    throw_long: ['throw_long.wav', 0.48, 'gameplay'],
     blocking_lineman_bed_loop: ['blocking_lineman_bed_loop.wav', 0.9, 'gameplay'],
     catch: ['catch.mp3', 0.8, 'gameplay'],
     tackle_01: ['tackle_01.mp3', 0.88, 'gameplay'],
@@ -61,7 +61,7 @@
   var MENU = ['menu_move', 'menu_confirm'];
   /* the menu sounds sit this much under their own volumes, so they stay well below
      the gameplay sounds */
-  var UI_TRIM = 0.6;
+  var UI_TRIM = 0.3;
   var LOOPS = { crowd_ambient_loop: 1, cleat_footsteps_loop: 1, blocking_lineman_bed_loop: 1 };
 
   var ctx = null,
@@ -305,13 +305,15 @@
       if (n) play(n);
     }
   }
-  function onSnap() {
+  function onSnap(hold) {
     play('qb_hike');
-    lineStart();
+    lineStart(hold);
   }
   /* the linemen blocking: starts as the ball is snapped, a short way into the
-     hike call, and fades when the play is dead (or after 7 seconds at most) */
-  function lineStart() {
+     hike call, and fades when the play is dead (after 7 seconds at most, or longer while
+     the coach picks a receiver) */
+  function lineStart(hold) {
+    var most = hold || 7;
     lineStop(0.05);
     var b = bufs.blocking_lineman_bed_loop;
     if (!ready() || !b) return;
@@ -322,9 +324,9 @@
       v = g.value;
     g.setValueAtTime(0.0001, at);
     g.linearRampToValueAtTime(v, at + 0.12);
-    g.setValueAtTime(v, at + 6.7);
-    g.linearRampToValueAtTime(0.0001, at + 7);
-    n.src.stop(at + 7.05);
+    g.setValueAtTime(v, at + most - 0.3);
+    g.linearRampToValueAtTime(0.0001, at + most);
+    n.src.stop(at + most + 0.05);
     line = n;
   }
   function lineStop(fade) {

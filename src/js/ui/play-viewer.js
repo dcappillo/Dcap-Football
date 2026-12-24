@@ -1970,7 +1970,10 @@
   Viewer.prototype.showTargets = function (st, targets) {
     this.anim = null;
     this.state = st;
+    var fresh = !this.lastPick || this.lastPick.targets !== targets; /* a new pick, not a redraw */
     this.targets = targets && targets.length ? targets : null;
+    /* the coach's own pass play: the ball is snapped and the line blocks while he picks */
+    if (this.targets && fresh && window.CapSfx) window.CapSfx.snap(30);
     /* kept so the throw can start from this picture once a receiver is picked */
     this.lastPick = this.targets ? { st: st, targets: this.targets } : null;
     this.big = '';
@@ -2034,6 +2037,7 @@
   };
   Viewer.prototype.endThrow = function () {
     var cb = this.anim && this.anim.done;
+    if (window.CapSfx && window.CapSfx.playOver) window.CapSfx.playOver();
     this.throwing = null;
     this.targets = null;
     this.lastPick = null;
@@ -2093,7 +2097,7 @@
       }
       var dead = p.tackleAt ? p.tackleT + (a.pace ? 0.25 : 0.08) : p.kind === 'incomplete' ? p.tCatch + 0.15 : null;
       /* the linemen stop when the play is over, whistle or not (a touchdown, a kick) */
-      if (p.sfxSnap && !p.sfxLineOver && t >= 0.97) {
+      if (p.sfxSnap && !p.sfxLineOver && !a.pace && t >= 0.97) {
         p.sfxLineOver = true;
         S.playOver();
       }
@@ -2562,6 +2566,7 @@
   };
   /* Plays the run out on the picture: a finger on the field steers. done(result). */
   Viewer.prototype.live = function (info, st, done) {
+    if (info && info.kind === 'run' && window.CapSfx) window.CapSfx.snap();
     this.cancel();
     this.targets = null;
     this.lastPick = null;
@@ -2669,6 +2674,7 @@
   };
   Viewer.prototype.endLive = function () {
     var c = this.canvas;
+    if (window.CapSfx && window.CapSfx.playOver) window.CapSfx.playOver();
     if (this.liveOff) this.liveOff();
     this.liveOff = null;
     this.liveSteer = null;
