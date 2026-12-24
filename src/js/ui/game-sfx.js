@@ -486,29 +486,82 @@
     musicUpdate();
   }
   /* the Sound settings page */
+  /* ── Sound options: one slider each for music, game sounds, the announcer and the
+     crowd, plus switches. The same controls show on Office > Sound and in a panel
+     that opens from the speaker button in the header and on the game screen. ── */
+  var SLIDERS = [
+    ['music', 'Music'],
+    ['gameplay', 'Game sounds'],
+    ['voice', 'Announcer'],
+    ['stadium', 'Crowd'],
+  ];
+  function sliderValue(key) {
+    return Math.round((key === 'music' ? musicVolume() : groupVolume(key)) * 100);
+  }
+  function soundControlsHTML(prefix) {
+    return (
+      SLIDERS.map(function (sl) {
+        var id = prefix + sl[0],
+          v = sliderValue(sl[0]);
+        return (
+          '<label class="snd-row" for="' +
+          id +
+          '"><span>' +
+          sl[1] +
+          '</span><span class="snd-pct" id="' +
+          id +
+          'Pct">' +
+          v +
+          '%</span></label>' +
+          '<input type="range" class="snd-range" id="' +
+          id +
+          '" min="0" max="100" step="5" value="' +
+          v +
+          '" oninput="CapSfx.setLevel(\'' +
+          sl[0] +
+          "',this.value/100);document.getElementById('" +
+          id +
+          "Pct').textContent=this.value+'%'\">"
+        );
+      }).join('') +
+      '<label class="toggle-row"><input type="checkbox"' +
+      (musicMuted() ? '' : ' checked') +
+      ' onchange="CapSfx.setMusicMuted(!this.checked)"> Music on</label>' +
+      '<label class="toggle-row"><input type="checkbox"' +
+      (muted() ? '' : ' checked') +
+      ' onchange="CapSfx.setMuted(!this.checked)"> Game and menu sounds on</label>'
+    );
+  }
   window.capRenderSoundSettings = function () {
     if (typeof window.setMainContent !== 'function') return;
-    var vol = Math.round(musicVolume() * 100);
     window.setMainContent(
-      '<h2>Sound</h2><p class="small">Saved on this device.</p>' +
-        '<div class="cap-card" style="max-width:420px">' +
-        '<h3>Music</h3>' +
-        '<label class="toggle-row"><input type="checkbox" id="capMusicOn"' +
-        (musicMuted() ? '' : ' checked') +
-        ' onchange="CapSfx.setMusicMuted(!this.checked)"> Menu music</label>' +
-        '<label for="capMusicVol">Music volume <span id="capMusicVolPct">' +
-        vol +
-        '%</span></label>' +
-        '<input type="range" id="capMusicVol" min="0" max="100" step="5" value="' +
-        vol +
-        "\" oninput=\"CapSfx.setMusicVolume(this.value/100);document.getElementById('capMusicVolPct').textContent=this.value+'%'\">" +
-        '<h3>Effects</h3>' +
-        '<label class="toggle-row"><input type="checkbox" id="capSfxOn"' +
-        (muted() ? '' : ' checked') +
-        ' onchange="CapSfx.setMuted(!this.checked)"> Game and menu sounds</label>' +
+      '<h2>Sound</h2><p class="small">Saved on this device. In a game the music plays lower, under everything else.</p>' +
+        '<div class="cap-card snd-card">' +
+        soundControlsHTML('sndPage_') +
         '</div>',
     );
   };
+  function closeSoundPanel() {
+    var el = document.getElementById('capSoundPanel');
+    if (el && el.parentNode) el.parentNode.removeChild(el);
+  }
+  function openSoundPanel() {
+    closeSoundPanel();
+    var el = document.createElement('div');
+    el.id = 'capSoundPanel';
+    el.className = 'snd-overlay';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Sound options');
+    el.innerHTML =
+      '<div class="snd-panel cap-card"><h3>Sound</h3>' +
+      soundControlsHTML('sndPanel_') +
+      '<button class="btn-primary" onclick="CapSfx.closeSoundPanel()">Done</button></div>';
+    /* a tap outside the panel closes it */
+    el.addEventListener('click', function (e) {
+      if (e.target === el) closeSoundPanel();
+    });
+    document.body.appendChild(el);
+  }
 
   /* ── menus ── */
   function menu(kind) {
@@ -646,6 +699,14 @@
     },
     isMuted: muted,
     gameScreen: gameScreen,
+    openSoundPanel: openSoundPanel,
+    closeSoundPanel: closeSoundPanel,
+    /* music, gameplay (also the menu sounds), voice or stadium, 0 to 1, saved */
+    setLevel: function (key, v) {
+      if (key === 'music') return window.CapSfx.setMusicVolume(v);
+      window.CapSfx.setVolume(key, v);
+      if (key === 'gameplay') window.CapSfx.setVolume('ui', v);
+    },
     whenMusicReady: whenMusicReady,
     setMusicMuted: function (on) {
       try {
