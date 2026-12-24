@@ -105,11 +105,23 @@ async function build({ dev = false } = {}) {
   fs.writeFileSync(path.join(DIST, 'assets', earlyName), early);
   fs.writeFileSync(path.join(DIST, '.nojekyll'), ''); // GitHub Pages: serve files as-is
 
+  /* Game sounds (src/audio) are fetched by the game when a game screen opens */
+  const AUDIO = path.join(SRC, 'audio');
+  let audioBytes = 0;
+  if (fs.existsSync(AUDIO)) {
+    fs.mkdirSync(path.join(DIST, 'assets', 'audio'), { recursive: true });
+    for (const f of fs.readdirSync(AUDIO)) {
+      fs.copyFileSync(path.join(AUDIO, f), path.join(DIST, 'assets', 'audio', f));
+      audioBytes += fs.statSync(path.join(AUDIO, f)).size;
+    }
+  }
+
   const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
   console.log(`Built ${dev ? 'dev' : 'production'} bundle in ${Date.now() - started} ms`);
   console.log(`  dist/assets/${jsName}  ${kb(Buffer.byteLength(js))}`);
   console.log(`  dist/assets/${cssName}  ${kb(Buffer.byteLength(css))}`);
   console.log(`  dist/assets/${earlyName}  ${kb(Buffer.byteLength(early))}`);
+  if (audioBytes) console.log(`  dist/assets/audio  ${kb(audioBytes)}`);
 }
 
 module.exports = { build };

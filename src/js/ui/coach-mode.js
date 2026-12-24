@@ -24,6 +24,7 @@
   var ask = null; /* what the engine is waiting for */
   var shown = 0; /* log entries already shown */
   var banner = '';
+  var gameOverHeard = false; /* the game-over call is made once per game */
   var mode = 'coach'; /* 'coach' or 'watch' */
   var paused = false;
   var speed = 1;
@@ -328,6 +329,11 @@
   function reveal(upTo) {
     for (var i = shown; i < upTo && i < live.log.length; i++) {
       var e = live.log[i];
+      /* halftime: the announcer, and the crowd rests until play picks up */
+      if (window.CapSfx) {
+        if (e.kind === 'period' && /Halftime/.test(e.text)) window.CapSfx.halftime();
+        else if (e.before) window.CapSfx.crowdStart();
+      }
       if (e.kind === 'td') banner = 'Touchdown';
       else if (e.kind === 'turnover') banner = 'Turnover';
       else if (e.before && e.kind !== 'score') banner = '';
@@ -339,10 +345,12 @@
     }
     if (hurtQueue.length) showHurt();
     shown = Math.min(upTo, live.log.length);
-    if (viewer) {
-      var D = current();
-      viewer.setState(D.final ? null : D, { final: D.final });
+    var D = current();
+    if (D.final && !gameOverHeard && window.CapSfx) {
+      gameOverHeard = true;
+      window.CapSfx.gameOver();
     }
+    if (viewer) viewer.setState(D.final ? null : D, { final: D.final });
   }
   /* Skip whatever is still playing out */
   function flush() {
@@ -746,6 +754,9 @@
     el.appendChild(wrap);
     el.style.display = 'block';
     document.body.classList.add('coach-open');
+    /* the crowd plays while the game is on screen */
+    gameOverHeard = false;
+    if (window.CapSfx) window.CapSfx.crowdStart();
     try {
       useField = localStorage.getItem('capCoachField') !== 'strip';
     } catch (e) {
@@ -795,6 +806,7 @@
       el.innerHTML = '';
     }
     document.body.classList.remove('coach-open');
+    if (window.CapSfx) window.CapSfx.crowdStop();
   }
   window.addEventListener('resize', function () {
     if (viewer) viewer.resize();

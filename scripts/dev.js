@@ -14,7 +14,14 @@ const { build } = require('./build');
 const PORT = Number(process.env.PORT) || 5173;
 const DIST = path.resolve(__dirname, '..', 'dist');
 const SRC = path.resolve(__dirname, '..', 'src');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
+const TYPES = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.json': 'application/json',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+};
 
 let pending = null;
 function rebuild() {

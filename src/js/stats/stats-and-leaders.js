@@ -595,26 +595,32 @@ function renderLeagueLeaders() {
   let html = `<h2>League Leaders</h2>`;
   html += `<p class="small">Top 10 in key categories.</p>`;
 
+  /* Three narrow columns so it fits a phone: rank, the player with his team under
+     his name, and the number. A row opens the player's page. */
   function renderLeaderTable(title, list, selector, statLabel) {
+    const badge = (t) => (typeof window.capTeamBadge === 'function' ? window.capTeamBadge(t) + ' ' : '');
     let h = `<h3>${title}</h3>`;
-    h += `<table>
+    h += `<table class="leaders-table" style="width:100%;table-layout:fixed">
+      <colgroup><col style="width:2.2em"><col><col style="width:4.5em"></colgroup>
       <thead>
         <tr>
           <th>#</th>
           <th>Player</th>
-          <th>Team</th>
-          <th>${statLabel}</th>
+          <th style="text-align:right">${statLabel}</th>
         </tr>
       </thead>
       <tbody>
     `;
     list.forEach((entry, idx) => {
+      const p = entry.player;
       h += `
-        <tr>
+        <tr style="cursor:pointer" onclick="renderPlayerDetail('${p.id}')">
           <td>${idx + 1}</td>
-          <td>${entry.player.name}</td>
-          <td>${entry.team.city} ${entry.team.nickname}</td>
-          <td>${selector(entry.player)}</td>
+          <td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+            <strong>${p.name}</strong> <span class="small">${(p.positions && p.positions[0]) || ''}</span>
+            <div class="small" style="overflow:hidden;text-overflow:ellipsis">${badge(entry.team)}${entry.team.nickname}</div>
+          </td>
+          <td style="text-align:right">${selector(p)}</td>
         </tr>
       `;
     });

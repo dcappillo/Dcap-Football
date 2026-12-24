@@ -477,6 +477,17 @@
       tackleAt: carrier != null && decideT < 1 ? tackleAt : null,
       tackleT: Math.max(decideT + 0.08, Math.min(tackleT, endT)),
       fade: fade,
+      /* for the sounds: what kind of play, how it came out */
+      kind: type,
+      good: !!a.good,
+      fumble: !!a.fumble,
+      firstDown:
+        !!b &&
+        b.togo != null &&
+        (type === 'run' || type === 'pass' || type === 'scramble') &&
+        gain >= b.togo &&
+        entry.kind !== 'td' &&
+        entry.kind !== 'turnover',
       text: text,
       big: entry.kind === 'td' ? 'Touchdown' : entry.kind === 'turnover' ? 'Turnover' : '',
     };
@@ -1347,7 +1358,10 @@
   };
   Viewer.prototype.destroy = function () {
     if (this.sfxFlight && window.CapSfx) window.CapSfx.throwEnd();
+    if (this.sfxRunning && window.CapSfx) window.CapSfx.runStop();
+    if (window.CapSfx && window.CapSfx.playOver) window.CapSfx.playOver();
     this.sfxFlight = null;
+    this.sfxRunning = false;
     if (this.liveOff) this.liveOff();
     this.cancel();
     this.anim = null;
@@ -1681,6 +1695,7 @@
       }
     }
     this.passSound(p, ball);
+    this.playSounds(p, t, ball, offPos, offPrev, defPos, defPrev);
 
     if (offPos) {
       var possIdx = (p || st).poss,
@@ -1706,6 +1721,15 @@
               p.tackler = i;
             }
           });
+        }
+        /* the hit as he goes down (the sack hit on a sack), heard once and only as
+           it happens (not when the play is skipped to its end) */
+        if (!p.hitHeard && t >= p.tackleT) {
+          p.hitHeard = true;
+          if (t - p.tackleT < (a && a.pace ? 0.15 : 0.08) && window.CapSfx) {
+            window.CapSfx.hit(p.kind === 'sack' ? 'sack' : 'tackle');
+            if (p.fumble) window.CapSfx.fumble();
+          }
         }
         tackle = {
           carrier: String(p.carrier),
@@ -1909,6 +1933,15 @@
     /* A word on how the play ended, drawn at normal size over the zoomed picture */
     g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     var word = p && t > 0.7 ? p.big || p.text : this.big;
+    /* the crowd roars once when the Touchdown banner goes up */
+    var tdKey = p || this.throwing;
+    if ((word === 'Touchdown' || word === 'Turnover') && tdKey && this.tdHeard !== tdKey) {
+      this.tdHeard = tdKey;
+      if (window.CapSfx) {
+        if (word === 'Touchdown') window.CapSfx.touchdown();
+        else window.CapSfx.groan();
+      }
+    }
     if (word) {
       g.font = '800 ' + Math.round(clamp(W / 16, 16, 30)) + 'px system-ui, sans-serif';
       g.textAlign = 'center';
@@ -2030,8 +2063,65 @@
     }
     if (!f) return;
     this.sfxFlight = null;
-    if (f.key === key && f.seen >= f.sec * 0.7 && ball && ball.held) S.caught();
+    var natural = f.key === key && f.seen >= f.sec * 0.7;
+    if (natural && ball && ball.held) S.caught(String(ball.holder).charAt(0) === 'd');
+    else if (natural && ball && !ball.held) S.incomplete();
     else S.throwEnd();
+  };
+  /* The rest of a play's sounds, each heard once, only as it happens: the snap, the
+     boot on a kick, the field goal result, the whistle (and a first down), and the
+     cleats while the ball carrier runs. */
+  Viewer.prototype.playSounds = function (p, t, ball, offPos, offPrev, defPos, defPrev) {
+    var S = window.CapSfx;
+    if (!S) return;
+    var a = this.anim || {};
+    var running = false;
+    if (p) {
+      var late = a.pace ? 0.2 : 0.06;
+      var SNAPS = { run: 1, pass: 1, incomplete: 1, int: 1, sack: 1, scramble: 1, kneel: 1 };
+      if (SNAPS[p.kind] && !p.sfxSnap) {
+        p.sfxSnap = true;
+        if (t < 0.12) S.snap();
+      }
+      if (p.tKick != null && !p.sfxKick && t >= p.tKick) {
+        p.sfxKick = true;
+        if (t - p.tKick < late) S.kick(p.kind === 'punt');
+      }
+      if (p.fgHold && !p.sfxFg && t >= 0.8) {
+        p.sfxFg = true;
+        if (t < 0.8 + late) S.fieldGoal(p.good);
+      }
+      var dead = p.tackleAt ? p.tackleT + (a.pace ? 0.25 : 0.08) : p.kind === 'incomplete' ? p.tCatch + 0.15 : null;
+      /* the linemen stop when the play is over, whistle or not (a touchdown, a kick) */
+      if (p.sfxSnap && !p.sfxLineOver && t >= 0.97) {
+        p.sfxLineOver = true;
+        S.playOver();
+      }
+      if (dead != null && !p.sfxDead && t >= dead) {
+        p.sfxDead = true;
+        if (t - dead < late) {
+          S.whistle();
+          if (p.firstDown) S.firstDown();
+        }
+      }
+      /* cleats: the man with the ball is moving at a run */
+      var who = ball && ball.held && ball.holder != null ? String(ball.holder) : null;
+      if (who && offPrev && defPrev && t < p.tackleT && !(p.tThrow != null && t <= p.tThrow)) {
+        var isDef = who.charAt(0) === 'd',
+          i = +(isDef ? who.slice(1) : who),
+          now = (isDef ? defPos : offPos)[i],
+          was = (isDef ? defPrev : offPrev)[i];
+        if (now && was) {
+          var step = a.pace ? 0.02 : 0.02 * (p.dur || 1);
+          running = Math.hypot(now.x - was.x, now.y - was.y) / step > 3;
+        }
+      }
+    }
+    if (running !== !!this.sfxRunning) {
+      this.sfxRunning = running;
+      if (running) S.runStart();
+      else S.runStop();
+    }
   };
   /* Where the ball is during that throw */
   Viewer.prototype.throwBallAt = function () {
@@ -2617,7 +2707,7 @@
     }
     function onUp(e) {
       if (down && Date.now() - down.t < 220 && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 14) {
-        if (self.liveState) self.liveState.sim.juke();
+        if (self.liveState && self.liveState.sim.juke() && window.CapSfx) window.CapSfx.juke();
       }
       down = null;
       self.liveSteer = null;

@@ -44,6 +44,7 @@
   "js/players/weekly-progression.js",
   "js/roster/multi-position-depth-chart.js",
   "js/save/save-load.js",
+  "js/save/season-stats-repair.js",
   "js/draft/pick-registry.js",
   "js/trades/trade-messages.js",
   "js/free-agency/offseason-gating.js",
