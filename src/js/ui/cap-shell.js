@@ -310,6 +310,13 @@
         },
       },
       {
+        id: 'sound',
+        label: 'Sound',
+        run: function () {
+          if (typeof window.capRenderSoundSettings === 'function') window.capRenderSoundSettings();
+        },
+      },
+      {
         id: 'newgame',
         label: 'New game',
         run: function () {

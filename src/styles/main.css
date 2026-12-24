@@ -2213,3 +2213,24 @@ body.coach-open {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* ── Sound settings ── */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--text, inherit);
+  cursor: pointer;
+}
+.toggle-row input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent, currentColor);
+}
+#capMusicVol {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 12px;
+  accent-color: var(--accent, currentColor);
+}
