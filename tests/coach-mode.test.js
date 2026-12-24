@@ -75,7 +75,10 @@ test('watching a game plays it to the end without any calls', async () => {
   assert.ok(window.document.querySelector('.cm-watch-start'), 'the home screen offers Watch the game');
 
   run('startWatchMode()');
-  const final = window.document.querySelector('#coachMode .cm-final');
+  /* an injury to one of your players pauses the game on a notice; OK carries on */
+  const finalUp = () => window.document.querySelector('#coachMode .cm-final');
+  for (let i = 0; i < 30 && !finalUp() && window.document.querySelector('.cm-hurt'); i++) run('coachHurtOk()');
+  const final = finalUp();
   assert.ok(final, 'the game plays itself to the final screen');
   assert.match(window.document.querySelector('#coachMode .cm-title').textContent, /Watching/);
   assert.ok(window.document.querySelectorAll('#coachMode .cm-play').length > 0, 'the play feed shows plays');
