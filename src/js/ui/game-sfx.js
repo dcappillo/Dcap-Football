@@ -61,6 +61,9 @@
   /* the menu and loading soundtrack: Derek's 16-second loop, played as is */
   var MUSIC = 'blitz_protocol_loop';
   var MUSIC_FADE = 0.75;
+  /* during a game the music keeps playing, turned well down under the crowd, the
+     announcer and every play sound */
+  var MUSIC_IN_GAME = 0.4;
   /* the menu sounds are fetched as soon as the page loads; the rest when a game opens */
   var MENU = ['menu_move', 'menu_confirm', MUSIC];
   /* the menu sounds sit this much under their own volumes, so they stay well below
@@ -336,10 +339,8 @@
     }
   }
   function onSnap(hold) {
-    /* the field is up: the menu music is long gone, and certainly gone now */
+    /* the field is up: the music is at its low game level by now */
     if (!inGame) gameScreen(true);
-    if (music) fadeOut(music, 0.02);
-    music = null;
     play('qb_hike');
     lineStart(hold);
   }
@@ -397,8 +398,9 @@
 
   /* ── menu and loading music ──
      One copy only, started on the first tap (browsers allow sound only after one),
-     looping on its own sample-exact loop. Screen changes never touch it. It fades
-     out over 0.75 s when a game's field opens and back in when the player leaves. */
+     looping on its own sample-exact loop. Screen changes never touch it. When a
+     game's field opens it turns down over 0.75 s to a low level under every game
+     sound, and comes back up over 0.75 s when the player leaves. */
   function musicMuted() {
     try {
       return window.localStorage.getItem('capMusicMuted') === '1';
@@ -418,15 +420,26 @@
     if (!ctx) return;
     /* started even while the browser still holds sound back: it plays the instant
        sound is allowed, without waiting for the page to finish what it is doing */
-    var want = !inGame && !musicMuted();
+    var want = !musicMuted();
     var secs = fade == null ? MUSIC_FADE : fade;
     if (!want) {
       if (music) fadeOut(music, secs);
       music = null;
       return;
     }
+    if (music) {
+      /* already playing: just move to the menu or game level */
+      var g = music.amp.gain,
+        t = ctx.currentTime;
+      try {
+        g.cancelScheduledValues(t);
+        g.setValueAtTime(Math.max(g.value, 0.0001), t);
+        g.linearRampToValueAtTime(musicLevel(), t + secs);
+      } catch (e) {}
+      return;
+    }
     var b = bufs[MUSIC];
-    if (music || !b) return;
+    if (!b) return;
     var src = ctx.createBufferSource(),
       amp = ctx.createGain(),
       now = ctx.currentTime;
@@ -435,23 +448,27 @@
     src.loopStart = 0;
     src.loopEnd = b.buf.duration;
     amp.gain.setValueAtTime(0.0001, now);
-    amp.gain.linearRampToValueAtTime(1, now + secs);
+    amp.gain.linearRampToValueAtTime(musicLevel(), now + secs);
     src.connect(amp);
     amp.connect(groups.music);
     src.start(now);
     music = { src: src, amp: amp, name: MUSIC };
   }
+  function musicLevel() {
+    return inGame ? MUSIC_IN_GAME : 1;
+  }
   /* the music steps back a little under a menu sound so the tap is heard */
   function musicDip() {
     if (!music || !ctx) return;
     var g = music.amp.gain,
-      now = ctx.currentTime;
+      now = ctx.currentTime,
+      lv = musicLevel();
     try {
       g.cancelScheduledValues(now);
       g.setValueAtTime(g.value, now);
-      g.linearRampToValueAtTime(0.5, now + 0.02);
-      g.setValueAtTime(0.5, now + 0.2);
-      g.linearRampToValueAtTime(1, now + 0.45);
+      g.linearRampToValueAtTime(lv * 0.5, now + 0.02);
+      g.setValueAtTime(lv * 0.5, now + 0.2);
+      g.linearRampToValueAtTime(lv, now + 0.45);
     } catch (e) {}
   }
   /* run next once the music is decoded (or after maxMs), so a heavy step right after
