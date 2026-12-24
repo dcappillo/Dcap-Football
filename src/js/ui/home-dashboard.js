@@ -45,7 +45,10 @@
       _logo() +
       '<span class="wordmark"><span class="wm-cap">CAP</span> <span class="wm-name">FOOTBALL</span></span>' +
       '<p>Pick a team, hire your coaching staff and run the franchise one season at a time.</p>' +
-      '<button class="btn-primary" onclick="startNewGame()">Start a franchise</button>' +
+      (typeof window.capResumeButtonHTML === 'function' ? window.capResumeButtonHTML() : '') +
+      '<button class="' +
+      (window._capAutosaveMeta ? '' : 'btn-primary') +
+      '" onclick="startNewGame()">Start a franchise</button>' +
       "<button onclick=\"window.capGo?capGo('office','saveload'):renderSaveLoad()\">Load a save</button>" +
       '<canvas class="title-loop" data-title-loop aria-hidden="true"></canvas>' +
       '</div>'

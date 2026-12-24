@@ -78,6 +78,24 @@
     );
   }
 
+  /* where the franchise stands, for the Tap to Resume button: "Atlanta Phoenix · Season 2, Week 6" */
+  function placeLabel() {
+    try {
+      var t = typeof getTeamById === 'function' && typeof userTeamId !== 'undefined' ? getTeamById(userTeamId) : null;
+      var where =
+        window.gmPhase === 'offseason'
+          ? 'offseason'
+          : window.gmPhase === 'postseason'
+            ? 'playoffs'
+            : typeof schedule !== 'undefined' && schedule && currentWeekIndex < schedule.length
+              ? 'Week ' + (currentWeekIndex + 1)
+              : 'season over';
+      var nm = t ? t.name || [t.city, t.nickname].filter(Boolean).join(' ') : '';
+      return (nm ? nm + ' · ' : '') + 'Season ' + (window.simYear || 1) + ', ' + where;
+    } catch (e) {
+      return '';
+    }
+  }
   function saveNow() {
     clearTimeout(idleTimer);
     if (!canSave()) return;
@@ -92,6 +110,7 @@
       savedAt: Date.now(),
       simYear: window.simYear || 1,
       week: typeof currentWeekIndex !== 'undefined' ? currentWeekIndex : 0,
+      label: placeLabel(),
     };
     openDb()
       .then(function (db) {
@@ -155,24 +174,66 @@
     return !window._gameStarted && !!panel && String(panel.innerHTML).indexOf('home-splash') !== -1;
   }
 
-  /* On open: go straight back into the saved franchise */
+  /* On open: the game always starts on the landing page. When the browser holds a
+     franchise, a Tap to Resume button sits above New game and Load; that tap picks
+     the franchise back up (and, being a tap, lets the music start). */
+  var saved = null;
+  function resumeLabel() {
+    var m = window._capAutosaveMeta;
+    if (!m) return '';
+    var txt = m.label || 'Season ' + (m.simYear || 1);
+    return String(txt).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  window.capResumeButtonHTML = function () {
+    if (!window._capAutosaveMeta) return '';
+    return (
+      '<button class="btn-primary cap-resume" onclick="capResumeAutosave()">Tap to Resume' +
+      '<small>' +
+      resumeLabel() +
+      '</small></button>'
+    );
+  };
+  function showResume() {
+    var splash = document.querySelector('#homeDashboard .home-splash');
+    if (!splash || splash.querySelector('.cap-resume')) return;
+    var first = splash.querySelector('button');
+    var holder = document.createElement('div');
+    holder.innerHTML = window.capResumeButtonHTML();
+    var btn = holder.firstChild;
+    if (!btn) return;
+    splash.insertBefore(btn, first);
+    if (first) first.classList.remove('btn-primary');
+  }
+  window.capResumeAutosave = function () {
+    var rec = saved;
+    if (!rec || !rec.data || window._gameStarted) return;
+    try {
+      if (window.loadGameFromString(rec.data) && typeof window.showToast === 'function') {
+        window.showToast('Picked up where you left off', true);
+      }
+    } catch (e) {
+      /* A copy this version can't read may have half-replaced the game before
+         failing. Set it aside (kept, not deleted) and reopen on a clean home screen. */
+      setAside(rec).then(function () {
+        location.replace(location.pathname + location.hash);
+      });
+    }
+  };
   window.addEventListener('DOMContentLoaded', function () {
-    /* the home screen draws at 500 ms; resume once it is up */
+    /* the home screen draws at 500 ms; add the button once it is up */
     setTimeout(function () {
       readSaved()
         .then(function (rec) {
-          if (!rec || !rec.data || !stillOnHomeScreen()) return;
-          try {
-            if (window.loadGameFromString(rec.data) && typeof window.showToast === 'function') {
-              window.showToast('Picked up where you left off', true);
-            }
-          } catch (e) {
-            /* A copy this version can't read may have half-replaced the game before
-               failing. Set it aside (kept, not deleted) and reopen on a clean home screen. */
-            return setAside(rec).then(function () {
-              location.replace(location.pathname + location.hash);
-            });
-          }
+          if (!rec || !rec.data) return;
+          saved = rec;
+          window._capAutosaveMeta = { simYear: rec.simYear, week: rec.week, label: rec.label, savedAt: rec.savedAt };
+          if (!stillOnHomeScreen()) return;
+          /* redraw the landing page so the button sits in its place; insert it by hand
+             if the page can't be redrawn */
+          if (typeof window.renderHomeDashboard === 'function') window.renderHomeDashboard();
+          else showResume();
         })
         .catch(function () {})
         .then(function () {

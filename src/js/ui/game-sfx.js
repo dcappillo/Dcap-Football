@@ -188,7 +188,9 @@
       musicUpdate();
     }
   }
-  ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
+  /* Phones only allow sound from the end of a tap (touchend, pointerup, click), not
+     its start, so all of them wake the sound: the first finished tap starts it */
+  ['pointerdown', 'touchstart', 'keydown', 'pointerup', 'touchend', 'mousedown', 'click'].forEach(function (ev) {
     window.addEventListener(ev, wake, { passive: true, capture: true });
   });
   /* quiet while the game is in the background */
@@ -632,4 +634,8 @@
       if (groups[group]) groups[group].gain.value = clamp(v, 0, 1) * (group === 'ui' ? UI_TRIM : 1);
     },
   };
+  /* Try for sound as soon as the game loads. Where the browser allows it (an
+     installed app, a site played often) the music starts right away; elsewhere it
+     waits, and the first tap anywhere starts it. */
+  wake();
 })();
