@@ -179,10 +179,14 @@
     if (ctx.state === 'suspended' && ctx.resume) {
       var pr = ctx.resume();
       if (pr && pr.then)
-        pr.then(function () {
-          if (crowdWanted) crowdStart();
-          musicUpdate();
-        });
+        pr.then(
+          function () {
+            if (crowdWanted) crowdStart();
+            musicUpdate();
+          },
+          function () {},
+        );
+      musicUpdate();
     } else {
       if (crowdWanted) crowdStart();
       musicUpdate();
@@ -201,9 +205,12 @@
     } else if (ctx.resume) {
       var pr = ctx.resume();
       if (pr && pr.then)
-        pr.then(function () {
-          musicUpdate();
-        });
+        pr.then(
+          function () {
+            musicUpdate();
+          },
+          function () {},
+        );
     }
   });
   function ready() {
@@ -409,7 +416,9 @@
   }
   function musicUpdate(fade) {
     if (!ctx) return;
-    var want = !inGame && !musicMuted() && ctx.state === 'running';
+    /* started even while the browser still holds sound back: it plays the instant
+       sound is allowed, without waiting for the page to finish what it is doing */
+    var want = !inGame && !musicMuted();
     var secs = fade == null ? MUSIC_FADE : fade;
     if (!want) {
       if (music) fadeOut(music, secs);
@@ -444,6 +453,16 @@
       g.setValueAtTime(0.5, now + 0.2);
       g.linearRampToValueAtTime(1, now + 0.45);
     } catch (e) {}
+  }
+  /* run next once the music is decoded (or after maxMs), so a heavy step right after
+     a tap, like loading a franchise, doesn't hold the music back */
+  function whenMusicReady(cb, maxMs) {
+    var waited = 0;
+    (function check() {
+      if ((bufs[MUSIC] && music) || musicMuted() || waited >= (maxMs || 1500)) return setTimeout(cb, 40);
+      waited += 50;
+      setTimeout(check, 50);
+    })();
   }
   function gameScreen(on) {
     inGame = !!on;
@@ -610,6 +629,7 @@
     },
     isMuted: muted,
     gameScreen: gameScreen,
+    whenMusicReady: whenMusicReady,
     setMusicMuted: function (on) {
       try {
         window.localStorage.setItem('capMusicMuted', on ? '1' : '0');
@@ -634,8 +654,4 @@
       if (groups[group]) groups[group].gain.value = clamp(v, 0, 1) * (group === 'ui' ? UI_TRIM : 1);
     },
   };
-  /* Try for sound as soon as the game loads. Where the browser allows it (an
-     installed app, a site played often) the music starts right away; elsewhere it
-     waits, and the first tap anywhere starts it. */
-  wake();
 })();
