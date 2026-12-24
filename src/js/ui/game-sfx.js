@@ -19,7 +19,10 @@
  *   groan       the crowd groans on a turnover or a missed field goal
  *   halftime    announcer, loops stop until play resumes; game over the same
  * Browsers keep sound off until a tap or a key, so sounds wake on the first one.
- * localStorage capSfxMuted = '1' mutes; capSfxVol_<group> (0 to 1) sets a group. */
+ *   menus       menu_move on navigation (tabs, section chips, dropdowns, sliders) and
+ *               menu_confirm on everything else the player taps on purpose
+ * localStorage capSfxMuted = '1' mutes; capSfxVol_<group> (0 to 1) sets a group
+ * (gameplay, voice, stadium, ui). */
 (function () {
   var BASE = 'assets/audio/';
   /* name: [file, volume from the manifest, group] */
@@ -51,7 +54,14 @@
     crowd_ambient_loop: ['crowd_ambient_loop.wav', 0.48, 'stadium'],
     crowd_touchdown: ['crowd_touchdown.mp3', 0.78, 'stadium'],
     crowd_groan: ['crowd_groan.mp3', 0.68, 'stadium'],
+    menu_move: ['menu_move.wav', 0.4, 'ui'],
+    menu_confirm: ['menu_confirm.wav', 0.55, 'ui'],
   };
+  /* the menu sounds are fetched as soon as the page loads; the rest when a game opens */
+  var MENU = ['menu_move', 'menu_confirm'];
+  /* the menu sounds sit this much under their own volumes, so they stay well below
+     the gameplay sounds */
+  var UI_TRIM = 0.6;
   var LOOPS = { crowd_ambient_loop: 1, cleat_footsteps_loop: 1, blocking_lineman_bed_loop: 1 };
 
   var ctx = null,
@@ -59,6 +69,11 @@
     groups = {},
     bufs = {},
     started = false,
+    raw = {},
+    pendingMenu = null,
+    lastMove = 0,
+    lastConfirm = 0,
+    moving = [],
     crowdWanted = false,
     crowd = null,
     cleats = null,
@@ -92,27 +107,46 @@
     while (i < d.length && Math.abs(d[i]) < 0.002) i++;
     return Math.min(i / buf.sampleRate, 0.05);
   }
-  function load(name) {
-    var c = CUES[name];
-    if (!window.fetch) return;
-    window
-      .fetch(BASE + c[0])
+  function fetchBytes(name) {
+    if (raw[name] || !window.fetch) return raw[name];
+    raw[name] = window
+      .fetch(BASE + CUES[name][0])
       .then(function (r) {
         return r.ok ? r.arrayBuffer() : null;
       })
-      .then(function (ab) {
-        if (!ab) return;
-        var done = function (buf) {
-          bufs[name] = { buf: buf, skip: LOOPS[name] ? 0 : lead(buf) };
-          if (name === 'crowd_ambient_loop' && crowdWanted) crowdStart();
-        };
-        var pr = ctx.decodeAudioData(ab, done, function () {});
-        if (pr && pr.catch) pr.catch(function () {});
-      })
       .catch(function () {
-        /* offline or missing: that cue stays silent */
+        return null; /* offline or missing: that cue stays silent */
       });
+    return raw[name];
   }
+  function load(name) {
+    var got = fetchBytes(name);
+    if (!got || bufs[name] || bufs[name] === false) return;
+    bufs[name] = false; /* on its way */
+    got.then(function (ab) {
+      if (!ab) return;
+      var done = function (buf) {
+        bufs[name] = { buf: buf, skip: LOOPS[name] ? 0 : lead(buf) };
+        if (name === 'crowd_ambient_loop' && crowdWanted) crowdStart();
+        if (pendingMenu && pendingMenu.name === name) {
+          var late = performance.now() - pendingMenu.at;
+          pendingMenu = null;
+          if (late < 250) play(name);
+        }
+      };
+      var pr = ctx.decodeAudioData(ab, done, function () {});
+      if (pr && pr.catch) pr.catch(function () {});
+    });
+  }
+  /* the gameplay, voice and stadium sounds: fetched when a game first opens */
+  function loadGame() {
+    if (started || !ctx) return;
+    started = true;
+    Object.keys(CUES).forEach(function (n) {
+      if (MENU.indexOf(n) < 0) load(n);
+    });
+  }
+  MENU.forEach(fetchBytes);
   function wake() {
     if (!ctx) {
       var AC = window.AudioContext || window.webkitAudioContext;
@@ -124,16 +158,14 @@
       }
       out = ctx.createGain();
       out.connect(ctx.destination);
-      ['gameplay', 'voice', 'stadium'].forEach(function (g) {
+      ['gameplay', 'voice', 'stadium', 'ui'].forEach(function (g) {
         groups[g] = ctx.createGain();
-        groups[g].gain.value = groupVolume(g);
+        groups[g].gain.value = groupVolume(g) * (g === 'ui' ? UI_TRIM : 1);
         groups[g].connect(out);
       });
+      MENU.forEach(load);
     }
-    if (!started) {
-      started = true;
-      Object.keys(CUES).forEach(load);
-    }
+    if (crowdWanted) loadGame();
     if (ctx.state === 'suspended' && ctx.resume) {
       var pr = ctx.resume();
       if (pr && pr.then)
@@ -200,6 +232,7 @@
   /* ── the crowd ── */
   function crowdStart() {
     crowdWanted = true;
+    loadGame();
     if (crowd || !ready() || !bufs.crowd_ambient_loop) return;
     crowd = play('crowd_ambient_loop', {
       loop: true,
@@ -326,6 +359,82 @@
     crowdStop(false);
   }
 
+  /* ── menus ── */
+  function menu(kind) {
+    if (!ready()) return;
+    var name = kind === 'move' ? 'menu_move' : 'menu_confirm',
+      now = performance.now();
+    if (!bufs[name]) {
+      pendingMenu = { name: name, at: now };
+      return;
+    }
+    if (kind === 'move') {
+      /* quick taps through tabs: no pile-up, at most two at once */
+      if (now - lastMove < 60) return;
+      lastMove = now;
+      if (moving.length >= 2) fadeOut(moving.shift(), 0.03);
+      var n = play(name);
+      if (n) {
+        moving.push(n);
+        n.src.onended = function () {
+          moving = moving.filter(function (m) {
+            return m !== n;
+          });
+        };
+      }
+    } else {
+      if (now - lastConfirm < 50) return;
+      lastConfirm = now;
+      play(name);
+    }
+  }
+  /* what a deliberate tap on this element means: moving through choices, confirming
+     one, or nothing (the field, text boxes, empty space) */
+  var ACTIONABLE =
+    'button, a[href], [onclick], [role="button"], [role="tab"], summary, input[type="checkbox"], input[type="radio"], input[type="button"], input[type="submit"]';
+  function kindOf(target) {
+    if (!target || !target.closest || target.tagName === 'CANVAS') return null;
+    var el = target.closest(ACTIONABLE);
+    if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return null;
+    if (el.matches('.tab, .chip, .cm-fieldtoggle, [role="tab"]') || el.closest('nav, [role="tablist"]')) return 'move';
+    return 'confirm';
+  }
+  /* only the player's own taps and changes: never the game's own clicks or redraws */
+  document.addEventListener(
+    'click',
+    function (e) {
+      if (!e.isTrusted) return;
+      var k = kindOf(e.target);
+      if (k) menu(k);
+    },
+    true,
+  );
+  /* Enter or Space on a row or a role="button" (the shell clicks it for them) */
+  document.addEventListener(
+    'keydown',
+    function (e) {
+      var t = e.target;
+      if (!e.isTrusted || (e.key !== 'Enter' && e.key !== ' ') || !t || !t.getAttribute) return;
+      if (t.nodeName === 'BUTTON' || t.nodeName === 'A') return; /* those click for real */
+      if (t.getAttribute('role') === 'button' || (t.nodeName === 'TR' && t.hasAttribute('onclick'))) menu('confirm');
+    },
+    true,
+  );
+  document.addEventListener(
+    'change',
+    function (e) {
+      if (e.isTrusted && e.target && e.target.tagName === 'SELECT') menu('move');
+    },
+    true,
+  );
+  document.addEventListener(
+    'input',
+    function (e) {
+      if (e.isTrusted && e.target && e.target.type === 'range') menu('move');
+    },
+    true,
+  );
+
   window.CapSfx = {
     throwStart: throwStart,
     throwEnd: throwEnd,
@@ -390,7 +499,7 @@
       } catch (e) {
         /* private mode: nothing kept */
       }
-      if (groups[group]) groups[group].gain.value = clamp(v, 0, 1);
+      if (groups[group]) groups[group].gain.value = clamp(v, 0, 1) * (group === 'ui' ? UI_TRIM : 1);
     },
   };
 })();
