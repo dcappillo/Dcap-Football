@@ -613,6 +613,64 @@
        trades, FA signings, and draft across the offseason              */
     if (typeof recalcAllTeamCap === 'function') recalcAllTeamCap();
 
+    /* Archive a player's season into his career, then start him at zero. Free agents
+       get this too: one signed at the new season used to keep last year's numbers. */
+    function rollSeason(p) {
+      /* Archive this season into career before wiping */
+      if (!p.careerStats) p.careerStats = {};
+      var s = p.stats || {};
+      [
+        'gamesPlayed',
+        'passingYards',
+        'passingTD',
+        'interceptionsThrown',
+        'rushingYards',
+        'rushingTD',
+        'receivingYards',
+        'receivingTD',
+        'tackles',
+        'sacks',
+        'interceptions',
+        'fieldGoalsMade',
+        'fieldGoalsMissed',
+        'xpMade',
+        'xpMissed',
+      ].forEach(function (k) {
+        p.careerStats[k] = (p.careerStats[k] || 0) + (s[k] || 0);
+      });
+      /* a player with a season behind him is no longer a rookie */
+      if (p.isRookie && (p.careerStats.gamesPlayed || 0) > 0) p.isRookie = false;
+
+      /* Wipe season stats */
+      p.stats = {
+        gamesPlayed: 0,
+        passingYards: 0,
+        passingTD: 0,
+        interceptionsThrown: 0,
+        rushingYards: 0,
+        rushingTD: 0,
+        receivingYards: 0,
+        receivingTD: 0,
+        tackles: 0,
+        sacks: 0,
+        interceptions: 0,
+        fieldGoalsMade: 0,
+        fieldGoalsMissed: 0,
+        xpMade: 0,
+        xpMissed: 0,
+      };
+      /* Record new season-start OVR for delta tracking */
+      p.seasonStartOVR = p.attributes.overall;
+      p._ovrYear = window.simYear;
+      /* and each attribute, so the player page can show what grew this season */
+      var gNow = typeof window.initGranularAttrs === 'function' ? window.initGranularAttrs(p) : p.granularAttrs;
+      if (gNow) {
+        p.seasonStartGranular = Object.assign({}, gNow);
+        p._granYear = window.simYear;
+      }
+      p.devAccum = 0; /* reset accumulator for new season */
+    }
+
     /* ── RESET all team records and season stats ── */
     if (typeof league !== 'undefined' && league) {
       listAllTeams(league).forEach(function (team) {
@@ -628,62 +686,9 @@
           turnoversCommitted: 0,
         };
         /* Reset each player's season stats */
-        team.roster.forEach(function (p) {
-          /* Archive this season into career before wiping */
-          if (!p.careerStats) p.careerStats = {};
-          var s = p.stats || {};
-          [
-            'gamesPlayed',
-            'passingYards',
-            'passingTD',
-            'interceptionsThrown',
-            'rushingYards',
-            'rushingTD',
-            'receivingYards',
-            'receivingTD',
-            'tackles',
-            'sacks',
-            'interceptions',
-            'fieldGoalsMade',
-            'fieldGoalsMissed',
-            'xpMade',
-            'xpMissed',
-          ].forEach(function (k) {
-            p.careerStats[k] = (p.careerStats[k] || 0) + (s[k] || 0);
-          });
-          /* a player with a season behind him is no longer a rookie */
-          if (p.isRookie && (p.careerStats.gamesPlayed || 0) > 0) p.isRookie = false;
-
-          /* Wipe season stats */
-          p.stats = {
-            gamesPlayed: 0,
-            passingYards: 0,
-            passingTD: 0,
-            interceptionsThrown: 0,
-            rushingYards: 0,
-            rushingTD: 0,
-            receivingYards: 0,
-            receivingTD: 0,
-            tackles: 0,
-            sacks: 0,
-            interceptions: 0,
-            fieldGoalsMade: 0,
-            fieldGoalsMissed: 0,
-            xpMade: 0,
-            xpMissed: 0,
-          };
-          /* Record new season-start OVR for delta tracking */
-          p.seasonStartOVR = p.attributes.overall;
-          p._ovrYear = window.simYear;
-          /* and each attribute, so the player page can show what grew this season */
-          var gNow = typeof window.initGranularAttrs === 'function' ? window.initGranularAttrs(p) : p.granularAttrs;
-          if (gNow) {
-            p.seasonStartGranular = Object.assign({}, gNow);
-            p._granYear = window.simYear;
-          }
-          p.devAccum = 0; /* reset accumulator for new season */
-        });
+        team.roster.forEach(rollSeason);
       });
+      if (typeof freeAgents !== 'undefined' && freeAgents) freeAgents.forEach(rollSeason);
     }
 
     /* Reset week counter */
