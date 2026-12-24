@@ -56,13 +56,17 @@
     crowd_groan: ['crowd_groan.mp3', 0.68, 'stadium'],
     menu_move: ['menu_move.wav', 0.4, 'ui'],
     menu_confirm: ['menu_confirm.wav', 0.55, 'ui'],
+    blitz_protocol_loop: ['blitz_protocol_loop.wav', 1, 'music'],
   };
+  /* the menu and loading soundtrack: Derek's 16-second loop, played as is */
+  var MUSIC = 'blitz_protocol_loop';
+  var MUSIC_FADE = 0.75;
   /* the menu sounds are fetched as soon as the page loads; the rest when a game opens */
-  var MENU = ['menu_move', 'menu_confirm'];
+  var MENU = ['menu_move', 'menu_confirm', MUSIC];
   /* the menu sounds sit this much under their own volumes, so they stay well below
      the gameplay sounds */
   var UI_TRIM = 0.3;
-  var LOOPS = { crowd_ambient_loop: 1, cleat_footsteps_loop: 1, blocking_lineman_bed_loop: 1 };
+  var LOOPS = { crowd_ambient_loop: 1, cleat_footsteps_loop: 1, blocking_lineman_bed_loop: 1, blitz_protocol_loop: 1 };
 
   var ctx = null,
     out = null,
@@ -78,6 +82,8 @@
     crowd = null,
     cleats = null,
     line = null,
+    music = null,
+    inGame = false,
     flying = null,
     duckUntil = 0,
     last = {};
@@ -128,6 +134,7 @@
       var done = function (buf) {
         bufs[name] = { buf: buf, skip: LOOPS[name] ? 0 : lead(buf) };
         if (name === 'crowd_ambient_loop' && crowdWanted) crowdStart();
+        if (name === MUSIC) musicUpdate();
         if (pendingMenu && pendingMenu.name === name) {
           var late = performance.now() - pendingMenu.at;
           pendingMenu = null;
@@ -163,6 +170,9 @@
         groups[g].gain.value = groupVolume(g) * (g === 'ui' ? UI_TRIM : 1);
         groups[g].connect(out);
       });
+      groups.music = ctx.createGain();
+      groups.music.gain.value = musicVolume();
+      groups.music.connect(out);
       MENU.forEach(load);
     }
     if (crowdWanted) loadGame();
@@ -171,8 +181,12 @@
       if (pr && pr.then)
         pr.then(function () {
           if (crowdWanted) crowdStart();
+          musicUpdate();
         });
-    } else if (crowdWanted) crowdStart();
+    } else {
+      if (crowdWanted) crowdStart();
+      musicUpdate();
+    }
   }
   ['pointerdown', 'touchstart', 'keydown'].forEach(function (ev) {
     window.addEventListener(ev, wake, { passive: true, capture: true });
@@ -182,7 +196,13 @@
     if (!ctx) return;
     if (document.visibilityState === 'hidden') {
       if (ctx.suspend) ctx.suspend();
-    } else if (ctx.resume) ctx.resume();
+    } else if (ctx.resume) {
+      var pr = ctx.resume();
+      if (pr && pr.then)
+        pr.then(function () {
+          musicUpdate();
+        });
+    }
   });
   function ready() {
     return ctx && ctx.state === 'running' && !muted();
@@ -232,6 +252,7 @@
   /* ── the crowd ── */
   function crowdStart() {
     crowdWanted = true;
+    if (!inGame) gameScreen(true);
     loadGame();
     if (crowd || !ready() || !bufs.crowd_ambient_loop) return;
     crowd = play('crowd_ambient_loop', {
@@ -306,6 +327,10 @@
     }
   }
   function onSnap(hold) {
+    /* the field is up: the menu music is long gone, and certainly gone now */
+    if (!inGame) gameScreen(true);
+    if (music) fadeOut(music, 0.02);
+    music = null;
     play('qb_hike');
     lineStart(hold);
   }
@@ -361,6 +386,92 @@
     crowdStop(false);
   }
 
+  /* ── menu and loading music ──
+     One copy only, started on the first tap (browsers allow sound only after one),
+     looping on its own sample-exact loop. Screen changes never touch it. It fades
+     out over 0.75 s when a game's field opens and back in when the player leaves. */
+  function musicMuted() {
+    try {
+      return window.localStorage.getItem('capMusicMuted') === '1';
+    } catch (e) {
+      return false;
+    }
+  }
+  function musicVolume() {
+    try {
+      var v = window.localStorage.getItem('capMusicVol');
+      return v == null ? 0.25 : clamp(parseFloat(v) || 0, 0, 1);
+    } catch (e) {
+      return 0.25;
+    }
+  }
+  function musicUpdate(fade) {
+    if (!ctx) return;
+    var want = !inGame && !musicMuted() && ctx.state === 'running';
+    var secs = fade == null ? MUSIC_FADE : fade;
+    if (!want) {
+      if (music) fadeOut(music, secs);
+      music = null;
+      return;
+    }
+    var b = bufs[MUSIC];
+    if (music || !b) return;
+    var src = ctx.createBufferSource(),
+      amp = ctx.createGain(),
+      now = ctx.currentTime;
+    src.buffer = b.buf;
+    src.loop = true;
+    src.loopStart = 0;
+    src.loopEnd = b.buf.duration;
+    amp.gain.setValueAtTime(0.0001, now);
+    amp.gain.linearRampToValueAtTime(1, now + secs);
+    src.connect(amp);
+    amp.connect(groups.music);
+    src.start(now);
+    music = { src: src, amp: amp, name: MUSIC };
+  }
+  /* the music steps back a little under a menu sound so the tap is heard */
+  function musicDip() {
+    if (!music || !ctx) return;
+    var g = music.amp.gain,
+      now = ctx.currentTime;
+    try {
+      g.cancelScheduledValues(now);
+      g.setValueAtTime(g.value, now);
+      g.linearRampToValueAtTime(0.5, now + 0.02);
+      g.setValueAtTime(0.5, now + 0.2);
+      g.linearRampToValueAtTime(1, now + 0.45);
+    } catch (e) {}
+  }
+  function gameScreen(on) {
+    inGame = !!on;
+    musicUpdate();
+  }
+  /* the Sound settings page */
+  window.capRenderSoundSettings = function () {
+    if (typeof window.setMainContent !== 'function') return;
+    var vol = Math.round(musicVolume() * 100);
+    window.setMainContent(
+      '<h2>Sound</h2><p class="small">Saved on this device.</p>' +
+        '<div class="cap-card" style="max-width:420px">' +
+        '<h3>Music</h3>' +
+        '<label class="toggle-row"><input type="checkbox" id="capMusicOn"' +
+        (musicMuted() ? '' : ' checked') +
+        ' onchange="CapSfx.setMusicMuted(!this.checked)"> Menu music</label>' +
+        '<label for="capMusicVol">Music volume <span id="capMusicVolPct">' +
+        vol +
+        '%</span></label>' +
+        '<input type="range" id="capMusicVol" min="0" max="100" step="5" value="' +
+        vol +
+        "\" oninput=\"CapSfx.setMusicVolume(this.value/100);document.getElementById('capMusicVolPct').textContent=this.value+'%'\">" +
+        '<h3>Effects</h3>' +
+        '<label class="toggle-row"><input type="checkbox" id="capSfxOn"' +
+        (muted() ? '' : ' checked') +
+        ' onchange="CapSfx.setMuted(!this.checked)"> Game and menu sounds</label>' +
+        '</div>',
+    );
+  };
+
   /* ── menus ── */
   function menu(kind) {
     if (!ready()) return;
@@ -377,6 +488,7 @@
       if (moving.length >= 2) fadeOut(moving.shift(), 0.03);
       var n = play(name);
       if (n) {
+        musicDip();
         moving.push(n);
         n.src.onended = function () {
           moving = moving.filter(function (m) {
@@ -387,7 +499,7 @@
     } else {
       if (now - lastConfirm < 50) return;
       lastConfirm = now;
-      play(name);
+      if (play(name)) musicDip();
     }
   }
   /* what a deliberate tap on this element means: moving through choices, confirming
@@ -495,6 +607,22 @@
       } else if (crowdWanted) crowdStart();
     },
     isMuted: muted,
+    gameScreen: gameScreen,
+    setMusicMuted: function (on) {
+      try {
+        window.localStorage.setItem('capMusicMuted', on ? '1' : '0');
+      } catch (e) {}
+      musicUpdate(on ? 0.2 : MUSIC_FADE);
+    },
+    isMusicMuted: musicMuted,
+    setMusicVolume: function (v) {
+      v = clamp(+v || 0, 0, 1);
+      try {
+        window.localStorage.setItem('capMusicVol', String(v));
+      } catch (e) {}
+      if (groups.music) groups.music.gain.value = v;
+    },
+    musicVolume: musicVolume,
     setVolume: function (group, v) {
       try {
         window.localStorage.setItem('capSfxVol_' + group, String(clamp(v, 0, 1)));

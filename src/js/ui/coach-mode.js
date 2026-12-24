@@ -807,6 +807,7 @@
     }
     document.body.classList.remove('coach-open');
     if (window.CapSfx) window.CapSfx.crowdStop();
+    if (window.CapSfx && window.CapSfx.gameScreen) window.CapSfx.gameScreen(false);
   }
   window.addEventListener('resize', function () {
     if (viewer) viewer.resize();
