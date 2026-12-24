@@ -206,9 +206,24 @@
     splash.insertBefore(btn, first);
     if (first) first.classList.remove('btn-primary');
   }
+  var resuming = false;
   window.capResumeAutosave = function () {
     var rec = saved;
-    if (!rec || !rec.data || window._gameStarted) return;
+    if (!rec || !rec.data || window._gameStarted || resuming) return;
+    resuming = true;
+    var btn = document.querySelector && document.querySelector('.cap-resume');
+    if (btn) btn.innerHTML = 'Loading your franchise…';
+    /* let the music get going first: loading a big franchise keeps the page busy
+       for a moment, and the music should already be playing through it */
+    if (window.CapSfx && window.CapSfx.whenMusicReady) window.CapSfx.whenMusicReady(load, 1500);
+    else load();
+    function load() {
+      resuming = false;
+      if (window._gameStarted) return;
+      resumeNow(rec);
+    }
+  };
+  function resumeNow(rec) {
     try {
       if (window.loadGameFromString(rec.data) && typeof window.showToast === 'function') {
         window.showToast('Picked up where you left off', true);
@@ -220,7 +235,7 @@
         location.replace(location.pathname + location.hash);
       });
     }
-  };
+  }
   window.addEventListener('DOMContentLoaded', function () {
     /* the home screen draws at 500 ms; add the button once it is up */
     setTimeout(function () {
